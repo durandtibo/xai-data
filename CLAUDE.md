@@ -1,17 +1,23 @@
 # Instructions for coding agents
 
+## Project
+
+`xaidata` prepares popular tabular datasets used in explainable AI (XAI) papers. It is at an early
+stage: `src/xaidata/` only has an `__init__.py`, and there is no `tests/`, `docs/` or `.github/`
+folder yet. The rules below apply when you create them. The dependencies are `coola`, `polars` and
+`rich` (see `pyproject.toml`).
+
 ## Environment
 
 - Use the virtual environment in `.venv`: `.venv/bin/python`, `.venv/bin/pytest`, `.venv/bin/ruff`.
   There is no `python` on the `PATH`.
 - Lint and format before committing: `.venv/bin/ruff check src tests` and
-  `.venv/bin/ruff format src tests`. The CI checks the whole repository, so add `dev`, `examples`
-  or `benchmarks` to the command when you change them. Fix the issues raised by ruff. Ignoring an
+  `.venv/bin/ruff format src tests`. Drop `tests` from the command until the folder exists. Fix the issues raised by ruff. Ignoring an
   issue (`noqa`, a changed rule set) is not fixing it.
 - Type check with `.venv/bin/ty check`. Fix the issues raised by ty. Ignoring an issue
   (`type: ignore`, `ty: ignore`, a cast that hides the problem) is not fixing it.
 - Run the unit tests of the packages you changed (for example
-  `.venv/bin/pytest tests/unit/nn -q`). If a test fails, check with `git stash` whether it
+  `.venv/bin/pytest tests/unit -q`). If a test fails, check with `git stash` whether it
   already fails on `main` before blaming your change.
 - The common tasks are predefined with `invoke-tasklib` (`tasks.py`, configured in
   `invoke.yaml`): `.venv/bin/inv --list` shows them. Activate `.venv` first, because the tasks
@@ -19,8 +25,10 @@
 
 ## Knowledge
 
-- The `knowledge/` folder contains basic knowledge about Neural Additive Models (NAMs). Read it
-  for background before working on NAM related code or documentation.
+- `knowledge/nam_dataset_catalog.md` is a literature review and catalog of the datasets used to
+  evaluate Neural Additive Models (NAMs) and similar interpretable models. Read the relevant part
+  before adding a dataset. It is large, so search it instead of reading it all. It is a secondary
+  source: check its claims (license, size, features) against the original source.
 
 ## Workflow
 
@@ -47,8 +55,8 @@
 - When a PR conflicts with `main`, merge `origin/main` into the branch and resolve the conflicts
   (do not rebase and force-push). Most conflicts are two PRs appending tests at the end of the
   same test file: keep both. Check what `main` already contains before choosing a side.
-- Update any tracking document (changelog, status table such as `review/implementation_plan.md`,
-  issue) affected by the change, with the PR number.
+- Update any tracking document (changelog,
+  status table, issue) affected by the change, with the PR number.
 
 ## Documentation
 
@@ -64,7 +72,8 @@ The information about a dataset (license, source, terms of use, description) may
 date, so every dataset tells the user to check it. When you add a dataset:
 
 - Add this paragraph, as it is, to the docstrings of its module, its class and its `fetch_*`
-  function (`tests/integration/test_datasets.py` checks it):
+  function (add a test in
+  `tests/integration/test_datasets.py` that checks it):
 
   ```text
   The license and the other information given here may be inaccurate or
@@ -91,19 +100,18 @@ date, so every dataset tells the user to check it. When you add a dataset:
   or membership check, and do not add a validator that is one `isinstance` or one comparison.
 - Prefer `coola.utils.singleton.LazySingleton` for lazily built process-wide objects, not
   `functools.cache`.
-- Modules operate on batches of `torch.Tensor`: the batch dimension is 0. Inputs of a model have
-  the shape `(batch_size, num_features)` and contributions `(batch_size, num_terms, num_outputs)`.
+- Use `polars` for tabular data.
 - Follow the import layering of `[tool.importlinter]` in `pyproject.toml` (check it with
   `.venv/bin/lint-imports`).
-- Keep new options keyword-only (`*`), as the models do.
-- `torch` is a required dependency. Optional libraries (for example numpy) are imported lazily;
-  do not import them at module level in `src`.
+- Keep new options keyword-only (`*`).
+- Optional libraries (for example numpy or torch) are imported lazily; do not import them at
+  module level in `src`.
 - Every function, public or private (leading underscore), needs a docstring and its own unit
   tests. Private functions are not exempt. An override that adds nothing to the docstring of the
   method it overrides (same behaviour, arguments and exceptions) has no docstring: it inherits the
   parent's. Document an override only when it adds something (for example a `Raises:` section).
 - Document the constructor arguments (`Args:`, `Raises:`) in the class docstring, not in a
-  docstring of `__init__`, as the existing classes do. Do not add a docstring to `__init__`
+  docstring of `__init__`. Do not add a docstring to `__init__`
   or to the other dunder methods (`__repr__`, `__str__`, `__eq__`, ...).
 - Keep docstrings and documentation up to date and comprehensive: update them whenever the
   behaviour, signature or options of the code change.
@@ -113,25 +121,22 @@ date, so every dataset tells the user to check it. When you add a dataset:
 - Always write tests for the code in `src/`, including every private function. Unit tests must be
   fast and efficient; move big or slow tests to `tests/integration/` if needed.
 - Unit tests mirror the source tree (`tests/unit/<package>/test_<module>.py`). Tests that
-  combine several modules (for example the tensor and nested APIs) go in `tests/integration/`.
-- A new layer, shape module or model needs a case in `tests/registry.py`, so the contract tests of
-  `tests/integration/modules/` run on it.
+  combine several modules (for example a dataset and the shared utilities) go in `tests/integration/`.
 - The property-based tests are in `tests/properties/` (they need the `property` dependency group),
   the tests of the scripts of `examples/` in `tests/examples/`, and the tests of the real downloads
-  of the datasets in `tests/downloads/` (skipped unless `XAINAM_TEST_DOWNLOADS=1`).
+  of the datasets in `tests/downloads/` (skipped unless `XAIDATA_TEST_DOWNLOADS=1`).
 - Do not use local imports inside tests (for example `import numpy as np` in a test body). Import
-  at the top of the module; use the markers from `tests/conftest.py` for
+  at the top of the module; define markers in `tests/conftest.py` for
   optional-dependency or version-dependent behaviour.
 - One behaviour per test: a test checks one behaviour, or has one `pytest.raises`. Split a test
   that checks several things (equal, different, negative, ...) into several tests.
 - Use one `assert` per value, so a failure shows which one is wrong. Do not group values in a tuple
-  to compare them at once: several attributes of the same result (for example its shape, dtype and
-  device) are several `assert` statements in the same test.
+  to compare them at once: several attributes of the same result (for example its shape and
+  columns) are several `assert` statements in the same test.
 
   ```python
-  assert output.shape == (2, 3)
-  assert output.dtype == torch.float32
-  assert output.device == torch.device(device)
+  assert frame.shape == (2, 3)
+  assert frame.columns == ["age", "income", "target"]
   ```
 
 - A test may combine `pytest.raises` (or `pytest.warns`) with an `assert` that checks the state
@@ -139,10 +144,10 @@ date, so every dataset tells the user to check it. When you add a dataset:
   fails and leaves the state unchanged.
 
   ```python
-  x = torch.zeros(2, 3)
-  with pytest.raises(ValueError, match=r"Expected an input of shape"):
-      layer(x)
-  assert objects_are_equal(x, torch.zeros(2, 3))
+  data = {"age": [30, 40]}
+  with pytest.raises(ValueError, match=r"Missing column"):
+      prepare(data)
+  assert data == {"age": [30, 40]}
   ```
 
 - Do not use `contextlib.suppress` in place of `pytest.raises` to swallow an expected exception:
@@ -166,16 +171,15 @@ date, so every dataset tells the user to check it. When you add a dataset:
   5 spaces and `#`. The first and third lines repeat `#` to match the length of the second line:
 
   ```python
-  ##########################################
-  #     Tests for center_contributions     #
-  ##########################################
+  ###################################
+  #     Tests for fetch_dataset     #
+  ###################################
   ```
 
-- Seed random data (`torch.manual_seed(0)` or a seeded `torch.Generator`); no unseeded randomness
+- Seed random data (for example `random.Random(0)` or `coola.random`); no unseeded randomness
   in tests.
-- Compare tensors and nested structures with `coola.equality.objects_are_equal` (or
-  `objects_are_allclose` for floats), as the existing tests do. Check dtype and shape, not only
-  values.
+- Compare DataFrames and nested structures with `coola.equality.objects_are_equal` (or
+  `objects_are_allclose` for floats). Check the schema and shape, not only values.
 - Patching (`monkeypatch`, `unittest.mock.patch`) is fine in unit tests: it keeps them fast and
   simple and isolates the logic under test. But a patched test only proves the logic works against
   the patched stand-in, which may not match the real collaborator (signature, return type,
@@ -214,44 +218,6 @@ check. Cover, where applicable:
 
 Prefer many small, precisely named tests (one behavior per test) over a few broad ones, so a
 failure points at the specific behavior that broke.
-
-## GitHub Actions workflows
-
-The workflows are in `.github/workflows/`; the composite actions are in `.github/actions/`.
-`.github/GUIDELINES.md` has the full table of workflows, triggers and conventions: read it
-and keep it up to date when you add, rename or remove a workflow.
-
-- The file name starts with a prefix that gives the role of the workflow:
-  - `ci-`: quality and test checks of the repository source. Most are reusable workflows
-    (`workflow_call`, plus `workflow_dispatch` to run one alone) called from `ci.yaml`.
-    `ci-downloads.yaml` and `ci-examples.yaml` (scheduled) and `ci-verify-workflows.yaml` (every PR)
-    are standalone and not called from `ci.yaml`.
-  - `lib-`: reusable helpers that compute an output for other workflows (test matrix, package
-    dependencies, extras, versions).
-  - `nightly-`: scheduled tests of the _published_ PyPI package, not of the source.
-    `nightly-package.yaml` is the entry point; the other `nightly-test-*` are called by it.
-    It only runs manually until the first release.
-  - `bot-`: scheduled automation that opens pull requests (dependency updates, pinning
-    actions, formatting, ...) with the `ci-bot` GitHub App token.
-  - `release-`: publishing to PyPI and the documentation, triggered by version tags
-    (`v*.*.*`) or manually; `release-pypi.yaml` runs `ci.yaml` before publishing.
-  - `security-`: dependency review of PRs, scheduled dependency audit and scorecard.
-- `ci.yaml` is the single entry point of the checks (pull request, push to `main`, nightly).
-  It calls `lib-get-test-matrix.yaml` once and passes the matrix (`test-matrix` input) to the
-  test workflows, so the Python versions and OS are defined in one place (they come from
-  `durandtibo/workflow-config-action`; the optional dependencies are read from `pyproject.toml`
-  with `durandtibo/extract-pyproject-metadata-action`). To add a check, create a
-  `ci-<name>.yaml` reusable workflow and add a job in `ci.yaml`.
-- Conventions: a header comment that says what the workflow does and when it runs; `permissions: {}`
-  at the workflow level and the minimum permissions per job; `timeout-minutes`
-  on every job; actions pinned to a commit SHA with a `# ratchet:` comment (`bot-pin-action.yaml`
-  maintains them).
-- `ci-verify-workflows.yaml` lints the workflows: check your changes with `actionlint` when
-  available.
-- Set `permissions` on every job (including jobs that call a reusable workflow). Every workflow
-  has `permissions: {}` at the workflow level (it grants nothing), never a grant.
-- `torch` has no wheel for the free-threaded Python 3.13 (`3.13t`): the test matrices that install
-  the locked dependencies exclude it.
 
 ## Releases
 
