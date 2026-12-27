@@ -1,0 +1,6 @@
+tasklib:
+  package:
+    name: xaidata
+  groups:
+    install: dev,docs,property,benchmarks
+    update: dev,docs,property,benchmarks
