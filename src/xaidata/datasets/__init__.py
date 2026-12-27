@@ -1,0 +1,15 @@
+r"""Contain the common interface to download and load the datasets.
+
+The information that ``xaidata`` gives about a dataset (its license,
+source, terms of use and description) is provided for convenience only.
+It may be inaccurate, incomplete or out of date, and it is not legal
+advice. The original source is the reference: before you use a dataset,
+read its current license, terms and documentation, and make sure that
+they allow your use case.
+"""
+
+from __future__ import annotations
+
+__all__ = ["BaseDataset", "RawData", "RemoteFile", "get_data_dir"]
+
+from xaidata.datasets.base import BaseDataset, RawData, RemoteFile, get_data_dir
