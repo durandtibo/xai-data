@@ -30,6 +30,8 @@ theme:
 nav:
   - Home: index.md
   - get_started.md
+  - User Guide:
+      - uguide/datasets.md
   - Reference:
       - refs/index.md
       - refs/datasets.md

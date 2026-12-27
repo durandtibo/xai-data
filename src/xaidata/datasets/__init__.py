@@ -1,4 +1,5 @@
-r"""Contain the common interface to download and load the datasets.
+r"""Contain the real-world datasets and the interface to download and
+load them.
 
 The information that ``xaidata`` gives about a dataset (its license,
 source, terms of use and description) is provided for convenience only.
@@ -21,8 +22,10 @@ __all__ = [
     "fetch_california_housing",
     "fetch_compas",
     "fetch_credit_card_fraud",
+    "fetch_dataset",
     "fetch_fico_heloc",
     "get_data_dir",
+    "list_datasets",
 ]
 
 from xaidata.datasets.base import BaseDataset, RawData, RemoteFile, get_data_dir
@@ -33,3 +36,4 @@ from xaidata.datasets.california import (
 from xaidata.datasets.compas import CompasDataset, fetch_compas
 from xaidata.datasets.credit import CreditCardFraudDataset, fetch_credit_card_fraud
 from xaidata.datasets.fico import FicoHelocDataset, fetch_fico_heloc
+from xaidata.datasets.registry import fetch_dataset, list_datasets

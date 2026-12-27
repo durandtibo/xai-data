@@ -9,6 +9,12 @@ cd xai-tabular-data
 uv sync
 ```
 
+Some datasets need scikit-learn, which the `sklearn` extra installs:
+
+```shell
+uv sync --extra sklearn
+```
+
 ```pycon
 >>> import xaidata
 >>> xaidata.__version__
