@@ -8,6 +8,7 @@
 | `ci-build.yaml`            | Build, install and check the package         | called by `ci.yaml`, manual           |
 | `ci-cyclic-imports.yaml`   | Check for cyclic imports                     | called by `ci.yaml`, manual           |
 | `ci-doctest.yaml`          | Run the doctests and build the documentation | called by `ci.yaml`, manual           |
+| `ci-downloads.yaml`        | Download every dataset from its source       | weekly (Monday), manual               |
 | `ci-format.yaml`           | Check the format and lint                    | called by `ci.yaml`, manual           |
 | `ci-pre-commit.yaml`       | Run the pre-commit hooks                     | called by `ci.yaml`, manual           |
 | `ci-test.yaml`             | Run the unit and integration tests           | called by `ci.yaml`                   |

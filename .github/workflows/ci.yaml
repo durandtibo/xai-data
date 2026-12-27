@@ -4,8 +4,8 @@
 # Coverage is uploaded from the "all" job of ci-test.yaml rather than a
 # separate full test run.
 #
-# ci-verify-workflows.yaml is not called from here: it lints
-# .github/workflows/* itself, so it has its own trigger.
+# ci-downloads.yaml (weekly) and ci-verify-workflows.yaml (which lints
+# .github/workflows/*) are not called from here: they have their own trigger.
 # See .github/GUIDELINES.md for the conventions of the workflows.
 #
 # The individual check jobs below call out to per-check reusable workflows
