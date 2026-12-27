@@ -3,10 +3,8 @@ requires = ["hatchling>=1.33", "hatchling-autoextras-hook>=0.2.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.sdist]
-# The tests of the package run from the source distribution, in the layout of the repository. The
-# tests of ``dev/``, ``examples/`` and ``benchmarks/``, which are not shipped, are left out.
+# The tests of the package run from the source distribution, in the layout of the repository.
 only-include = ["src", "tests"]
-exclude = ["tests/examples", "tests/unit/benchmarks"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/xaidata"]
@@ -16,10 +14,10 @@ packages = ["src/xaidata"]
 [project]
 name = "xaidata"
 version = "0.0.1a0"
-description = "PyTorch implementation of Neural Additive Models (NAMs)"
+description = "Library to prepare popular tabular datasets used in explainable AI"
 readme = "README.md"
 authors = [{ name = "Thibaut Durand", email = "durand.tibo+gh@gmail.com" }]
-keywords = ["nam", "neural-additive-models", "interpretability", "torch"]
+keywords = ["datasets", "explainable-ai", "interpretability", "tabular-data", "xai"]
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 
@@ -50,9 +48,6 @@ dependencies = ["coola>=2.0,<3.0", "polars>=2.0,<3.0", "rich>=15.0,<16.0"]
 [project.optional-dependencies]
 
 [dependency-groups]
-
-# The scripts of benchmarks/, which are not shipped.
-benchmarks = ["scikit-learn>=1.8,<2.0"]
 
 dev = [
   "codespell>=2.4,<3.0",
@@ -87,14 +82,10 @@ docs = [
 property = ["hypothesis >=6.170,<7.0"]
 
 [project.urls]
-Homepage = "https://github.com/durandtibo/xai-nam"
-Repository = "https://github.com/durandtibo/xai-nam"
-Documentation = "https://durandtibo.github.io/xai-nam/"
-Changelog = "https://github.com/durandtibo/xai-nam/releases"
-Issues = "https://github.com/durandtibo/xai-nam/issues"
-
-[tool.uv.pip]
-torch-backend = "auto"
+Homepage = "https://github.com/durandtibo/xai-data"
+Repository = "https://github.com/durandtibo/xai-data"
+Changelog = "https://github.com/durandtibo/xai-data/releases"
+Issues = "https://github.com/durandtibo/xai-data/issues"
 
 [tool.codespell]
 skip = "*.lock,knowledge/*.md,./.git,./htmlcov,./docs/site,coverage.xml"
@@ -133,8 +124,6 @@ xfail_strict = true
 timeout = 300
 filterwarnings = [
   "error",
-  # torch 2.4 and later warn at import if NumPy is not installed, which is a supported setup.
-  "ignore:Failed to initialize NumPy:UserWarning",
 ]
 # Configuration of the short test summary info
 # https://docs.pytest.org/en/stable/usage.html#detailed-summary-report
@@ -252,7 +241,7 @@ venvPath = "."
 venv = ".venv"
 
 [tool.ty.src]
-include = ["src", "tests", "dev", "examples", "benchmarks"]
+include = ["src"]
 
 [tool.ty.environment]
 python-version = "3.11"
@@ -265,35 +254,6 @@ include_external_packages = false
 name = "Package layering"
 type = "layers"
 layers = [
-  "(xaidata.plot) | (xaidata.report)",
-  "(xaidata.explain)",
-  "(xaidata.testing) | (xaidata.training)",
-  "(xaidata.models)",
-  "(xaidata.interactions) | (xaidata.losses) | (xaidata.penalties)",
-  "(xaidata.metrics)",
-  "(xaidata.shapes)",
-  "(xaidata.nn)",
-  "(xaidata.data) | (xaidata.datasets)",
+  "(xaidata.datasets)",
   "(xaidata.utils)",
 ]
-
-[[tool.importlinter.contracts]]
-name = "Library code must not import the testing helpers"
-type = "forbidden"
-source_modules = [
-  "xaidata.data",
-  "xaidata.datasets",
-  "xaidata.explain",
-  "xaidata.interactions",
-  "xaidata.losses",
-  "xaidata.metrics",
-  "xaidata.models",
-  "xaidata.nn",
-  "xaidata.penalties",
-  "xaidata.plot",
-  "xaidata.report",
-  "xaidata.shapes",
-  "xaidata.training",
-  "xaidata.utils",
-]
-forbidden_modules = ["xaidata.testing"]
