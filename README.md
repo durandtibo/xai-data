@@ -1,4 +1,4 @@
-# xai-data
+# xai-tabular-data
 
 A Python library to prepare popular tabular datasets used in explainable AI (XAI) papers, such as
 California Housing, FICO HELOC, Bike Sharing, Adult or COMPAS.
@@ -11,8 +11,8 @@ California Housing, FICO HELOC, Bike Sharing, Adult or COMPAS.
 The project requires Python 3.11 or later and uses [uv](https://docs.astral.sh/uv/).
 
 ```shell
-git clone https://github.com/durandtibo/xai-data.git
-cd xai-data
+git clone https://github.com/durandtibo/xai-tabular-data.git
+cd xai-tabular-data
 uv sync
 ```
 

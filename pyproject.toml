@@ -82,10 +82,10 @@ docs = [
 property = ["hypothesis >=6.170,<7.0"]
 
 [project.urls]
-Homepage = "https://github.com/durandtibo/xai-data"
-Repository = "https://github.com/durandtibo/xai-data"
-Changelog = "https://github.com/durandtibo/xai-data/releases"
-Issues = "https://github.com/durandtibo/xai-data/issues"
+Homepage = "https://github.com/durandtibo/xai-tabular-data"
+Repository = "https://github.com/durandtibo/xai-tabular-data"
+Changelog = "https://github.com/durandtibo/xai-tabular-data/releases"
+Issues = "https://github.com/durandtibo/xai-tabular-data/issues"
 
 [tool.codespell]
 skip = "*.lock,knowledge/*.md,./.git,./htmlcov,./docs/site,coverage.xml"
