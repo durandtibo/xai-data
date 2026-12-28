@@ -27,6 +27,11 @@ read: the environment is not changed. A file downloaded from a URL is
 checked against its SHA-256 digest, and `download=False` prevents any download. A download that
 fails for a temporary reason, such as a timeout or a server error, is tried again twice.
 
+An interactive session shows the progress of a download on the standard error, one bar per file, or
+a spinner for a dataset that a library downloads, such as California Housing. Nothing is written to
+a pipe, a file or in CI, and `progress=False` (in `fetch_dataset`, `fetch` and `download`) turns it
+off. In Jupyter, `rich` needs `ipywidgets` to show it.
+
 The directory holds one Parquet file per dataset. The files of the source are downloaded in a
 temporary directory and deleted once converted, so a new version of the Parquet file of a dataset,
 or a damaged one, needs the network again.

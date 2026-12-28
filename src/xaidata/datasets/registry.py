@@ -134,6 +134,7 @@ def fetch_dataset(
     *,
     data_dir: Path | str | None = None,
     download: bool = True,
+    progress: bool = True,
 ) -> RawData:
     r"""Load a dataset by name, after downloading it if it is not
     available.
@@ -146,6 +147,8 @@ def fetch_dataset(
         name: The name of the dataset, see ``list_datasets``.
         data_dir: The directory of the datasets, see ``get_data_dir``.
         download: If ``False``, nothing is downloaded.
+        progress: If ``True``, an interactive session shows the progress
+            of a download on the standard error.
 
     Returns:
         The dataset.
@@ -166,7 +169,7 @@ def fetch_dataset(
 
         ```
     """
-    return get_dataset_class(name)(data_dir=data_dir).fetch(download=download)
+    return get_dataset_class(name)(data_dir=data_dir).fetch(download=download, progress=progress)
 
 
 def show_overview(*, console: Console | None = None) -> None:

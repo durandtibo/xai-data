@@ -437,6 +437,12 @@ amount of code and tests to rewrite, not in feasibility.
 One branch and one pull request per step, stacked where a step needs the previous one (`CLAUDE.md`).
 Every step keeps the package releasable.
 
+Pull requests, in the order of the stack: step 1 #38, step 2 #39, step 3 #40, step 8 #41 (done
+before step 4), step 4 #42, step 5 #43, step 6 #44, step 7 #45, step 9 #46. They follow the
+recommended option of each decision of section 9. Two differences with section 4: `show_overview` is
+in `registry.py`, because in `display.py` it closes an import cycle, and `DatasetInfo` has a
+`schema` property.
+
 | Step | Change                                                                                                                                                                                                                 | Findings                   | Breaking |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | -------- |
 | 1    | **Fixes.** `load` runs the checks of `download`; `show_summary` works with a target named `count`; correct the two sentences of the guide. A regression test for each.                                                 | B2, B3, B8                 | no       |

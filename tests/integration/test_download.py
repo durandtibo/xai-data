@@ -1,14 +1,16 @@
-r"""Test the retries of the downloads without patching, with a local HTTP
-server."""
+r"""Test the retries of the downloads without patching, with a local
+HTTP server."""
 
 from __future__ import annotations
 
 import hashlib
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from io import StringIO
 from typing import TYPE_CHECKING, ClassVar
 
 import pytest
+from rich.console import Console
 
 from xaidata.utils.download import download_file
 
@@ -79,3 +81,26 @@ def test_download_file_not_found(tmp_path: Path, url: str) -> None:
     with pytest.raises(OSError, match=r"404"):
         download_file(url, tmp_path / "data.csv", sha256=SHA256, delay=0)
     assert Handler.statuses == [200]
+
+
+def make_console(stream: StringIO) -> Console:
+    return Console(
+        file=stream, width=120, color_system=None, force_terminal=True, force_interactive=True
+    )
+
+
+def test_download_file_progress_bar_from_file_url(tmp_path: Path) -> None:
+    source = tmp_path / "source.csv"
+    source.write_bytes(CONTENT)
+    stream = StringIO()
+    path = tmp_path / "data.csv"
+    download_file(source.as_uri(), path, sha256=SHA256, console=make_console(stream))
+    assert "4/4 bytes" in stream.getvalue()
+
+
+def test_download_file_progress_bar_after_a_retry(tmp_path: Path, url: str) -> None:
+    Handler.statuses.extend([0, 200])
+    stream = StringIO()
+    path = tmp_path / "data.csv"
+    download_file(url, path, sha256=SHA256, delay=0, console=make_console(stream))
+    assert "4/4 bytes" in stream.getvalue()
