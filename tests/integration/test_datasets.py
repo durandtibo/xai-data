@@ -66,6 +66,27 @@ def make_dataset(
     return LocalDataset(data_dir=tmp_path / "data")
 
 
+def make_checked_dataset(tmp_path: Path, content: bytes) -> BaseDataset:
+    source = tmp_path / "source.csv"
+    source.write_bytes(content)
+
+    class CheckedDataset(BaseDataset):
+        info = DatasetInfo(
+            name="local",
+            license="CC0 1.0",
+            targets=("y",),
+            columns={"x": Column(pl.Int64), "y": Column(pl.Float64, levels=(0.0, 1.0))},
+        )
+        files = (
+            RemoteFile("data.csv", url=source.as_uri(), sha256=hashlib.sha256(content).hexdigest()),
+        )
+
+        def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
+            return pl.read_csv(paths["data.csv"], schema=self.info.schema)
+
+    return CheckedDataset(data_dir=tmp_path / "data")
+
+
 ##############################
 #     Tests for datasets     #
 ##############################
@@ -93,6 +114,31 @@ def test_fetch_new_source_file(tmp_path: Path) -> None:
     digest = hashlib.sha256(content).hexdigest()
     raw = make_dataset(tmp_path, digest, content=content).fetch()
     assert raw.frame.to_dicts() == [{"x": 2, "y": 1}]
+
+
+@pytest.mark.parametrize(
+    ("content", "match"),
+    [
+        (b"x,y\n1,2\n", r"'y' of 'local' has 1 values that are not among its levels"),
+        (b"x,y\n1,NaN\n", r"target 'y' of 'local' has NaN"),
+    ],
+)
+def test_download_and_load_refuse_the_same_values(
+    tmp_path: Path, content: bytes, match: str
+) -> None:
+    dataset = make_checked_dataset(tmp_path, content)
+    with pytest.raises(RuntimeError, match=match):
+        dataset.download()
+    assert not dataset.is_downloaded()
+
+
+@pytest.mark.parametrize("value", [2.0, float("nan")])
+def test_load_refuses_invalid_values(tmp_path: Path, value: float) -> None:
+    dataset = make_checked_dataset(tmp_path, CONTENT)
+    dataset.path.mkdir(parents=True)
+    pl.DataFrame({"x": [1], "y": [value]}).write_parquet(dataset.cache_path)
+    with pytest.raises(RuntimeError, match=r"is out of date"):
+        dataset.load()
 
 
 def test_download_keeps_only_the_parquet_file(tmp_path: Path) -> None:
