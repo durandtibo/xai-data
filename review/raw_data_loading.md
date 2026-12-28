@@ -4,7 +4,7 @@ This document lists ways to improve how `xaidata.datasets` loads the raw data, w
 cons and the edge cases they must handle.
 
 **The design is not final: no code changes for the ideas of this document until it is.** Section 0
-says what is already on `main`, and section 11 lists the decisions to take.
+says what is already on `main`, and section 12 lists the decisions to take.
 
 _Probe_ marks a statement that was run on 2026-12-28 at commit `a536c05`, with polars 2.2.0 and
 scikit-learn 1.10.0, on the real downloads or on a small example. Sections 0, 7 and 8 were updated
@@ -253,9 +253,66 @@ overview can use them and `download` checks them.
 Edge cases: a column of lists or structs, a very wide frame (a table of hundreds of rows), and a
 narrow terminal, where long column names fold.
 
-## 10. Proposed order
+## 10. `RawData`
 
-Once the decisions of section 11 are taken, one pull request each:
+### 10.1 What it is
+
+`RawData` is what every loader returns: `fetch_dataset`, the `fetch_*` functions, and the `load`
+and `fetch` methods of the classes. It is a frozen dataclass, in `xaidata.datasets.base`:
+
+| Member         | Type              | Content                                                       |
+| -------------- | ----------------- | ------------------------------------------------------------- |
+| `frame`        | `pl.DataFrame`    | The source values, one row per example, targets included      |
+| `target_names` | `tuple[str, ...]` | The names of the target columns                               |
+| `license`      | `str`             | The license, or what is known about it                        |
+| `show_summary` | method            | Prints the size, targets, license and columns with `rich`     |
+
+It checks one thing when it is built: each target is a column of the frame. It does not split the
+features from the targets, and nothing in it is encoded or imputed.
+
+### 10.2 Limits (_probe_)
+
+- **`==` raises.** Comparing two `RawData`, even built from the same frame object, raises
+  `TypeError: the truth value of a DataFrame is ambiguous`.
+- **`hash` raises**, since a DataFrame is not hashable.
+- **Frozen, but the frame is not.** `raw.frame.drop_in_place("y")` works, and `target_names` then
+  names a missing column. The attributes cannot be replaced, but the frame can be changed in place.
+- **The type of `target_names` is not checked.** The string `"y"`, a list, `("y", "y")` and `()` are
+  accepted. A string with a longer name fails with a message about its first letter.
+- **The repr prints the frame**, so rows of real people show up in logs for COMPAS.
+- **It does not say where the data comes from:** no dataset name, source or `version`.
+
+### 10.3 Ideas
+
+| Idea                                                               | Pros                                                  | Cons                                                   |
+| ------------------------------------------------------------------ | ----------------------------------------------------- | ------------------------------------------------------ |
+| R1. Equality with `coola.equality.objects_are_equal`               | Fixes `==`; useful in tests                           | A second method to register, for `coola` itself        |
+| R2. A short repr: name, shape, targets                             | Readable; no personal data in logs                    | The frame is one attribute away                        |
+| R3. Validate `target_names`: a tuple, no repeated name             | Clear errors                                          | Stricter: a list is rejected or converted              |
+| R4. `features()` and `targets()`, returning two frames             | The most common next step                             | `features` would include identifiers and leaks (I2)    |
+| R5. Provenance: `name`, `source`, `version`                        | Results can say which data they used                  | More arguments for a user who builds one               |
+| R6. Metadata: `missing_values`, column roles, task                 | One place for sections 1 and 5                        | Many fields; better grouped in a `metadata` object     |
+| R7. `replace_frame(frame)`, a new `RawData` with the same metadata | Keeps the license and targets through preprocessing   | It is then no longer "raw"                             |
+| R8. Return a clone of the frame, or document that it is shared     | A change cannot break another user of the object      | `clone` is cheap, but does not stop a change in place  |
+
+**Proposal:** R1, R2 and R3 first, as they fix what is broken or surprising. Then R5, and R6 when
+`missing_values` is added. R4 waits for the column roles, so that it can leave out leaks. For R8,
+document only: each call of `load` already reads a new frame.
+
+Edge cases:
+
+- **Equality:** `NaN` values and nulls must compare equal to themselves, and the order of rows and
+  the types count.
+- **New fields** need a default, so that `RawData(frame=..., target_names=..., license=...)` still
+  works.
+- **No target:** `()` is accepted today. It can be kept for unsupervised data; the summary then
+  shows an empty list of targets.
+- **Several targets:** FICO has two possible ones (section 1.1), while `target_names` holds the one
+  of the dataset.
+
+## 11. Proposed order
+
+Once the decisions of section 12 are taken, one pull request each:
 
 1. Check the cast of the OpenML copy of FICO, and give a clear error for an unreadable Parquet file
    (bug fixes).
@@ -266,7 +323,9 @@ Once the decisions of section 11 are taken, one pull request each:
 5. Retries (W1).
 6. Column roles (I2), then an overview of the datasets (S2).
 
-## 11. Decisions to take
+The fixes of `RawData` (R1 to R3, section 10) are independent, and can be done with step 1.
+
+## 12. Decisions to take
 
 | Question                                                                    | Proposal                    |
 | --------------------------------------------------------------------------- | --------------------------- |
@@ -278,3 +337,5 @@ Once the decisions of section 11 are taken, one pull request each:
 | 6. Is a source without pinned content (scikit-learn, OpenML) acceptable?    | Yes, once V3 exists         |
 | 7. Does `download=False` allow building the Parquet file from local files?  | Yes                         |
 | 8. Is an overview of all the datasets wanted?                               | Yes, after V3 (S2)          |
+| 9. Are `==`, the repr and the checks of `RawData` fixed (R1 to R3)?          | Yes                         |
+| 10. Does `RawData` get provenance, and metadata in one object (R5, R6)?     | Yes                         |
