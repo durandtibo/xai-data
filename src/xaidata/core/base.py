@@ -7,7 +7,7 @@ __all__ = ["BaseDataset", "RemoteFile"]
 import hashlib
 import re
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, ClassVar
@@ -286,8 +286,7 @@ class BaseDataset(ABC):
         except RuntimeError as error:
             msg = f"{self.cache_path} is out of date: call download(force=True) to build it again"
             raise RuntimeError(msg) from error
-        source = self.info.source or ", ".join(file.url for file in self.files)
-        return RawData(frame, replace(self.info, source=source))
+        return RawData(frame, self.info)
 
     def fetch(self, *, download: bool = True, progress: bool = True) -> RawData:
         r"""Load the dataset, after downloading it if it is not

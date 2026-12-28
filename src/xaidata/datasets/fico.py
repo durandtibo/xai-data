@@ -118,6 +118,7 @@ class FicoHelocDataset(BaseDataset):
     info = DatasetInfo(
         name="fico_heloc",
         version=2,
+        source="https://community.fico.com/s/explainable-machine-learning-challenge",
         license=(
             "No license declared by the authors. See the terms of FICO: "
             "https://community.fico.com/s/explainable-machine-learning-challenge"
