@@ -26,9 +26,10 @@ from typing import TYPE_CHECKING
 import polars as pl
 
 from xaidata.datasets.base import BaseDataset, RawData, RemoteFile
+from xaidata.datasets.metadata import ColumnRole, ColumnType, Metadata
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
     from pathlib import Path
 
 
@@ -136,6 +137,63 @@ SCHEMA = {
     "event": pl.Int64,
     "two_year_recid": pl.Int64,
 }
+# The type of the columns that are not identifiers, dates or free text.
+CATEGORICAL_COLUMNS = (
+    "sex",
+    "race",
+    "c_charge_degree",
+    "is_recid",
+    "r_charge_degree",
+    "violent_recid",
+    "is_violent_recid",
+    "vr_charge_degree",
+    "type_of_assessment",
+    "v_type_of_assessment",
+    "event",
+    TARGET_NAME,
+)
+ORDINAL_COLUMNS = (
+    "age_cat",
+    "decile_score",
+    "decile_score_duplicated_0",
+    "score_text",
+    "v_decile_score",
+    "v_score_text",
+)
+NUMERICAL_COLUMNS = (
+    "age",
+    "juv_fel_count",
+    "juv_misd_count",
+    "juv_other_count",
+    "priors_count",
+    "days_b_screening_arrest",
+    "c_days_from_compas",
+    "r_days_from_arrest",
+    "priors_count_duplicated_0",
+    "start",
+    "end",
+)
+IDENTIFIER_COLUMNS = (
+    "id",
+    "name",
+    "first",
+    "last",
+    "c_case_number",
+    "r_case_number",
+    "vr_case_number",
+)
+TEXT_COLUMNS = ("c_charge_desc", "r_charge_desc", "vr_charge_desc")
+# ``map(str, ...)`` gives ``str`` keys to the type checkers, rather than the literal names.
+COLUMN_TYPES: Mapping[str, str] = (
+    dict.fromkeys(map(str, CATEGORICAL_COLUMNS), ColumnType.CATEGORICAL)
+    | dict.fromkeys(map(str, ORDINAL_COLUMNS), ColumnType.ORDINAL)
+    | dict.fromkeys(map(str, NUMERICAL_COLUMNS), ColumnType.NUMERICAL)
+)
+COLUMN_ROLES: Mapping[str, Sequence[str]] = (
+    dict.fromkeys(map(str, IDENTIFIER_COLUMNS), (ColumnRole.IDENTIFIER,))
+    | dict.fromkeys(map(str, TEXT_COLUMNS), (ColumnRole.TEXT,))
+    | dict.fromkeys(map(str, (*DATE_COLUMNS, *DATETIME_COLUMNS)), (ColumnRole.DATE,))
+)
 
 
 class CompasDataset(BaseDataset):
@@ -153,6 +211,10 @@ class CompasDataset(BaseDataset):
     integers or strings. The file has two columns named
     ``decile_score`` and two named ``priors_count``: the second ones
     are suffixed with ``_duplicated_0``.
+
+    Each column that is not an identifier, a date or free text has a
+    column type, a judgement to check. The positive class of the target
+    is 1.
 
     No row is filtered and no feature is selected. Some columns, such
     as ``is_recid``, give the target away: choose the features.
@@ -184,6 +246,12 @@ class CompasDataset(BaseDataset):
     files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
     schema = SCHEMA
     num_rows = 7214
+    metadata = Metadata(
+        column_types=COLUMN_TYPES,
+        column_roles=COLUMN_ROLES,
+        levels={TARGET_NAME: (0, 1)},
+        positive_classes={TARGET_NAME: 1},
+    )
 
     def _read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Read the CSV file.

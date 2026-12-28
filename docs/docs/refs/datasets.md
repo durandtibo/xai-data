@@ -4,6 +4,8 @@
 
 ::: xaidata.datasets.base
 
+::: xaidata.datasets.metadata
+
 ::: xaidata.datasets.california
 
 ::: xaidata.datasets.fico

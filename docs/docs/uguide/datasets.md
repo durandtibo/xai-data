@@ -46,12 +46,56 @@ True
 Each dataset also has a typed function, such as `fetch_fico_heloc`, and a class, such as
 `FicoHelocDataset`.
 
-`show_summary` prints a summary of a dataset: its size, targets and license and, for each column,
-its type, its numbers of nulls and of distinct values, and the range of the numbers and dates:
+`show_summary` prints a summary of a dataset: its size, targets, tasks and license and, for each
+column, its types, its numbers of nulls and of distinct values, and the range of the numbers and
+dates:
 
 ```pycon
 >>> raw = fetch_dataset("compas")  # doctest: +SKIP
 >>> raw.show_summary()  # doctest: +SKIP
+
+```
+
+## Column types and tasks
+
+Each column of a dataset of `xaidata` has a type, `categorical`, `ordinal`, `numerical` or `mixed`,
+unless it is an identifier, a date or free text (`raw.metadata.column_roles`). The types are
+declared, not guessed from the values: they are a judgement, to check like the rest of the
+information. `raw.column_types` gives them, and `raw.feature_types` and `raw.target_types` split
+them:
+
+```pycon
+>>> raw = fetch_dataset("compas")  # doctest: +SKIP
+>>> raw.categorical_features  # doctest: +SKIP
+>>> raw.frame.select(raw.ordinal_features)  # doctest: +SKIP
+
+```
+
+A binary column is `categorical`. A `mixed` column has values of more than one type, see the
+dataset. `raw.tasks` gives the task of each target (`regression`, `binary_classification`,
+`multiclass_classification` or `ordinal_regression`) and `raw.positive_classes` the positive class
+of the binary ones.
+
+A `RawData` that you build declares nothing unless you give a `Metadata`, so its columns are
+`unknown` and it has no task:
+
+```pycon
+>>> import polars as pl
+>>> from xaidata.datasets import Metadata, RawData
+>>> raw = RawData(
+...     frame=pl.DataFrame({"age": [20, 30], "label": [0, 1]}),
+...     target_names=("label",),
+...     license="CC0 1.0",
+...     metadata=Metadata(
+...         column_types={"age": "numerical", "label": "categorical"},
+...         levels={"label": (0, 1)},
+...         positive_classes={"label": 1},
+...     ),
+... )
+>>> raw.numerical_features
+('age',)
+>>> str(raw.tasks["label"])
+'binary_classification'
 
 ```
 

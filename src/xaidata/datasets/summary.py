@@ -11,21 +11,36 @@ from rich.table import Table
 from rich.text import Text
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     import polars as pl
 
+    from xaidata.datasets.metadata import ColumnType, TaskType
 
-def make_summary(frame: pl.DataFrame, *, target_names: tuple[str, ...], license_info: str) -> Group:
+
+def make_summary(
+    frame: pl.DataFrame,
+    *,
+    target_names: tuple[str, ...],
+    license_info: str,
+    column_types: Mapping[str, ColumnType] | None = None,
+    tasks: Mapping[str, TaskType] | None = None,
+) -> Group:
     r"""Make the summary of a dataset.
 
     It gives the number of rows and columns, the targets, the license
-    and, for each column, its type, its numbers of nulls and of distinct
-    values and, for numbers and dates, its minimum and maximum. No value
-    of the other columns is shown.
+    and, for each column, its type in ``polars`` and its column type
+    (``categorical``, ...), its numbers of nulls and of distinct values
+    and, for numbers and dates, its minimum and maximum. For each target
+    with a task, the task is shown and, for a classification, the number
+    of rows of each level. No value of the other columns is shown.
 
     Args:
         frame: The frame of the dataset.
         target_names: The names of the target columns.
         license_info: The license of the dataset.
+        column_types: The column type of the columns that have one.
+        tasks: The task of the targets that have one.
 
     Returns:
         The summary, to print with a ``rich`` console.
@@ -42,9 +57,11 @@ def make_summary(frame: pl.DataFrame, *, target_names: tuple[str, ...], license_
 
         ```
     """
+    column_types = column_types or {}
     table = Table()
     table.add_column("column", overflow="fold")
     table.add_column("type")
+    table.add_column("column type")
     for header in ("nulls", "distinct", "min", "max"):
         table.add_column(header, justify="right")
     for series in frame.iter_columns():
@@ -52,6 +69,7 @@ def make_summary(frame: pl.DataFrame, *, target_names: tuple[str, ...], license_
         table.add_row(
             Text(series.name, style="bold green" if series.name in target_names else ""),
             series.dtype.base_type().__name__,
+            column_types.get(series.name, ""),
             str(series.null_count()),
             str(series.drop_nulls().n_unique()),
             minimum,
@@ -61,10 +79,40 @@ def make_summary(frame: pl.DataFrame, *, target_names: tuple[str, ...], license_
     return Group(
         Text(f"{frame.height:,} rows, {frame.width} columns"),
         Text(f"targets: {', '.join(target_names)}"),
+        *(_format_task(frame[name], task) for name, task in (tasks or {}).items()),
         Text(f"license: {license_info}"),
         Text("The license may be inaccurate or out of date: check the original source."),
         table,
     )
+
+
+def _format_task(series: pl.Series, task: TaskType) -> Text:
+    r"""Format the line of the task of a target.
+
+    Args:
+        series: The values of the target.
+        task: The task of the target.
+
+    Returns:
+        The line, with the number of rows of each level for a
+            classification.
+
+    Example:
+        ```pycon
+        >>> import polars as pl
+        >>> from xaidata.datasets.metadata import TaskType
+        >>> from xaidata.datasets.summary import _format_task
+        >>> _format_task(pl.Series("y", [1, 0, 1]), TaskType.BINARY_CLASSIFICATION).plain
+        'task of y: binary_classification (0: 1, 1: 2)'
+
+        ```
+    """
+    line = f"task of {series.name}: {task}"
+    if task.endswith("classification"):
+        counts = series.value_counts().sort(series.name)
+        levels = ", ".join(f"{level}: {count:,}" for level, count in counts.iter_rows())
+        line = f"{line} ({levels})"
+    return Text(line)
 
 
 def _format_range(series: pl.Series) -> tuple[str, str]:

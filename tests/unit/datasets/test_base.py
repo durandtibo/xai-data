@@ -10,7 +10,14 @@ import polars as pl
 import pytest
 from rich.console import Console
 
-from xaidata.datasets import BaseDataset, RawData, RemoteFile, get_data_dir
+from xaidata.datasets import (
+    BaseDataset,
+    ColumnType,
+    Metadata,
+    RawData,
+    RemoteFile,
+    get_data_dir,
+)
 from xaidata.datasets.base import _read_env_file_value
 
 if TYPE_CHECKING:
@@ -233,6 +240,138 @@ def test_raw_data_repr() -> None:
     assert repr(make_raw()) == "RawData(shape=(3, 2), target_names=('y',))"
 
 
+def make_typed_raw() -> RawData:
+    return RawData(
+        frame=pl.DataFrame(
+            {
+                "id": ["a"],
+                "color": ["red"],
+                "size": [1],
+                "age": [20],
+                "code": [1],
+                "other": [1],
+                "y": [1],
+            }
+        ),
+        target_names=("y",),
+        license="CC0 1.0",
+        metadata=Metadata(
+            column_types={
+                "color": "categorical",
+                "size": "ordinal",
+                "age": "numerical",
+                "code": "mixed",
+                "y": "categorical",
+            },
+            column_roles={"id": ("identifier",)},
+            levels={"y": (0, 1)},
+            positive_classes={"y": 1},
+        ),
+    )
+
+
+def test_raw_data_column_types() -> None:
+    assert make_typed_raw().column_types == {
+        "color": "categorical",
+        "size": "ordinal",
+        "age": "numerical",
+        "code": "mixed",
+        "other": "unknown",
+        "y": "categorical",
+    }
+
+
+def test_raw_data_column_types_typed_column_with_role() -> None:
+    raw = make_raw(metadata=Metadata(column_types={"x": "numerical"}, column_roles={"x": ["date"]}))
+    assert raw.column_types["x"] == ColumnType.NUMERICAL
+
+
+def test_raw_data_feature_types() -> None:
+    assert list(make_typed_raw().feature_types) == ["color", "size", "age", "code", "other"]
+
+
+def test_raw_data_target_types() -> None:
+    assert make_typed_raw().target_types == {"y": "categorical"}
+
+
+@pytest.mark.parametrize(
+    ("attribute", "expected"),
+    [
+        ("categorical_features", ("color",)),
+        ("ordinal_features", ("size",)),
+        ("numerical_features", ("age",)),
+        ("mixed_features", ("code",)),
+        ("unknown_features", ("other",)),
+    ],
+)
+def test_raw_data_features_by_type(attribute: str, expected: tuple[str, ...]) -> None:
+    assert getattr(make_typed_raw(), attribute) == expected
+
+
+def test_raw_data_features_of_type() -> None:
+    assert make_typed_raw()._features_of_type(ColumnType.ORDINAL) == ("size",)
+
+
+def test_raw_data_positive_classes() -> None:
+    assert make_typed_raw().positive_classes == {"y": 1}
+
+
+def test_raw_data_positive_classes_not_a_target() -> None:
+    metadata = Metadata(levels={"x": (1, 2)}, positive_classes={"x": 1})
+    assert make_raw(metadata=metadata).positive_classes == {}
+
+
+def test_raw_data_tasks() -> None:
+    assert make_typed_raw().tasks == {"y": "binary_classification"}
+
+
+def test_raw_data_tasks_multiclass_enum() -> None:
+    raw = RawData(
+        frame=pl.DataFrame({"y": ["a"]}, schema={"y": pl.Enum(["a", "b", "c"])}),
+        target_names=("y",),
+        license="CC0 1.0",
+        metadata=Metadata(column_types={"y": "categorical"}),
+    )
+    assert raw.tasks == {"y": "multiclass_classification"}
+
+
+@pytest.mark.parametrize("column_type", ["unknown", "mixed", "categorical"])
+def test_raw_data_tasks_cannot_be_told(column_type: str) -> None:
+    raw = make_raw(metadata=Metadata(column_types={"y": column_type}))
+    with pytest.raises(KeyError, match=r"y"):
+        raw.tasks["y"]
+
+
+def test_raw_data_metadata_unknown_column() -> None:
+    with pytest.raises(ValueError, match=r"column of the metadata"):
+        make_raw(metadata=Metadata(column_types={"z": "numerical"}))
+
+
+def test_raw_data_categorical_target_with_one_level() -> None:
+    with pytest.raises(ValueError, match=r"number of levels of 'y'"):
+        RawData(
+            frame=pl.DataFrame({"y": ["a"]}, schema={"y": pl.Enum(["a"])}),
+            target_names=("y",),
+            license="CC0 1.0",
+            metadata=Metadata(column_types={"y": "categorical"}),
+        )
+
+
+@pytest.mark.parametrize("levels", [{}, {"y": (0, 1, 2)}])
+def test_raw_data_positive_class_without_two_levels(levels: dict[str, tuple[int, ...]]) -> None:
+    with pytest.raises(ValueError, match=r"not two levels"):
+        make_raw(metadata=Metadata(levels=levels, positive_classes={"y": 1}))
+
+
+def test_raw_data_positive_class_not_a_level() -> None:
+    with pytest.raises(ValueError, match=r"positive class of 'y'"):
+        make_raw(metadata=Metadata(levels={"y": (0, 1)}, positive_classes={"y": 2}))
+
+
+def test_raw_data_not_equal_metadata() -> None:
+    assert make_raw() != make_raw(metadata=Metadata(column_types={"x": "numerical"}))
+
+
 #################################
 #     Tests for BaseDataset     #
 #################################
@@ -334,6 +473,8 @@ def test_base_dataset_load(dataset: FakeDataset) -> None:
     assert raw.frame.schema["y"] == pl.Enum(["a", "b"])
     assert raw.target_names == ("y",)
     assert raw.license == "CC0 1.0"
+    assert raw.metadata == Metadata()
+    assert raw.metadata is not dataset.metadata
 
 
 def test_base_dataset_load_not_downloaded(dataset: FakeDataset) -> None:

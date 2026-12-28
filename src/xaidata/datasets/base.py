@@ -4,21 +4,23 @@ from __future__ import annotations
 
 __all__ = ["BaseDataset", "RawData", "RemoteFile", "get_data_dir"]
 
+import copy
 import hashlib
 import os
 import re
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import polars as pl
 from coola.equality import objects_are_equal
 from coola.utils.path import sanitize_path
-from coola.validation import validate_in, validate_isinstance
+from coola.validation import validate_ge, validate_in, validate_isinstance
 from rich.console import Console
 
+from xaidata.datasets.metadata import ColumnType, Metadata, TaskType, find_levels, find_task
 from xaidata.datasets.summary import make_summary
 from xaidata.utils.download import download_file
 
@@ -122,8 +124,8 @@ class RemoteFile:
 class RawData:
     r"""A dataset as its source gives it, before any preprocessing.
 
-    Two objects are equal if their targets, licenses and frames are
-    equal. The frames are equal if they have the same columns, types and
+    Two objects are equal if their targets, licenses, metadata and
+    frames are equal. The frames are equal if they have the same columns, types and
     values in the same order; a null or ``NaN`` is equal to itself. The
     object is not hashable, and its frame is not copied: a change of
     the frame in place changes the object. The representation gives only
@@ -137,11 +139,17 @@ class RawData:
             when none is declared. It may be inaccurate or out of
             date: check the original source, and that its terms allow
             your use case.
+        metadata: What is declared about the columns: their types,
+            roles, levels and positive classes. Nothing is declared by
+            default, so every column is ``unknown``.
 
     Raises:
         TypeError: if ``target_names`` is not a tuple.
-        ValueError: if a target is not a column of the frame, or if a
-            target is repeated.
+        ValueError: if a target is not a column of the frame, if a
+            target is repeated, if ``metadata`` mentions a column that
+            is not in the frame, if a categorical target has a single
+            level, or if a positive class is not one of the two levels
+            of its column.
 
     Example:
         ```pycon
@@ -161,6 +169,7 @@ class RawData:
     frame: pl.DataFrame
     target_names: tuple[str, ...]
     license: str
+    metadata: Metadata = field(default_factory=Metadata)
 
     def __post_init__(self) -> None:
         validate_isinstance(self.target_names, tuple, name="target_names")
@@ -169,6 +178,18 @@ class RawData:
         if len(set(self.target_names)) != len(self.target_names):
             msg = f"target_names has repeated names: {self.target_names}"
             raise ValueError(msg)
+        for name in self.metadata.column_names():
+            validate_in(name, self.frame.columns, name="column of the metadata")
+        for name in self.target_names:
+            levels = find_levels(name, self.frame.schema[name], self.metadata)
+            if self.column_types.get(name) == ColumnType.CATEGORICAL and levels is not None:
+                validate_ge(len(levels), 2, name=f"number of levels of {name!r}")
+        for name, positive in self.metadata.positive_classes.items():
+            levels = find_levels(name, self.frame.schema[name], self.metadata) or ()
+            if len(levels) != 2:
+                msg = f"The column {name!r} has a positive class but not two levels: {levels}"
+                raise ValueError(msg)
+            validate_in(positive, levels, name=f"positive class of {name!r}")
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, RawData):
@@ -176,6 +197,7 @@ class RawData:
         return (
             self.target_names == other.target_names
             and self.license == other.license
+            and self.metadata == other.metadata
             and objects_are_equal(self.frame, other.frame, equal_nan=True)
         )
 
@@ -188,6 +210,118 @@ class RawData:
         return (
             f"{type(self).__qualname__}(shape={self.frame.shape}, target_names={self.target_names})"
         )
+
+    @property
+    def column_types(self) -> dict[str, ColumnType]:
+        r"""The type of each column that has one, in the order of the
+        frame.
+
+        A column without a declared type is ``unknown``, unless it has a
+        role (identifier, date or text): it then has no type.
+
+        Example:
+            ```pycon
+            >>> import polars as pl
+            >>> from xaidata.datasets import RawData
+            >>> raw = RawData(
+            ...     frame=pl.DataFrame({"age": [20]}), target_names=(), license="CC0 1.0"
+            ... )
+            >>> [str(value) for value in raw.column_types.values()]
+            ['unknown']
+
+            ```
+        """
+        declared = self.metadata.column_types
+        return {
+            name: ColumnType(declared.get(name, ColumnType.UNKNOWN))
+            for name in self.frame.columns
+            if name in declared or not self.metadata.column_roles.get(name)
+        }
+
+    @property
+    def feature_types(self) -> dict[str, ColumnType]:
+        r"""The ``column_types`` of the columns that are not targets."""
+        return {
+            name: value
+            for name, value in self.column_types.items()
+            if name not in self.target_names
+        }
+
+    @property
+    def target_types(self) -> dict[str, ColumnType]:
+        r"""The ``column_types`` of the targets."""
+        return {
+            name: value for name, value in self.column_types.items() if name in self.target_names
+        }
+
+    @property
+    def categorical_features(self) -> tuple[str, ...]:
+        r"""The names of the categorical features."""
+        return self._features_of_type(ColumnType.CATEGORICAL)
+
+    @property
+    def ordinal_features(self) -> tuple[str, ...]:
+        r"""The names of the ordinal features.
+
+        Their levels are the categories of the ``pl.Enum`` of a string
+        column, from the lowest, and the sorted values of an integer
+        column.
+        """
+        return self._features_of_type(ColumnType.ORDINAL)
+
+    @property
+    def numerical_features(self) -> tuple[str, ...]:
+        r"""The names of the numerical features."""
+        return self._features_of_type(ColumnType.NUMERICAL)
+
+    @property
+    def mixed_features(self) -> tuple[str, ...]:
+        r"""The names of the features of mixed type."""
+        return self._features_of_type(ColumnType.MIXED)
+
+    @property
+    def unknown_features(self) -> tuple[str, ...]:
+        r"""The names of the features of unknown type."""
+        return self._features_of_type(ColumnType.UNKNOWN)
+
+    @property
+    def positive_classes(self) -> dict[str, Any]:
+        r"""The positive class of each binary target that declares
+        one."""
+        return {
+            name: value
+            for name, value in self.metadata.positive_classes.items()
+            if name in self.target_names
+        }
+
+    @property
+    def tasks(self) -> dict[str, TaskType]:
+        r"""The task of each target.
+
+        A target whose task cannot be told (``unknown`` or ``mixed``
+        type, or categorical without known levels) is not in the
+        dictionary, so asking for its task raises a ``KeyError``.
+
+        Example:
+            ```pycon
+            >>> import polars as pl
+            >>> from xaidata.datasets import Metadata, RawData
+            >>> raw = RawData(
+            ...     frame=pl.DataFrame({"y": [1]}),
+            ...     target_names=("y",),
+            ...     license="CC0 1.0",
+            ...     metadata=Metadata(column_types={"y": "numerical"}),
+            ... )
+            >>> {name: str(task) for name, task in raw.tasks.items()}
+            {'y': 'regression'}
+
+            ```
+        """
+        tasks = {
+            name: find_task(value, find_levels(name, self.frame.schema[name], self.metadata))
+            for name, value in self.target_types.items()
+        }
+        return {name: task for name, task in tasks.items() if task is not None}
 
     def show_summary(self, *, console: Console | None = None) -> None:
         r"""Print a summary of the dataset, see ``make_summary``.
@@ -213,8 +347,25 @@ class RawData:
         """
         console = console or Console()
         console.print(
-            make_summary(self.frame, target_names=self.target_names, license_info=self.license)
+            make_summary(
+                self.frame,
+                target_names=self.target_names,
+                license_info=self.license,
+                column_types=self.column_types,
+                tasks=self.tasks,
+            )
         )
+
+    def _features_of_type(self, column_type: ColumnType) -> tuple[str, ...]:
+        r"""Return the names of the features of a type.
+
+        Args:
+            column_type: The type.
+
+        Returns:
+            The names, in the order of the frame.
+        """
+        return tuple(name for name, value in self.feature_types.items() if value == column_type)
 
 
 class BaseDataset(ABC):
@@ -245,6 +396,10 @@ class BaseDataset(ABC):
     ``load`` rejects a Parquet file that does not match ``schema``.
     The datasets of ``xaidata`` declare both.
 
+    A child class can declare the class attribute ``metadata``, the
+    types, roles, levels and positive classes of the columns, which
+    ``load`` copies in the ``RawData``.
+
     Args:
         data_dir: The directory of the datasets, see ``get_data_dir``.
             The files are stored in its ``name`` subdirectory.
@@ -273,6 +428,7 @@ class BaseDataset(ABC):
     version: ClassVar[int] = 1
     schema: ClassVar[Mapping[str, pl.DataType | type[pl.DataType]] | None] = None
     num_rows: ClassVar[int | None] = None
+    metadata: ClassVar[Metadata] = Metadata()
 
     def __init__(self, *, data_dir: Path | str | None = None) -> None:
         self.path = get_data_dir(data_dir) / self.name
@@ -371,6 +527,7 @@ class BaseDataset(ABC):
             frame=frame,
             target_names=self.target_names,
             license=self.license,
+            metadata=copy.deepcopy(self.metadata),
         )
 
     def fetch(self, *, download: bool = True) -> RawData:

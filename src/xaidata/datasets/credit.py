@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING
 import polars as pl
 
 from xaidata.datasets.base import BaseDataset, RawData, RemoteFile
+from xaidata.datasets.metadata import ColumnType, Metadata
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -69,6 +70,12 @@ class CreditCardFraudDataset(BaseDataset):
     files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
     schema = SCHEMA
     num_rows = 284807
+    metadata = Metadata(
+        column_types=dict.fromkeys(FEATURE_NAMES, ColumnType.NUMERICAL)
+        | {TARGET_NAME: ColumnType.CATEGORICAL},
+        levels={TARGET_NAME: (0, 1)},
+        positive_classes={TARGET_NAME: 1},
+    )
 
     def _read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Read the CSV file.

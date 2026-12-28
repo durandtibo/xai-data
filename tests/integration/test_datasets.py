@@ -10,7 +10,7 @@ import polars as pl
 import pytest
 
 from xaidata import datasets
-from xaidata.datasets import BaseDataset, RemoteFile, list_datasets
+from xaidata.datasets import BaseDataset, ColumnType, RawData, RemoteFile, list_datasets
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -85,6 +85,26 @@ def test_dataset_class_declares_a_schema(cls: type[BaseDataset]) -> None:
 @pytest.mark.parametrize("cls", DATASET_CLASSES)
 def test_dataset_class_declares_the_number_of_rows(cls: type[BaseDataset]) -> None:
     assert cls.num_rows
+
+
+@pytest.mark.parametrize("cls", DATASET_CLASSES)
+def test_dataset_class_gives_every_column_a_type_or_a_role(cls: type[BaseDataset]) -> None:
+    metadata = cls.metadata
+    assert set(metadata.column_types) | set(metadata.column_roles) == set(cls.schema or ())
+
+
+@pytest.mark.parametrize("cls", DATASET_CLASSES)
+def test_dataset_class_has_no_unknown_column(cls: type[BaseDataset]) -> None:
+    assert ColumnType.UNKNOWN not in cls.metadata.column_types.values()
+
+
+@pytest.mark.parametrize("cls", DATASET_CLASSES)
+def test_dataset_class_has_a_task_for_every_target(cls: type[BaseDataset]) -> None:
+    frame = pl.DataFrame(schema=cls.schema)
+    raw = RawData(
+        frame=frame, target_names=cls.target_names, license=cls.license, metadata=cls.metadata
+    )
+    assert set(raw.tasks) == set(cls.target_names)
 
 
 @pytest.mark.parametrize("cls", DATASET_CLASSES)
