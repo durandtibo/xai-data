@@ -4,7 +4,6 @@ from __future__ import annotations
 
 __all__ = ["BaseDataset", "RawData", "RemoteFile", "get_data_dir"]
 
-import hashlib
 import os
 import re
 from abc import ABC, abstractmethod
@@ -436,8 +435,9 @@ class BaseDataset(ABC):
     r"""Define the interface of a dataset that is downloaded once, then
     loaded from the disk.
 
-    ``download`` builds the raw ``polars`` DataFrame and saves it in a
-    Parquet file, the only file that ``load`` reads.
+    ``download`` downloads the files of the dataset in a temporary
+    directory, builds the raw ``polars`` DataFrame and saves it in a
+    Parquet file, the only file that stays on the disk.
 
     A child class sets the class attributes ``name``, the name of the
     directory of the dataset, ``license``, ``target_names`` and
@@ -451,9 +451,7 @@ class BaseDataset(ABC):
     class states what is known about it, and the user checks the
     original source.
 
-    ``_read`` of a dataset with ``files`` must not use the network:
-    ``fetch(download=False)`` calls it to build the Parquet file from
-    the files that are on the disk.
+    The files that ``_read`` receives are deleted after it returns.
 
     A child class increments the class attribute ``version`` when the
     frame it builds changes, so that an old Parquet file is not used.
@@ -558,10 +556,17 @@ class BaseDataset(ABC):
         if not force and self.is_downloaded():
             return
         self.path.mkdir(parents=True, exist_ok=True)
-        for file in self.files:
-            if force or not self._is_valid(file):
-                download_file(file.url, self.path / file.filename, sha256=file.sha256)
-        self._write_cache()
+        # The files of the source are deleted with the directory, even after an error.
+        with TemporaryDirectory(dir=self.path) as directory:
+            paths = {file.filename: Path(directory) / file.filename for file in self.files}
+            for file in self.files:
+                download_file(file.url, paths[file.filename], sha256=file.sha256)
+            frame = self._read(paths)
+            self._check_data(frame)
+            # The file is moved in place once complete, so a partial one is never loaded.
+            path = Path(directory) / self.cache_path.name
+            frame.write_parquet(path)
+            path.replace(self.cache_path)
 
     def load(self) -> RawData:
         r"""Load the dataset from the disk, without downloading it.
@@ -604,10 +609,8 @@ class BaseDataset(ABC):
         available.
 
         Args:
-            download: If ``False``, nothing is downloaded. The Parquet
-                file is still built if it does not exist and all the
-                files of the dataset are on the disk with the expected
-                content.
+            download: If ``False``, nothing is downloaded and the
+                dataset is only loaded from the disk, like ``load``.
 
         Returns:
             The dataset.
@@ -626,31 +629,7 @@ class BaseDataset(ABC):
         """
         if download:
             self.download()
-        # A dataset without file comes from a library, which needs the network.
-        elif (
-            not self.is_downloaded()
-            and self.files
-            and all(self._is_valid(file) for file in self.files)
-        ):
-            self._write_cache()
         return self.load()
-
-    def _write_cache(self) -> None:
-        r"""Build the frame from the files on the disk, check it and save
-        it in the Parquet file.
-
-        Raises:
-            RuntimeError: if the frame does not pass ``_check_data``.
-            ValueError: if a target is not a column of the frame.
-            OSError: if the file cannot be written.
-        """
-        frame = self._read({file.filename: self.path / file.filename for file in self.files})
-        self._check_data(frame)
-        # The file is moved in place once complete, so a partial one is never loaded.
-        with TemporaryDirectory(dir=self.path) as directory:
-            path = Path(directory) / self.cache_path.name
-            frame.write_parquet(path)
-            path.replace(self.cache_path)
 
     def _check_data(self, frame: pl.DataFrame) -> None:
         r"""Check a frame, before it is saved and after it is loaded.
@@ -703,23 +682,6 @@ class BaseDataset(ABC):
             if frame.schema[name] != dtype:
                 msg = f"The column {name!r} has the type {frame.schema[name]}, expected {dtype}"
                 raise RuntimeError(msg)
-
-    def _is_valid(self, file: RemoteFile) -> bool:
-        r"""Indicate if a file is on the disk and has the expected
-        content.
-
-        Args:
-            file: The file to check.
-
-        Returns:
-            ``True`` if the file exists and has the expected SHA-256
-                digest.
-        """
-        path = self.path / file.filename
-        if not path.is_file():
-            return False
-        with path.open("rb") as stream:
-            return hashlib.file_digest(stream, "sha256").hexdigest() == file.sha256
 
     @abstractmethod
     def _read(self, paths: Mapping[str, Path]) -> pl.DataFrame:

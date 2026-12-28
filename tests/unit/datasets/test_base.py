@@ -52,7 +52,6 @@ def dataset(tmp_path: Path) -> FakeDataset:
 @pytest.fixture
 def downloaded(dataset: FakeDataset) -> FakeDataset:
     dataset.path.mkdir()
-    dataset.path.joinpath("data.csv").write_bytes(CONTENT)
     pl.DataFrame({"y": [1]}).write_parquet(dataset.cache_path)
     return dataset
 
@@ -478,18 +477,13 @@ def test_base_dataset_is_downloaded_false(dataset: FakeDataset) -> None:
     assert not dataset.is_downloaded()
 
 
-def test_base_dataset_is_valid_missing(dataset: FakeDataset) -> None:
-    assert not dataset._is_valid(FILE)
-
-
-def test_base_dataset_is_valid_corrupted(downloaded: FakeDataset) -> None:
-    downloaded.path.joinpath("data.csv").write_bytes(b"corrupted")
-    assert not downloaded._is_valid(FILE)
-
-
 def test_base_dataset_download(dataset: FakeDataset, download: Any) -> None:
     dataset.download()
-    download.assert_called_once_with(FILE.url, dataset.path / "data.csv", sha256=FILE.sha256)
+    download.assert_called_once()
+    assert download.call_args.args[0] == FILE.url
+    assert download.call_args.args[1].name == "data.csv"
+    assert download.call_args.args[1].parent.parent == dataset.path
+    assert download.call_args.kwargs == {"sha256": FILE.sha256}
 
 
 @pytest.mark.usefixtures("download")
@@ -499,19 +493,12 @@ def test_base_dataset_download_writes_the_frame(dataset: FakeDataset) -> None:
 
 
 @pytest.mark.usefixtures("download")
-def test_base_dataset_download_leaves_no_temporary_file(dataset: FakeDataset) -> None:
+def test_base_dataset_download_keeps_only_the_parquet_file(dataset: FakeDataset) -> None:
     dataset.download()
-    assert sorted(path.name for path in dataset.path.iterdir()) == ["data-v1.parquet", "data.csv"]
+    assert [path.name for path in dataset.path.iterdir()] == ["data-v1.parquet"]
 
 
 def test_base_dataset_download_available(downloaded: FakeDataset, download: Any) -> None:
-    downloaded.path.joinpath("data.csv").unlink()
-    downloaded.download()
-    download.assert_not_called()
-
-
-def test_base_dataset_download_valid_file(downloaded: FakeDataset, download: Any) -> None:
-    downloaded.cache_path.unlink()
     downloaded.download()
     download.assert_not_called()
 
@@ -522,20 +509,13 @@ def test_base_dataset_download_force(downloaded: FakeDataset, download: Any) -> 
     assert downloaded.load().frame["y"].to_list() == ["b"]
 
 
-def test_base_dataset_download_corrupted_file(downloaded: FakeDataset, download: Any) -> None:
-    downloaded.cache_path.unlink()
-    downloaded.path.joinpath("data.csv").write_bytes(b"corrupted")
-    downloaded.download()
-    download.assert_called_once()
-
-
 def test_base_dataset_download_error(dataset: FakeDataset) -> None:
     with (
         patch("xaidata.datasets.base.download_file", side_effect=OSError("offline")),
         pytest.raises(OSError, match=r"offline"),
     ):
         dataset.download()
-    assert not dataset.is_downloaded()
+    assert list(dataset.path.iterdir()) == []
 
 
 @pytest.mark.usefixtures("download")
@@ -613,7 +593,7 @@ def test_base_dataset_download_invalid_data(tmp_path: Path) -> None:
     dataset = SchemaDataset(data_dir=tmp_path)
     with pytest.raises(RuntimeError, match=r"has 1 rows, expected 2"):
         dataset.download()
-    assert not dataset.is_downloaded()
+    assert list(dataset.path.iterdir()) == []
 
 
 def test_base_dataset_load_out_of_date(tmp_path: Path) -> None:
@@ -656,46 +636,6 @@ def test_base_dataset_fetch_no_download(dataset: FakeDataset, download: Any) -> 
     with pytest.raises(RuntimeError, match=r"call download first"):
         dataset.fetch(download=False)
     download.assert_not_called()
-
-
-def test_base_dataset_fetch_no_download_local_file(dataset: FakeDataset, download: Any) -> None:
-    dataset.path.mkdir()
-    dataset.path.joinpath("data.csv").write_bytes(CONTENT)
-    assert dataset.fetch(download=False).frame["files"].to_list() == ["data.csv"]
-    download.assert_not_called()
-
-
-def test_base_dataset_fetch_no_download_corrupted_file(dataset: FakeDataset) -> None:
-    dataset.path.mkdir()
-    dataset.path.joinpath("data.csv").write_bytes(b"corrupted")
-    with pytest.raises(RuntimeError, match=r"call download first"):
-        dataset.fetch(download=False)
-    assert not dataset.is_downloaded()
-
-
-def test_base_dataset_fetch_no_download_without_file(tmp_path: Path) -> None:
-    class LibraryDataset(FakeDataset):
-        files = ()
-
-    dataset = LibraryDataset(data_dir=tmp_path)
-    with pytest.raises(RuntimeError, match=r"call download first"):
-        dataset.fetch(download=False)
-    assert not dataset.path.exists()
-
-
-def test_base_dataset_write_cache(dataset: FakeDataset) -> None:
-    dataset.path.mkdir()
-    dataset._write_cache()
-    assert pl.read_parquet(dataset.cache_path)["files"].to_list() == ["data.csv"]
-    assert [path.name for path in dataset.path.iterdir()] == ["data-v1.parquet"]
-
-
-def test_base_dataset_write_cache_invalid_data(tmp_path: Path) -> None:
-    dataset = SchemaDataset(data_dir=tmp_path)
-    dataset.path.mkdir()
-    with pytest.raises(RuntimeError, match=r"has 1 rows, expected 2"):
-        dataset._write_cache()
-    assert not dataset.is_downloaded()
 
 
 def test_raw_data_show_summary_console() -> None:
