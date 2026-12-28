@@ -31,6 +31,7 @@ below describe, check or protect the values. None of them imputes, scales or fil
 | `missing_values`, `replace_missing_values` and their count    | #31          |
 | Downloads are retried after a temporary failure               | #32          |
 | Column roles: `leakage` and `sensitive`                       | #33          |
+| Overview of the datasets with `show_overview`                 | #34          |
 
 On the branch of #21, the tests of the real downloads passed, including the equality of the two
 sources of FICO HELOC (_probe_).
