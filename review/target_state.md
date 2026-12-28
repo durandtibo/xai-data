@@ -18,21 +18,22 @@ its source gives it, with what is declared about its columns. These are the prop
 target package. Every design choice below exists to make one of them true **by construction**
 instead of by the discipline of each dataset.
 
-| Property                 | Statement                                                                                                                                       | Enforced by                             |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Raw                      | A loader returns the source values. It only sets the column types. Nothing is filtered, imputed, scaled or encoded unless the user asks for it. | the loaders, the tests of the downloads |
-| Declared, not guessed    | Types, roles, levels, positive classes and missing codes are written in the code. A column that declares nothing is `unknown`.                  | `Column`                                |
-| Declared once            | Everything about a column is in one place. A column cannot have a type or a role and be absent from the schema.                                 | `Column`, `DatasetInfo`                 |
-| Same checks on both ways | A frame that `download` refuses to save is also refused by `load`: columns, types, number of rows, at least one row, no null in a target.       | one check function                      |
-| Pinned                   | A downloaded file is checked against its SHA-256 digest. A dataset that comes from a library is checked against its schema and number of rows.  | `download_file`, the check function     |
-| Offline after download   | A downloaded dataset is loaded without the network, and `download=False` never uses it.                                                         | `BaseDataset`                           |
-| No partial file          | A file and a Parquet file are moved in place once complete and checked.                                                                         | `download_file`, `BaseDataset`          |
-| Immutable declarations   | `DatasetInfo` and `Column` are frozen and hashable. A user cannot change what a dataset declares for the rest of the process.                   | frozen dataclasses, tuples              |
-| Light                    | Importing the package imports no optional library. A plain install loads every dataset whose source is a file.                                  | lazy imports, `tests/package/checks.py` |
-| Extensible               | A new dataset is one class with `info`, `files` and `read`. Once registered it works with `fetch_dataset`, `list_datasets` and `show_overview`. | the registry                            |
-| Early, clear errors      | A wrong declaration fails when the class or the object is created, not after a download. An error names the dataset, the column and what to do. | the dataclasses, `BaseDataset`          |
-| No hidden configuration  | The data directory comes from an argument or an environment variable, never from a file of the current directory.                               | `get_data_dir`                          |
-| Honest about licenses    | `license` states only what the source declares, and the user is told to check the source.                                                       | `DatasetInfo`, the integration tests    |
+| Property                 | Statement                                                                                                                                                             | Enforced by                             |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Raw                      | A loader returns the source values. It only sets the column types. Nothing is filtered, imputed, scaled or encoded unless the user asks for it.                       | the loaders, the tests of the downloads |
+| Declared, not guessed    | Types, roles, levels, positive classes and missing codes are written in the code. A column that declares nothing is `unknown`.                                        | `Column`                                |
+| Declared once            | Everything about a column is in one place. A column cannot have a type or a role and be absent from the schema.                                                       | `Column`, `DatasetInfo`                 |
+| Same checks on both ways | A frame that `download` refuses to save is also refused by `load`: columns, types, number of rows, at least one row, no null in a target.                             | one check function                      |
+| Pinned                   | A downloaded file is checked against its SHA-256 digest before it is converted. A dataset that comes from a library is checked against its schema and number of rows. | `download_file`, the check function     |
+| Offline after download   | A downloaded dataset is loaded without the network, and `download=False` never uses it.                                                                               | `BaseDataset`                           |
+| No partial file          | The Parquet file is moved in place once complete and checked.                                                                                                         | `BaseDataset`                           |
+| Parquet only             | The data directory holds one Parquet file per dataset. The files of the source are downloaded to a temporary directory and deleted once converted.                    | `BaseDataset`                           |
+| Immutable declarations   | `DatasetInfo` and `Column` are frozen, and the columns are a read-only mapping. A user cannot change what a dataset declares for the rest of the process.             | frozen dataclasses, `FrozenDict`        |
+| Light                    | Importing the package imports no optional library. A plain install loads every dataset whose source is a file.                                                        | lazy imports, `tests/package/checks.py` |
+| Extensible               | A new dataset is one class with `info`, `files` and `read`. Once registered it works with `fetch_dataset`, `list_datasets` and `show_overview`.                       | the registry                            |
+| Early, clear errors      | A wrong declaration fails when the class or the object is created, not after a download. An error names the dataset, the column and what to do.                       | the dataclasses, `BaseDataset`          |
+| No hidden configuration  | The data directory comes from an argument or an environment variable, never from a file of the current directory.                                                     | `get_data_dir`                          |
+| Honest about licenses    | `license` states only what the source declares, and the user is told to check the source.                                                                             | `DatasetInfo`, the integration tests    |
 
 Not guaranteed, and documented as such:
 
@@ -65,27 +66,27 @@ Not guaranteed, and documented as such:
 | B3  | `show_summary` raises `polars` `DuplicateError` when a classification target is named `count` (`value_counts` adds a column of that name).                                                                                                                    | Clear errors     | **[verified]** |
 | B4  | A dataset class without `license` downloads and saves its data, `is_downloaded` is `True`, then every `load` raises `AttributeError`.                                                                                                                         | Early errors     | **[verified]** |
 | B5  | A user's `BaseDataset` cannot be used with `fetch_dataset` (`name must be one of ...`) or `list_datasets`. `make_overview([cls])` raises `target must be one of []` when the class declares no `schema`, which `BaseDataset` allows.                          | Extensible       | **[verified]** |
-| B6  | `CompasDataset.metadata.column_types["age"] = "ordinal"` succeeds and changes every later load of the process. `Metadata` is frozen but not hashable.                                                                                                         | Immutable        | **[verified]** |
+| B6  | `CompasDataset.metadata.column_types["age"] = "ordinal"` succeeds and changes every later load of the process.                                                                                                                                                | Immutable        | **[verified]** |
 | B7  | A `.env` file of the current working directory changes where the data is stored. It takes a hand-written parser (quotes, comments, `export`) of about 30 lines.                                                                                               | No hidden config | **[verified]** |
 | B8  | The user guide says that two `RawData` are equal if their targets, licenses and frames are equal; the metadata is compared too. A sentence about the `sklearn` extra is in the middle of the description of `RawData`, without saying which datasets need it. | Documentation    | **[verified]** |
 
 ### 3.2 Design
 
-| #   | Finding                                                                                                                                                                                                                                                                                                                                 | Status        |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| D-A | **A column is declared in up to four places.** COMPAS uses `SCHEMA`, `CATEGORIES`, `DATE_COLUMNS`, `DATETIME_COLUMNS`, three tuples of types, four more tuples of roles, a helper that inverts the roles and a `map(str, ...)` for the type checker: about 200 lines. `sex` is written four times. Integration tests check consistency. | **[reading]** |
-| D-B | **The same facts are spread over six class attributes** (`name`, `license`, `target_names`, `schema`, `num_rows`, `metadata`), and `Metadata` mixes the description of the columns with the provenance (`name`, `source`, `version`), which `load` fills with `replace`.                                                                | **[reading]** |
-| D-C | **The list of datasets is written three times**: `registry._FETCHERS`, `overview.DATASET_CLASSES` and `datasets.__all__`.                                                                                                                                                                                                               | **[reading]** |
-| D-D | **Each dataset has a class and a `fetch_*` function** that only builds the class and calls `fetch`: about 45 lines each, mostly a repeated docstring.                                                                                                                                                                                   | **[reading]** |
-| D-E | **The second source of FICO HELOC costs three private hooks** (`_cache_filename`, `_remote_files`, `_data_source`), `openml.py` (105 lines, used by nothing else), a float-to-integer check, and an option that forces `**kwargs` in `fetch_dataset`. Both sources give the same frame (**[verified]**).                                | **[reading]** |
-| D-F | **The extension point is private.** A subclass implements `_read`, and overrides `_` methods.                                                                                                                                                                                                                                           | **[reading]** |
-| D-G | **`RawData` has 12 column views** (`column_types`, `column_roles`, `feature_types`, `target_types`, five `*_features`, `missing_values`, `positive_classes`, `tasks`) and `columns_with_role`. The recipe of the guide to leave out the leaks and sensitive columns still needs three lines.                                            | **[reading]** |
-| D-H | **The overview builds a `RawData` on an empty frame** to compute the types and tasks of a class, because they cannot be read from the declarations.                                                                                                                                                                                     | **[reading]** |
-| D-I | `make_summary` takes six arguments that all come from one `RawData`.                                                                                                                                                                                                                                                                    | **[reading]** |
+| #   | Finding                                                                                                                                                                                                                                                                                                                                 | Status         |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| D-A | **A column is declared in up to four places.** COMPAS uses `SCHEMA`, `CATEGORIES`, `DATE_COLUMNS`, `DATETIME_COLUMNS`, three tuples of types, four more tuples of roles, a helper that inverts the roles and a `map(str, ...)` for the type checker: about 200 lines. `sex` is written four times. Integration tests check consistency. | **[reading]**  |
+| D-B | **The same facts are spread over six class attributes** (`name`, `license`, `target_names`, `schema`, `num_rows`, `metadata`), and `Metadata` mixes the description of the columns with the provenance (`name`, `source`, `version`), which `load` fills with `replace`.                                                                | **[reading]**  |
+| D-C | **The list of datasets is written three times**: `registry._FETCHERS`, `overview.DATASET_CLASSES` and `datasets.__all__`.                                                                                                                                                                                                               | **[reading]**  |
+| D-D | **Each dataset has a class and a `fetch_*` function** that only builds the class and calls `fetch`: about 45 lines each, mostly a repeated docstring.                                                                                                                                                                                   | **[reading]**  |
+| D-E | **The second source of FICO HELOC costs three private hooks** (`_cache_filename`, `_remote_files`, `_data_source`), `openml.py` (105 lines, used by nothing else), a float-to-integer check, and an option that forces `**kwargs` in `fetch_dataset`. Both sources give the same frame (**[verified]**).                                | **[reading]**  |
+| D-F | **The extension point is private.** A subclass implements `_read`, and overrides `_` methods.                                                                                                                                                                                                                                           | **[reading]**  |
+| D-G | **`RawData` has 12 column views** (`column_types`, `column_roles`, `feature_types`, `target_types`, five `*_features`, `missing_values`, `positive_classes`, `tasks`) and `columns_with_role`. The recipe of the guide to leave out the leaks and sensitive columns still needs three lines.                                            | **[reading]**  |
+| D-H | **The overview builds a `RawData` on an empty frame** to compute the types and tasks of a class, because they cannot be read from the declarations.                                                                                                                                                                                     | **[reading]**  |
+| D-I | `make_summary` takes six arguments that all come from one `RawData`.                                                                                                                                                                                                                                                                    | **[reading]**  |
+| D-J | **The data is stored twice**: the downloaded CSV file and the Parquet file. For Credit Card Fraud, the CSV takes 151 MB and the Parquet file 62 MB; for COMPAS, 2.5 MB and 0.5 MB. Keeping the CSV needs a second path to build the Parquet file when `download=False`.                                                                 | **[verified]** |
 
 What is already right and must not regress: raw values; the Parquet cache; SHA-256 checks, retries
-and atomic writes of `download_file`; `download=False` building from local files; the checks before
-saving; declared types, tasks, roles and missing codes; `replace_missing_values` returning a new
+and atomic writes of `download_file`; the checks before saving; declared types, tasks, roles and missing codes; `replace_missing_values` returning a new
 frame; a `repr` of `RawData` that shows no value; lazy import of scikit-learn; the license notices.
 
 ## 4. Target design
@@ -95,7 +96,7 @@ fetch_dataset(name)  -->  registry: name -> class
                               |
                               v
                  BaseDataset   info (DatasetInfo, Column...), files, read(paths)
-                              |   download -> read -> check -> Parquet
+                              |   download to a temporary directory -> read -> check -> Parquet
                               |   load     -> Parquet -> check
                               v
                  RawData(frame, info)  -->  replace_missing_values, make_summary
@@ -108,7 +109,6 @@ fetch_dataset(name)  -->  registry: name -> class
 ```python
 @dataclass(frozen=True)
 class Column:
-    name: str
     dtype: pl.DataType | type[pl.DataType] | None = None
     type: ColumnType = ColumnType.UNKNOWN
     roles: tuple[ColumnRole, ...] = ()
@@ -122,7 +122,7 @@ class DatasetInfo:
     license: str
     name: str | None = None
     targets: tuple[str, ...] = ()
-    columns: tuple[Column, ...] = ()
+    columns: Mapping[str, Column] = field(default_factory=dict)  # name -> column, in order
     num_rows: int | None = None
     source: str | None = None  # None: the URLs of the files
     version: int = 1  # of the frame that xaidata builds
@@ -137,18 +137,27 @@ info = DatasetInfo(
     license="No license declared by ProPublica (https://github.com/propublica/compas-analysis).",
     targets=("two_year_recid",),
     num_rows=7214,
-    columns=(
-        Column("id", pl.Int64, roles=("identifier",)),
-        Column("sex", pl.Enum(["Female", "Male"]), "categorical", roles=("sensitive",)),
-        Column("age", pl.Int64, "numerical", roles=("sensitive",)),
-        ...,
-    ),
+    columns={
+        "id": Column(pl.Int64, roles=("identifier",)),
+        "sex": Column(pl.Enum(["Female", "Male"]), "categorical", roles=("sensitive",)),
+        "age": Column(pl.Int64, "numerical", roles=("sensitive",)),
+        ...
+    },
 )
 ```
 
+- A column is found by its name, `info.columns["age"]`, and the columns are iterated with
+  `info.columns.items()`. The name is the key only, so `Column` has no `name`. The order of the
+  mapping is the order of the schema.
+- `DatasetInfo` copies the mapping into a `FrozenDict`, a `collections.abc.Mapping` of about 15
+  lines in `utils/mapping.py`. A `dict` would stay editable (B6), and `types.MappingProxyType` breaks
+  `pickle`, `copy.deepcopy` and `dataclasses.asdict` (**[verified]**). The equality of two mappings
+  ignores the order; the order of the frames is still compared by `RawData`.
+- A key repeated in a `dict` literal silently keeps the last value. `ruff` reports it (`F601`,
+  **[verified]**) for the built-in datasets.
 - `levels` and `positive_class` are checked by `Column` (at least two different levels; the positive
   class is one of them), with `coola.validation` where it has a check.
-- `DatasetInfo` checks that the names of the columns and the targets are not repeated, that the
+- `DatasetInfo` checks that the targets are not repeated, that the
   targets are declared columns when `columns` is not empty, that a categorical target does not have
   a single level and that a target with a positive class has two.
 - A column is a feature if it is not a target and has no `identifier`, `date` or `text` role. Its
@@ -161,7 +170,7 @@ info = DatasetInfo(
 raw.frame  # pl.DataFrame
 raw.info  # DatasetInfo
 raw.license, raw.target_names  # shortcuts, the two most used
-raw.columns  # one Column per column of the frame, in its order; undeclared ones are unknown
+raw.columns  # name -> Column for each column of the frame, in its order; undeclared ones are unknown
 raw.tasks  # {"two_year_recid": TaskType.BINARY_CLASSIFICATION}
 raw.feature_names(*, types=None, exclude_roles=())
 ```
@@ -174,7 +183,7 @@ raw.frame.select(raw.feature_names(types=("ordinal",)))
 `feature_names` replaces `feature_types`, the five `*_features` properties and the recipe of the
 guide. `raw.columns` replaces `column_types`, `column_roles`, `target_types`, `positive_classes`,
 `missing_values` and `columns_with_role`, for example
-`[c.name for c in raw.columns if "sensitive" in c.roles]`.
+`[name for name, c in raw.columns.items() if "sensitive" in c.roles]`.
 
 `RawData(frame, info)` checks that the declared columns and the targets are columns of the frame.
 A user writes `RawData(frame, DatasetInfo(license="CC0 1.0", targets=("y",)))`. Equality (frame
@@ -199,7 +208,12 @@ class BaseDataset(ABC):
     def read(self, paths: Mapping[str, Path]) -> pl.DataFrame: ...
 ```
 
-- `read` is public: it is the extension point. It must not use the network when `files` is set.
+- `read` is public: it is the extension point. It receives the paths of the downloaded files,
+  which are deleted after it returns.
+- `download` fetches the files into a temporary directory of the dataset, calls `read`, checks the
+  frame and writes the Parquet file, the only file that stays. The sources publish CSV files, so
+  they are still read as CSV once. Every dataset then behaves as California Housing does today.
+- `fetch(download=False)` is `load`: there are no local files to build from.
 - A dataset needs a `name` and `columns`, each with a `dtype`, in its `info`; `__init__` raises
   otherwise, before any download (B4). `license` is a required field of `DatasetInfo`. Today
   `schema` is optional for a user's class: it is no longer.
@@ -247,7 +261,7 @@ src/xaidata/
         display.py     make_summary(raw), make_overview(infos), show_overview
         california.py  compas.py  credit.py  fico.py
     utils/
-        csv.py  download.py  imports.py
+        csv.py  download.py  imports.py  mapping.py
 ```
 
 `metadata.py`, `openml.py`, `summary.py` and `overview.py` disappear. The import layering
@@ -270,7 +284,8 @@ src/xaidata/
 
 Unchanged: `RemoteFile`, `get_data_dir` (without `.env`), `list_datasets`,
 `replace_missing_values`, `show_overview`, `raw.show_summary`, `download`, `load`, `fetch`,
-`is_downloaded`, `download_file`.
+`is_downloaded`, `download_file`. With D6, `fetch(download=False)` no longer builds the Parquet
+file from local files.
 
 ## 6. Evidence: a prototype
 
@@ -281,11 +296,14 @@ declarations, and read their files with one generic `read_csv`. **[verified]**
 | ----------------------------------------------------------------- | ---------------------- |
 | Columns built per dataset                                         | 9, 53, 31, 24          |
 | Schema derived from the columns equals `cls.schema`               | yes, the four datasets |
-| The columns, with their types and roles, are hashable             | yes                    |
 | Generic reader, COMPAS (7214 x 53) equals the current frame       | yes, values and types  |
 | Generic reader, Credit Card Fraud (284807 x 31)                   | yes                    |
 | Generic reader plus the sort, FICO HELOC from GitHub (10459 x 24) | yes                    |
 | FICO HELOC from OpenML equals the one from GitHub                 | yes                    |
+
+The prototype used a tuple of columns with their names; the mapping holds the same facts. A separate
+probe checked that a read-only mapping in a frozen dataclass works with `pickle`, `deepcopy` and
+`asdict`.
 
 The prototype does not cover the new `RawData`, `BaseDataset` and registry: their risk is in the
 amount of code and tests to rewrite, not in feasibility.
@@ -295,15 +313,16 @@ amount of code and tests to rewrite, not in feasibility.
 One branch and one pull request per step, stacked where a step needs the previous one (`CLAUDE.md`).
 Every step keeps the package releasable.
 
-| Step | Change                                                                                                                                                                                               | Findings                   | Breaking |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | -------- |
-| 1    | **Fixes.** `load` runs the checks of `download`; `show_summary` works with a target named `count`; correct the two sentences of the guide. A regression test for each.                               | B2, B3, B8                 | no       |
-| 2    | **One source for FICO HELOC** (decision D2). Delete `openml.py`, `_check_integers` and the three hooks.                                                                                              | B1, D-E                    | yes      |
-| 3    | **Registry of classes.** `register_dataset`, `get_dataset_class`; remove the `fetch_*` functions, `DATASET_CLASSES` and `**kwargs`. Update the license rule of `CLAUDE.md` (module and class only).  | B5, D-C, D-D               | yes      |
-| 4    | **`Column` and `DatasetInfo`.** Port the four datasets, `RawData(frame, info)`, `raw.columns`, `feature_names`, `BaseDataset.info` and `read`. The frames do not change, so no cache `version` does. | B4, B6, D-A, D-B, D-F, D-G | yes      |
-| 5    | **`utils.csv.read_csv`**, used by the three CSV datasets.                                                                                                                                            | D-A                        | no       |
-| 6    | **`display.py`**: merge the summary and the overview, `make_summary(raw)`, `make_overview(infos)`.                                                                                                   | D-H, D-I                   | yes      |
-| 7    | **Remove `.env`** (decision D3).                                                                                                                                                                     | B7                         | yes      |
+| Step | Change                                                                                                                                                                                                                 | Findings                   | Breaking |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | -------- |
+| 1    | **Fixes.** `load` runs the checks of `download`; `show_summary` works with a target named `count`; correct the two sentences of the guide. A regression test for each.                                                 | B2, B3, B8                 | no       |
+| 2    | **One source for FICO HELOC** (decision D2). Delete `openml.py`, `_check_integers` and the three hooks.                                                                                                                | B1, D-E                    | yes      |
+| 3    | **Registry of classes.** `register_dataset`, `get_dataset_class`; remove the `fetch_*` functions, `DATASET_CLASSES` and `**kwargs`. Update the license rule of `CLAUDE.md` (module and class only).                    | B5, D-C, D-D               | yes      |
+| 4    | **`Column` and `DatasetInfo`.** Add `FrozenDict`. Port the four datasets, `RawData(frame, info)`, `raw.columns`, `feature_names`, `BaseDataset.info` and `read`. The frames do not change, so no cache `version` does. | B4, B6, D-A, D-B, D-F, D-G | yes      |
+| 5    | **`utils.csv.read_csv`**, used by the three CSV datasets.                                                                                                                                                              | D-A                        | no       |
+| 6    | **`display.py`**: merge the summary and the overview, `make_summary(raw)`, `make_overview(infos)`.                                                                                                                     | D-H, D-I                   | yes      |
+| 7    | **Remove `.env`** (decision D3).                                                                                                                                                                                       | B7                         | yes      |
+| 8    | **Parquet only** (decision D6): download to a temporary directory, delete `_is_valid` and the local build of `fetch(download=False)`. Can be done before step 4.                                                       | D-J                        | yes      |
 
 Each step updates the user guide, the reference pages and the docstrings of what it changes.
 Step 4 is the largest: it changes `base.py`, the four datasets and their tests at once, because
@@ -321,9 +340,13 @@ literal expected values, a regression test for every fix, 100% coverage, no loca
 - **Same data.** Before step 2 and after steps 4 and 5, the tests of the real downloads
   (`inv test.downloads`) pass, and the four frames are equal to the ones of `a44809e`. This is the
   gate of the data constraint, run by hand in the pull request, since CI does not download.
+- **Parquet only**: after `download` and after a failed `download` (wrong digest, wrong data), the
+  directory of the dataset holds no file of the source; `download=False` without a Parquet file
+  raises, without using the network.
+- **`FrozenDict`**: lookup, order, no assignment, a copy of the input, `pickle` and `deepcopy`.
 - **Declarations**: for every registered built-in class, one parametrised integration test each for:
   the license notice; no `unknown` feature; no `leakage` target; a task for every target;
-  `info.num_rows` is set; `hash(info)` works.
+  `info.num_rows` is set; `info` can be pickled.
 - **Same checks**: `download` and `load` reject the same frames (wrong columns, type, number of
   rows, no row, null target), parametrised over both.
 - **Extension**: a dataset defined in a test, registered, is downloaded from a `file://` URL with
@@ -336,7 +359,8 @@ literal expected values, a regression test for every fix, 100% coverage, no loca
 
 ## 9. Decisions for the maintainers
 
-These reverse earlier decisions of [`datasets.md`](datasets.md), so they need an explicit yes.
+Some reverse earlier decisions of [`datasets.md`](datasets.md) and
+[`raw_data_loading.md`](raw_data_loading.md), so they need an explicit yes.
 
 **D1. Remove the `fetch_*` functions?** _Recommended: yes._ They were kept for typed options of one
 dataset (`datasets.md`, section 2). With one source for FICO no dataset has an option, so
@@ -359,6 +383,11 @@ rename brings no behaviour.
 
 **D5. Declarations in Python, or in data files (TOML, YAML)?** _Recommended: Python._ The type
 checker and the constructors check them, and no parser is needed.
+
+**D6. Keep only the Parquet file?** _Recommended: yes._ One file and one format per dataset, and
+less code. Costs: a new cache `version` or a damaged Parquet file needs the network again, and
+`download=False` cannot build from a CSV file that is on the disk, which reverses decision 7 of
+`raw_data_loading.md` (#29). A CSV file already on a disk is left there, unused.
 
 ## 10. Not covered
 
