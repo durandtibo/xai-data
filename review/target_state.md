@@ -6,8 +6,9 @@ current implementation (`main`, `9598bca`) to get there. It replaces the previou
 one place for what is declared, one implementation of the checks that both enforces and reports
 them**. Breaking changes are accepted, and the future state is more important than the past one.
 
-It adds two features: a `check` method that shows with `rich` whether the data is the one that the
-dataset declares, and weekly tests that compare the sources of a dataset that has several of them.
+It adds three features: a `check` method that shows with `rich` whether the data is the one that the
+dataset declares, a canonical order of the rows with a seeded shuffle, and weekly tests that compare
+the sources of a dataset that has several of them.
 
 Evidence comes from probes and a throw-away prototype run on 2026-12-28 on `main` and on the real
 downloads (scripts kept outside the repository). Items marked **[verified]** were reproduced;
@@ -18,13 +19,15 @@ and `ruff`, `ty` and `lint-imports` report nothing.
 ## 1. Properties of the package
 
 `xaidata` downloads popular tabular datasets used in explainable AI papers, and returns each one as
-its source gives it, with what is declared about its columns. Every design choice below exists to
+its source gives it, in a canonical row order, with what is declared about its columns. Every design choice below exists to
 make one of these properties true **by construction**, not by the discipline of each dataset.
 
 | Property                 | Statement                                                                                                                                                             | Enforced by                        | Today       |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ----------- |
-| Raw                      | The values and the order of the rows are the ones of the source. A derived column exists only if it is what the dataset is known as.                                  | `read`, the pinned fingerprints    | yes         |
-| One name, one frame      | A dataset name and version give one frame. Sources that give different frames are different datasets.                                                                 | cache name, review                 | yes         |
+| Raw                      | The values are the ones of the source. A derived column exists only if it is what the dataset is known as.                                                            | `read`, the pinned fingerprints    | yes         |
+| Canonical order          | The rows of a `RawData` are sorted by all its columns, so the same rows in any order give equal objects.                                                              | `RawData`                          | no (F7)     |
+| Reproducible shuffle     | A random order comes from an explicit seed only: the same data and seed give the same order.                                                                          | `shuffle_rows`                     | no (F8)     |
+| One name, one frame      | A dataset name and version give one frame. Sources that give different rows are different datasets.                                                                   | cache name, `RawData`              | yes         |
 | Pinned                   | Every downloaded file, of the package or of its tests, is checked against a SHA-256 digest.                                                                           | `RemoteFile`, `download_file`      | yes         |
 | Contained                | Nothing is written outside the data directory, whatever the name of a dataset or of a file.                                                                           | `DatasetInfo`, `RemoteFile`        | yes         |
 | Declared, not guessed    | Types, roles, levels, positive classes and missing codes are written in the code. A column that declares nothing is `unknown`.                                        | `Column`                           | yes         |
@@ -56,6 +59,8 @@ Not guaranteed, and documented as such:
 - **That a second source is right.** Two sources that agree can both be copies of one wrong file.
 - **The availability of a source.** A file that moves or changes makes the download fail.
 - **The immutability of the frame.** `RawData` does not copy it.
+- **The order of the source.** It is not kept. A sorted frame can be ordered by its target, so shuffle
+  it before taking a split or a batch in order.
 - **Splits, encodings and tensors.** They depend on the model and the experiment.
 
 ## 2. Constraints
@@ -77,13 +82,15 @@ Not guaranteed, and documented as such:
 | F4  | **One source per dataset, never compared.** The download tests compare each dataset with literals recorded from its own source. Three of the four datasets have a second copy that gives the same data (§5.1). | **[verified]** |
 | F5  | **Outdated statement.** `datasets/credit.py` says that the OpenML copy (dataset 1597) hides the `Time` column. Its Parquet file has it, with the same 284807 rows and values in the same order.                | **[verified]** |
 | F6  | **`check_info` will be ambiguous.** `BaseDataset.check_info` validates the class declaration. Next to a `check` of the data, the two names are easy to confuse.                                                | **[reading]**  |
+| F7  | **The order of the rows changes the result of a comparison.** Two `RawData` with the same rows in another order are not equal, and the frame of a dataset depends on the order of the file of its source.      | **[reading]**  |
+| F8  | **No reproducible shuffle.** A user writes their own, with or without a seed.                                                                                                                                  | **[reading]**  |
 
 What is already right and must not regress: raw values; one Parquet file per dataset; SHA-256
 checks, retries and atomic writes of `download_file`; checks before saving and after loading; the
 fingerprints of the download tests; the frozen declarations; the registry; lazy imports.
 
-The rest of the package (`info.py`, `raw.py`, `missing.py`, `utils/`, the registry, the layout) was
-reviewed and needs no design change.
+The rest of the package (`info.py`, `missing.py`, the other modules of `utils/`, the registry, the
+layout) was reviewed and needs no design change.
 
 ## 4. Target design
 
@@ -184,6 +191,55 @@ the names are the ones of §4.1):
 
 The details are written as `Text`, so brackets are not read as markup.
 
+### 4.4 Row order
+
+A new module, `utils/rows.py`:
+
+```python
+def sort_rows(frame: pl.DataFrame) -> pl.DataFrame:
+    return frame.sort(frame.columns)
+
+
+def shuffle_rows(frame: pl.DataFrame, *, seed: int) -> pl.DataFrame:
+    rng = random.Random(seed)
+    return frame[
+        pl.Series([rng.random() for _ in range(frame.height)], dtype=pl.Float64).arg_sort()
+    ]
+```
+
+- **The order** is ascending on every column, the first column first, with the nulls first. An enum
+  sorts in the order of its categories. It needs no declaration per dataset. Rows that tie on every
+  column are identical, so the result does not depend on the order of the input.
+- **One place sorts:** `RawData.__post_init__`. It covers `load`, `fetch`, `fetch_dataset` and a
+  `RawData` built by hand, so two objects with the same rows are equal. The Parquet file keeps the
+  order of `read`. A caller who builds a `RawData` must not rely on the order of the frame that they
+  gave.
+- **Shuffling** returns a frame, not a `RawData`, which would sort it again:
+
+```python
+>>> raw = fetch_dataset("fico_heloc")  # doctest: +SKIP
+>>> frame = shuffle_rows(raw.frame, seed=42)  # doctest: +SKIP
+```
+
+- `seed` is required and keyword-only. The order comes from `random.Random(seed).random()`, whose
+  sequence Python guarantees to keep, not from `DataFrame.sample`, whose generator can change with
+  `polars`.
+- The order of the columns is part of the data: the same values with other columns are not equal.
+- `replace_missing_values` keeps the order of `raw.frame`, so its rows stay aligned with it.
+- `info.version` is incremented for the four datasets, since the frame that a user gets changes.
+
+Effect on the real datasets (**[verified]**):
+
+| Dataset            | Rows at their position of today | Sort  | Shuffle | Identical rows |
+| ------------------ | ------------------------------- | ----- | ------- | -------------- |
+| California Housing | 1 of 20640                      | 3 ms  | 3 ms    | 0              |
+| COMPAS             | 7214 of 7214 (sorted by `id`)   | 2 ms  | 1 ms    | 0              |
+| Credit Card Fraud  | 125233 of 284807                | 32 ms | 27 ms   | 1081           |
+| FICO HELOC         | 15 of 10459                     | 1 ms  | 1 ms    | 587            |
+
+The first 1000 rows of FICO HELOC are all `Good` once sorted, against 490 `Bad` in the published file
+and 518 after `shuffle_rows(frame, seed=0)`. The guide and the docstrings say so.
+
 ## 5. Consistency between sources
 
 ### 5.1 The sources (**[verified]** on 2026-12-28)
@@ -212,18 +268,18 @@ so it was not compared. OpenML 45554 (FICO, "cleaned") has 9871 rows and is anot
 One module, `tests/downloads/test_consistency.py`:
 
 ```python
-# name of the dataset: the file of the second source, how to read it, if the order is the same
+# name of the dataset: the file of the second source and how to read it
 SECOND_SOURCES = {
-    "california_housing": (RemoteFile(...), read_openml_houses, True),
-    "credit_card_fraud": (RemoteFile(...), read_openml_creditcard, True),
-    "fico_heloc": (RemoteFile(...), read_openml_heloc, False),
+    "california_housing": (RemoteFile(...), read_openml_houses),
+    "credit_card_fraud": (RemoteFile(...), read_openml_creditcard),
+    "fico_heloc": (RemoteFile(...), read_openml_heloc),
 }
 ```
 
 - For each entry, the test fetches the dataset, downloads the second file with `download_file` and
-  its digest, converts it to the columns and types of the dataset, then asserts the same height,
-  the same columns and equal values. The values are exact, with no tolerance. When the order differs,
-  both frames are sorted by all their columns first.
+  its digest, converts it to the columns and types of the dataset, then asserts that
+  `RawData(second, info)` equals the dataset. The values are exact, with no tolerance, and the order
+  of the rows of a source does not matter.
 - A new dataset with a second source adds one entry and one reader.
 - **The weekly run exists:** `ci-downloads.yaml` runs `tests/downloads/` every Monday, so it picks
   the module up. Only its header comment and `.github/GUIDELINES.md` change.
@@ -233,18 +289,21 @@ SECOND_SOURCES = {
 
 ## 6. Public API after the change
 
-| Today                                  | Target                                                   |
-| -------------------------------------- | -------------------------------------------------------- |
-| no way to verify                       | `BaseDataset.check()`, `RawData.check()`                 |
-| `check_frame` raises the first failure | `check_frame` returns a `CheckReport`                    |
-| none                                   | `CheckReport`, `CheckResult`, exported by `xaidata.core` |
-| `BaseDataset.check_info()`             | `BaseDataset.validate_info()`                            |
-| `load`: "... is out of date"           | the message names every failed check                     |
+| Today                                                             | Target                                                   |
+| ----------------------------------------------------------------- | -------------------------------------------------------- |
+| no way to verify                                                  | `BaseDataset.check()`, `RawData.check()`                 |
+| `check_frame` raises the first failure                            | `check_frame` returns a `CheckReport`                    |
+| none                                                              | `CheckReport`, `CheckResult`, exported by `xaidata.core` |
+| `BaseDataset.check_info()`                                        | `BaseDataset.validate_info()`                            |
+| rows in the order of the source                                   | rows sorted by all the columns                           |
+| none                                                              | `sort_rows`, `shuffle_rows` in `xaidata.utils.rows`      |
+| California Housing 1, COMPAS 3, Credit Card Fraud 1, FICO HELOC 2 | versions 2, 4, 2, 3                                      |
+| `load`: "... is out of date"                                      | the message names every failed check                     |
 
 Unchanged: `fetch_dataset`, `list_datasets`, `get_dataset_class`, `register_dataset`,
 `show_overview`, `download`, `load`, `fetch`, `is_downloaded`, `RawData` and its other members,
-`replace_missing_values`, the Parquet files and their names. No `version` changes, and no dataset is
-downloaded again.
+`replace_missing_values` and the content of the Parquet files. The new versions change the names of
+the files, so each dataset is downloaded once more.
 
 ## 7. Evidence: prototype
 
@@ -254,6 +313,8 @@ downloaded again.
 | Time of the six checks, per dataset                                     | 0.1 to 2.3 ms           |
 | The same on a damaged FICO frame                                        | four failures, no error |
 | The comparisons of §5.1 for California Housing, Credit Card Fraud, FICO | equal                   |
+| Sort of the four datasets after three random reorders                   | same frame              |
+| `shuffle_rows` twice with one seed, on the four datasets                | same frame              |
 
 The prototype does not cover the `CheckReport` class, the two `check` methods, or a column of another
 type in the level check.
@@ -267,10 +328,12 @@ One branch and one pull request per step, stacked where a step needs the previou
 | 1    | **Rename** `check_info` to `validate_info`.                                                                                                       | F6       | yes      |     |
 | 2    | **Report:** `CheckResult`, `CheckReport`; `check_frame` returns it; `download` and `load` raise from it.                                          | F2, F3   | yes      |     |
 | 3    | **`check`:** `BaseDataset.check`, `RawData.check`, `make_check_report`, the guide, the properties of §1 (without the last column) and the README. | F1       | no       |     |
-| 4    | **Second sources:** `tests/downloads/test_consistency.py`, the header of `ci-downloads.yaml`, `GUIDELINES.md`.                                    | F4       | no       |     |
-| 5    | **Docstring** of `datasets/credit.py`.                                                                                                            | F5       | no       |     |
+| 4    | **Canonical order:** `utils/rows.py` with `sort_rows`, the sort in `RawData`, the new versions, the fingerprints, the docstrings and the guide.   | F7       | yes      |     |
+| 5    | **Shuffle:** `shuffle_rows` and its documentation.                                                                                                | F8       | no       |     |
+| 6    | **Second sources:** `tests/downloads/test_consistency.py`, the header of `ci-downloads.yaml`, `GUIDELINES.md`.                                    | F4       | no       |     |
+| 7    | **Docstring** of `datasets/credit.py`.                                                                                                            | F5       | no       |     |
 
-Steps 1 to 3 are a stack. Steps 4 and 5 are independent.
+Steps 1 to 3 are a stack, and so are steps 4 to 6. Step 7 is independent.
 
 ## 9. Tests and gates
 
@@ -287,8 +350,13 @@ literal expected values, 100% coverage).
 - **Display:** `✓` for a passed check and `✗` for a failed one, on a recording console; brackets in
   a name are shown as is.
 - **Integration:** `check` on a `file://` dataset, without patching.
+- **Order:** the same rows in two orders give equal `RawData`; nulls, `NaN`, enums and identical
+  rows; the given frame is not changed. The first and last rows of the fingerprints are recorded
+  again, and the float sums are compared with `objects_are_allclose`.
+- **Shuffle:** the literal order for one seed, the same result twice, another order for another
+  seed, an empty frame, and the input unchanged.
 - **Sources:** `test_consistency.py`, run by hand with `inv test.downloads` in the pull request of
-  step 4, and weekly after that.
+  step 6, and weekly after that.
 
 ## 10. Decisions for the maintainers
 
@@ -304,8 +372,7 @@ the frame was changed. Alternative: `BaseDataset.check` only.
 pinned source and the fingerprints of the download tests cover the values.
 
 **D4. Second sources in the package, as fallbacks of the download?** _Recommended: no, tests only._ A
-fallback would give FICO another row order, against "Raw" and "One name, one frame", and California
-Housing and Credit Card Fraud would need a second reader in `src`. Revisit if a source disappears.
+fallback needs a second reader in `src` for each dataset. Revisit if a source disappears.
 
 **D5. Pin the digests of the second sources?** _Recommended: yes._ It is what "Pinned" says and what
 `download_file` requires. Cost: OpenML can write its Parquet files again with the same data, and the
@@ -313,6 +380,13 @@ digest is then updated by hand.
 
 **D6. Download the 73 MB second copy of Credit Card Fraud every week?** _Recommended: yes._ The
 workflow already downloads 150 MB for this dataset.
+
+**D7. Which order?** _Recommended: all the columns, in their order._ It needs nothing per dataset.
+Alternative: a sort key declared in `DatasetInfo`, which would have to be unique to be deterministic,
+and no dataset but COMPAS has such a column.
+
+**D8. New versions for the sorted frames?** _Recommended: yes._ A result then says which order it
+used. Cost: one new download per dataset.
 
 ## 11. Not covered
 
