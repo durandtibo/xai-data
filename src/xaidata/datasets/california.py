@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING
 import polars as pl
 
 from xaidata.datasets.base import BaseDataset, RawData
+from xaidata.datasets.metadata import ColumnType, Metadata
 from xaidata.utils.imports import check_sklearn
 
 if TYPE_CHECKING:
@@ -76,6 +77,7 @@ class CaliforniaHousingDataset(BaseDataset):
         pl.Float64,
     )
     num_rows = 20640
+    metadata = Metadata(column_types=dict.fromkeys(schema, ColumnType.NUMERICAL))
 
     def _read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Download the data with scikit-learn.

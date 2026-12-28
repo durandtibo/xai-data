@@ -25,6 +25,7 @@ import polars.selectors as cs
 from coola.validation import validate_in
 
 from xaidata.datasets.base import BaseDataset, RawData, RemoteFile
+from xaidata.datasets.metadata import ColumnType, Metadata
 from xaidata.datasets.openml import load_openml_frame
 
 if TYPE_CHECKING:
@@ -73,6 +74,8 @@ COLUMNS = (
     "PercentTradesWBalance",
 )
 SCHEMA = {name: pl.Enum(CLASS_NAMES) if name == TARGET_NAME else pl.Int64 for name in COLUMNS}
+# Some codes of these columns ("unknown delinquency", "all other") have no place in the order.
+MIXED_COLUMNS = ("MaxDelq2PublicRecLast12M", "MaxDelqEver")
 
 
 def _check_integers(frame: pl.DataFrame) -> None:
@@ -117,6 +120,16 @@ class FicoHelocDataset(BaseDataset):
     columns, ascending, in the order of the columns, so their order is
     not the one of the published file.
 
+    The features are numerical, except ``MaxDelq2PublicRecLast12M`` and
+    ``MaxDelqEver``, which are ``mixed``. According to the data
+    dictionary of the public copy of the challenge data, their codes are
+    ordered levels from "derogatory comment" to "current and never
+    delinquent", plus codes without a place in this order: 5 and 6
+    ("unknown delinquency"), 8 and 9 ("all other") for the first one,
+    and 1 ("no such value"), 7 ("unknown delinquency") and 9 ("all
+    other") for the second one. The positive class of the target is
+    ``Bad``.
+
     The license and the other information given here may be inaccurate
     or out of date: check the original source, and that its terms allow
     your use case.
@@ -148,6 +161,12 @@ class FicoHelocDataset(BaseDataset):
     files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
     schema = SCHEMA
     num_rows = 10459
+    metadata = Metadata(
+        column_types=dict.fromkeys(COLUMNS, ColumnType.NUMERICAL)
+        | dict.fromkeys(MIXED_COLUMNS, ColumnType.MIXED)
+        | {TARGET_NAME: ColumnType.CATEGORICAL},
+        positive_classes={TARGET_NAME: "Bad"},
+    )
 
     def __init__(self, *, data_dir: Path | str | None = None, source: str = "openml") -> None:
         validate_in(source, SOURCES, name="source")

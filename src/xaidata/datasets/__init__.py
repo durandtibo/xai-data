@@ -14,11 +14,15 @@ from __future__ import annotations
 __all__ = [
     "BaseDataset",
     "CaliforniaHousingDataset",
+    "ColumnRole",
+    "ColumnType",
     "CompasDataset",
     "CreditCardFraudDataset",
     "FicoHelocDataset",
+    "Metadata",
     "RawData",
     "RemoteFile",
+    "TaskType",
     "fetch_california_housing",
     "fetch_compas",
     "fetch_credit_card_fraud",
@@ -36,4 +40,5 @@ from xaidata.datasets.california import (
 from xaidata.datasets.compas import CompasDataset, fetch_compas
 from xaidata.datasets.credit import CreditCardFraudDataset, fetch_credit_card_fraud
 from xaidata.datasets.fico import FicoHelocDataset, fetch_fico_heloc
+from xaidata.datasets.metadata import ColumnRole, ColumnType, Metadata, TaskType
 from xaidata.datasets.registry import fetch_dataset, list_datasets

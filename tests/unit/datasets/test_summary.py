@@ -7,7 +7,8 @@ import polars as pl
 import pytest
 from rich.console import Console, Group
 
-from xaidata.datasets.summary import _format_range, make_summary
+from xaidata.datasets.metadata import ColumnType, TaskType
+from xaidata.datasets.summary import _format_range, _format_task, make_summary
 
 
 def render(summary: Group) -> str:
@@ -38,13 +39,13 @@ def test_make_summary_header() -> None:
 def test_make_summary_column() -> None:
     frame = pl.DataFrame({"age": [30, None, 20, 30]})
     output = render(make_summary(frame, target_names=(), license_info="CC0"))
-    assert get_row(output, "age") == ["age", "Int64", "1", "2", "20", "30"]
+    assert get_row(output, "age") == ["age", "Int64", "", "1", "2", "20", "30"]
 
 
 def test_make_summary_string_values_are_not_shown() -> None:
     frame = pl.DataFrame({"name": ["alice", "bob"]})
     output = render(make_summary(frame, target_names=(), license_info="CC0"))
-    assert get_row(output, "name") == ["name", "String", "0", "2", "", ""]
+    assert get_row(output, "name") == ["name", "String", "", "0", "2", "", ""]
     assert "alice" not in output
 
 
@@ -57,7 +58,59 @@ def test_make_summary_name_with_brackets() -> None:
 def test_make_summary_no_row() -> None:
     frame = pl.DataFrame(schema={"x": pl.Int64})
     output = render(make_summary(frame, target_names=(), license_info="CC0"))
-    assert get_row(output, "x") == ["x", "Int64", "0", "0", "", ""]
+    assert get_row(output, "x") == ["x", "Int64", "", "0", "0", "", ""]
+
+
+def test_make_summary_column_type() -> None:
+    frame = pl.DataFrame({"age": [30]})
+    output = render(
+        make_summary(
+            frame,
+            target_names=(),
+            license_info="CC0",
+            column_types={"age": ColumnType.NUMERICAL},
+        )
+    )
+    assert get_row(output, "age")[2] == "numerical"
+
+
+def test_make_summary_task() -> None:
+    frame = pl.DataFrame({"y": [1, 0, 1]})
+    output = render(
+        make_summary(
+            frame,
+            target_names=("y",),
+            license_info="CC0",
+            tasks={"y": TaskType.BINARY_CLASSIFICATION},
+        )
+    )
+    assert "task of y: binary_classification (0: 1, 1: 2)" in output
+
+
+##################################
+#     Tests for _format_task     #
+##################################
+
+
+@pytest.mark.parametrize(
+    ("values", "task", "expected"),
+    [
+        ([1.5, 2.0], TaskType.REGRESSION, "task of y: regression"),
+        ([0, 1], TaskType.ORDINAL_REGRESSION, "task of y: ordinal_regression"),
+        (
+            ["b", "a", "b"],
+            TaskType.MULTICLASS_CLASSIFICATION,
+            "task of y: multiclass_classification (a: 1, b: 2)",
+        ),
+        (
+            [0] * 1000,
+            TaskType.BINARY_CLASSIFICATION,
+            "task of y: binary_classification (0: 1,000)",
+        ),
+    ],
+)
+def test_format_task(values: list[object], task: TaskType, expected: str) -> None:
+    assert _format_task(pl.Series("y", values), task).plain == expected
 
 
 ###################################
