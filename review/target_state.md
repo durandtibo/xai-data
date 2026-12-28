@@ -482,4 +482,4 @@ less code. Costs: a new cache `version` or a damaged Parquet file needs the netw
   roles depend on the chosen target, and `info.targets` holds one choice. A user can build another
   `RawData` with another `DatasetInfo`. Revisit with the first reproduction that needs it.
 - **A progress bar** for the 150 MB download, and several URLs per file.
-- **`download_file` and `utils/imports.py`**: no change.
+- **`download_file`**: no change.
