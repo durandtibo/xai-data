@@ -8,19 +8,19 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from tests.conftest import downloads_enabled
-from xaidata.datasets import fetch_california_housing
+from xaidata.datasets import fetch_dataset
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-##############################################
-#     Tests for fetch_california_housing     #
-##############################################
+###################################
+#     Tests for fetch_dataset     #
+###################################
 
 
 @downloads_enabled
 def test_fetch_california_housing_frame(tmp_path: Path) -> None:
-    frame = fetch_california_housing(data_dir=tmp_path).frame
+    frame = fetch_dataset("california_housing", data_dir=tmp_path).frame
     assert frame.shape == (20640, 9)
     assert frame.columns == [
         "MedInc",

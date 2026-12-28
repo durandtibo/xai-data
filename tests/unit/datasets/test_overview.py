@@ -2,13 +2,21 @@ from __future__ import annotations
 
 from io import StringIO
 from typing import TYPE_CHECKING, ClassVar
+from unittest.mock import patch
 
 import polars as pl
 import pytest
+from coola.registry import Registry
 from rich.console import Console, Group
 
-from xaidata.datasets import BaseDataset, Metadata, list_datasets, show_overview
-from xaidata.datasets.overview import DATASET_CLASSES, make_overview
+from xaidata.datasets import (
+    BaseDataset,
+    Metadata,
+    list_datasets,
+    register_dataset,
+    show_overview,
+)
+from xaidata.datasets.overview import make_overview
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -41,10 +49,6 @@ def get_row(output: str, name: str) -> list[str]:
     return [cell.strip() for cell in line.split("│")[1:-1]]
 
 
-def test_dataset_classes_has_every_dataset() -> None:
-    assert tuple(cls.name for cls in DATASET_CLASSES) == list_datasets()
-
-
 ###################################
 #     Tests for make_overview     #
 ###################################
@@ -73,6 +77,20 @@ def test_make_overview_unknown_number_of_rows() -> None:
 @pytest.mark.parametrize("name", list_datasets())
 def test_make_overview_default_has_every_dataset(name: str) -> None:
     assert f" {name} " in render(make_overview())
+
+
+def test_make_overview_without_schema() -> None:
+    class NoSchema(ToyDataset):
+        schema = None
+
+    assert get_row(render(make_overview([NoSchema])), "toy") == ["toy", "1,000", "", "", ""]
+
+
+def test_make_overview_default_has_registered_dataset() -> None:
+    with patch("xaidata.datasets.registry._REGISTRY", Registry()):
+        register_dataset(ToyDataset)
+        output = render(make_overview())
+    assert get_row(output, "toy")[0] == "toy"
 
 
 ###################################

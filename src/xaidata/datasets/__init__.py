@@ -23,26 +23,26 @@ __all__ = [
     "RawData",
     "RemoteFile",
     "TaskType",
-    "fetch_california_housing",
-    "fetch_compas",
-    "fetch_credit_card_fraud",
     "fetch_dataset",
-    "fetch_fico_heloc",
     "get_data_dir",
+    "get_dataset_class",
     "list_datasets",
+    "register_dataset",
     "replace_missing_values",
     "show_overview",
 ]
 
 from xaidata.datasets.base import BaseDataset, RawData, RemoteFile, get_data_dir
-from xaidata.datasets.california import (
-    CaliforniaHousingDataset,
-    fetch_california_housing,
-)
-from xaidata.datasets.compas import CompasDataset, fetch_compas
-from xaidata.datasets.credit import CreditCardFraudDataset, fetch_credit_card_fraud
-from xaidata.datasets.fico import FicoHelocDataset, fetch_fico_heloc
+from xaidata.datasets.california import CaliforniaHousingDataset
+from xaidata.datasets.compas import CompasDataset
+from xaidata.datasets.credit import CreditCardFraudDataset
+from xaidata.datasets.fico import FicoHelocDataset
 from xaidata.datasets.metadata import ColumnRole, ColumnType, Metadata, TaskType
 from xaidata.datasets.missing import replace_missing_values
 from xaidata.datasets.overview import show_overview
-from xaidata.datasets.registry import fetch_dataset, list_datasets
+from xaidata.datasets.registry import (
+    fetch_dataset,
+    get_dataset_class,
+    list_datasets,
+    register_dataset,
+)

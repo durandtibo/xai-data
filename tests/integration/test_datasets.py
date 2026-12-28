@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING
 import polars as pl
 import pytest
 
-from xaidata import datasets
 from xaidata.datasets import (
     BaseDataset,
     ColumnRole,
@@ -17,6 +16,7 @@ from xaidata.datasets import (
     Metadata,
     RawData,
     RemoteFile,
+    get_dataset_class,
     list_datasets,
     replace_missing_values,
 )
@@ -32,11 +32,7 @@ NOTICE = (
     "The license and the other information given here may be inaccurate or out of date: "
     "check the original source, and that its terms allow your use case."
 )
-DATASET_CLASSES = [
-    obj
-    for obj in (getattr(datasets, name) for name in datasets.__all__)
-    if inspect.isclass(obj) and issubclass(obj, BaseDataset) and obj is not BaseDataset
-]
+DATASET_CLASSES = [get_dataset_class(name) for name in list_datasets()]
 
 
 def get_docstring(obj: object) -> str:
@@ -154,8 +150,3 @@ def test_dataset_class_has_the_license_notice(cls: type[BaseDataset]) -> None:
 @pytest.mark.parametrize("cls", DATASET_CLASSES)
 def test_dataset_module_has_the_license_notice(cls: type[BaseDataset]) -> None:
     assert NOTICE in get_docstring(inspect.getmodule(cls))
-
-
-@pytest.mark.parametrize("name", list_datasets())
-def test_fetch_function_has_the_license_notice(name: str) -> None:
-    assert NOTICE in get_docstring(getattr(datasets, f"fetch_{name}"))
