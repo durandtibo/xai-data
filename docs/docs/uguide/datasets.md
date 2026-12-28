@@ -267,7 +267,6 @@ downloaded files:
 ...         import polars as pl
 ...
 ...         return pl.read_csv(paths["data.csv"])
-...
 >>> register_dataset(MyDataset, exist_ok=True)
 
 ```
