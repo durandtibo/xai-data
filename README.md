@@ -3,8 +3,7 @@
 A Python library to prepare popular tabular datasets used in explainable AI (XAI) papers, such as
 California Housing, FICO HELOC, Bike Sharing, Adult or COMPAS.
 
-> **Status:** early development. No dataset is available yet, and the package is not published on
-> PyPI.
+> **Status:** early development. The package is not published on PyPI.
 
 ## Installation from source
 
@@ -17,6 +16,9 @@ uv sync
 ```
 
 ## Datasets
+
+California Housing, COMPAS, Credit Card Fraud and FICO HELOC are available, see the
+[datasets guide](docs/docs/uguide/datasets.md).
 
 [`knowledge/nam_dataset_catalog.md`](knowledge/nam_dataset_catalog.md) catalogs the datasets used to
 evaluate Neural Additive Models and similar interpretable models.

@@ -3,18 +3,35 @@ r"""Test the datasets without patching, from local ``file://`` URLs."""
 from __future__ import annotations
 
 import hashlib
+import inspect
 from typing import TYPE_CHECKING
 
 import polars as pl
 import pytest
 
-from xaidata.datasets import BaseDataset, RemoteFile
+from xaidata import datasets
+from xaidata.datasets import BaseDataset, RemoteFile, list_datasets
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
 CONTENT = b"x,y\n1,0\n"
+
+NOTICE = (
+    "The license and the other information given here may be inaccurate or out of date: "
+    "check the original source, and that its terms allow your use case."
+)
+DATASET_CLASSES = [
+    obj
+    for obj in (getattr(datasets, name) for name in datasets.__all__)
+    if inspect.isclass(obj) and issubclass(obj, BaseDataset) and obj is not BaseDataset
+]
+
+
+def get_docstring(obj: object) -> str:
+    # The line breaks depend on the indentation of the docstring.
+    return " ".join((obj.__doc__ or "").split())
 
 
 def make_dataset(tmp_path: Path, sha256: str) -> BaseDataset:
@@ -50,3 +67,18 @@ def test_fetch_incorrect_digest(tmp_path: Path) -> None:
     with pytest.raises(RuntimeError, match=r"invalid hash value"):
         dataset.fetch()
     assert not dataset.is_downloaded()
+
+
+@pytest.mark.parametrize("cls", DATASET_CLASSES)
+def test_dataset_class_has_the_license_notice(cls: type[BaseDataset]) -> None:
+    assert NOTICE in get_docstring(cls)
+
+
+@pytest.mark.parametrize("cls", DATASET_CLASSES)
+def test_dataset_module_has_the_license_notice(cls: type[BaseDataset]) -> None:
+    assert NOTICE in get_docstring(inspect.getmodule(cls))
+
+
+@pytest.mark.parametrize("name", list_datasets())
+def test_fetch_function_has_the_license_notice(name: str) -> None:
+    assert NOTICE in get_docstring(getattr(datasets, f"fetch_{name}"))
