@@ -79,6 +79,9 @@ class CaliforniaHousingDataset(BaseDataset):
     num_rows = 20640
     metadata = Metadata(column_types=dict.fromkeys(schema, ColumnType.NUMERICAL))
 
+    def _data_source(self) -> str:
+        return "sklearn.datasets.fetch_california_housing"
+
     def _read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Download the data with scikit-learn.
 

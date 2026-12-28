@@ -231,6 +231,11 @@ def test_raw_data_not_equal_other_type() -> None:
     assert make_raw() != 1
 
 
+def test_raw_data_repr_with_name() -> None:
+    raw = make_raw(metadata=Metadata(name="toy"))
+    assert repr(raw) == "RawData(name='toy', shape=(3, 2), target_names=('y',))"
+
+
 def test_raw_data_unhashable() -> None:
     with pytest.raises(TypeError, match=r"unhashable"):
         hash(make_raw())
@@ -397,6 +402,25 @@ def test_base_dataset_remote_files(dataset: FakeDataset) -> None:
     assert dataset._remote_files() == (FILE,)
 
 
+def test_base_dataset_data_source(dataset: FakeDataset) -> None:
+    assert dataset._data_source() == "https://example.com/data.csv"
+
+
+def test_base_dataset_data_source_several_files(tmp_path: Path) -> None:
+    class TwoFiles(FakeDataset):
+        files = (FILE, RemoteFile("b.csv", url="https://example.com/b.csv", sha256="0" * 64))
+
+    source = TwoFiles(data_dir=tmp_path)._data_source()
+    assert source == "https://example.com/data.csv, https://example.com/b.csv"
+
+
+def test_base_dataset_data_source_without_file(tmp_path: Path) -> None:
+    class LibraryDataset(FakeDataset):
+        files = ()
+
+    assert LibraryDataset(data_dir=tmp_path)._data_source() is None
+
+
 def test_base_dataset_is_downloaded_true(downloaded: FakeDataset) -> None:
     assert downloaded.is_downloaded()
 
@@ -473,8 +497,8 @@ def test_base_dataset_load(dataset: FakeDataset) -> None:
     assert raw.frame.schema["y"] == pl.Enum(["a", "b"])
     assert raw.target_names == ("y",)
     assert raw.license == "CC0 1.0"
-    assert raw.metadata == Metadata()
-    assert raw.metadata is not dataset.metadata
+    assert raw.metadata == Metadata(name="fake", source=FILE.url, version=1)
+    assert dataset.metadata == Metadata()
 
 
 def test_base_dataset_load_not_downloaded(dataset: FakeDataset) -> None:

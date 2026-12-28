@@ -179,6 +179,11 @@ class FicoHelocDataset(BaseDataset):
     def _remote_files(self) -> tuple[RemoteFile, ...]:
         return self.files if self.source == "github" else ()
 
+    def _data_source(self) -> str | None:
+        if self.source == "github":
+            return super()._data_source()
+        return f"https://www.openml.org/d/{OPENML_ID}"
+
     def _read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Read the data of the source and put it in the common form.
 

@@ -1,5 +1,5 @@
-r"""Contain the metadata of the datasets: the type and the role of each
-column, and the task of each target."""
+r"""Contain the metadata of the datasets: where the data comes from, the
+type and the role of each column, and the task of each target."""
 
 from __future__ import annotations
 
@@ -81,7 +81,7 @@ class TaskType(StrEnum):
 
 @dataclass(frozen=True)
 class Metadata:
-    r"""What is declared about the columns of a dataset.
+    r"""What is declared about a dataset and its columns.
 
     Nothing is guessed from the values. The information is a judgement
     that can be wrong: check it against the documentation of the source.
@@ -95,6 +95,10 @@ class Metadata:
             are needed for a categorical target that is not a
             ``pl.Enum``.
         positive_classes: The positive level of binary targets.
+        name: The name of the dataset.
+        source: Where the data comes from, for example a URL.
+        version: The version of the frame that ``xaidata`` builds from
+            the source, not a version of the source.
 
     Raises:
         ValueError: if a type or a role is unknown, if a column has less
@@ -114,6 +118,9 @@ class Metadata:
     column_roles: Mapping[str, Sequence[str]] = field(default_factory=dict)
     levels: Mapping[str, tuple[Any, ...]] = field(default_factory=dict)
     positive_classes: Mapping[str, Any] = field(default_factory=dict)
+    name: str | None = None
+    source: str | None = None
+    version: int | None = None
 
     def __post_init__(self) -> None:
         # The values are converted, so an unknown one raises and the mappings are copies.
