@@ -39,7 +39,10 @@ jobs:
   build:
     permissions:
       contents: read
+    needs: get-matrix
     uses: ./.github/workflows/ci-build.yaml
+    with:
+      test-matrix: ${{ needs.get-matrix.outputs.test_matrix }}
 
   # Check for circular import dependencies
   cyclic-imports:
@@ -82,3 +85,12 @@ jobs:
     with:
       test-matrix: ${{ needs.get-matrix.outputs.test_matrix }}
     secrets: inherit
+
+  # Test compatibility with different dependency versions
+  test-deps:
+    permissions:
+      contents: read
+    needs: get-matrix
+    uses: ./.github/workflows/ci-test-deps.yaml
+    with:
+      test-matrix: ${{ needs.get-matrix.outputs.test_matrix }}

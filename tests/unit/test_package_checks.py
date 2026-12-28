@@ -1,10 +1,26 @@
 from __future__ import annotations
 
-from unittest.mock import patch
+from importlib.metadata import PackageNotFoundError
+from pathlib import Path
+from unittest.mock import Mock, patch
 
 import pytest
 
-from tests.package.checks import check_version, main
+import xaidata
+from tests.package.checks import (
+    check_distribution_files,
+    check_extras_installed,
+    check_import_all_modules,
+    check_install_location,
+    check_lazy_imports,
+    check_version,
+    get_required_extras,
+    is_editable_install,
+    main,
+    parse_args,
+)
+
+MODULE = "tests.package.checks"
 
 ###################################
 #     Tests for check_version     #
@@ -23,12 +39,200 @@ def test_check_version_unknown() -> None:
         check_version()
 
 
+#########################################
+#     Tests for is_editable_install     #
+#########################################
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ('{"dir_info": {"editable": true}}', True),
+        ('{"dir_info": {"editable": false}}', False),
+        ('{"url": "file:///tmp/xaidata.whl"}', False),
+        (None, False),
+    ],
+)
+def test_is_editable_install(text: str | None, expected: bool) -> None:
+    distribution = Mock(read_text=Mock(return_value=text))
+    with patch("importlib.metadata.distribution", return_value=distribution):
+        assert is_editable_install() is expected
+
+
+############################################
+#     Tests for check_install_location     #
+############################################
+
+
+def test_check_install_location_installed(tmp_path: Path) -> None:
+    with (
+        patch(f"{MODULE}.is_editable_install", return_value=False),
+        patch("xaidata.__file__", str(tmp_path / "xaidata" / "__init__.py")),
+    ):
+        check_install_location()
+
+
+def test_check_install_location_source_tree() -> None:
+    source = Path(__file__).parents[2] / "src" / "xaidata" / "__init__.py"
+    with (
+        patch(f"{MODULE}.is_editable_install", return_value=False),
+        patch("xaidata.__file__", str(source)),
+        pytest.raises(RuntimeError, match=r"imported from the source tree"),
+    ):
+        check_install_location()
+
+
+def test_check_install_location_editable() -> None:
+    source = Path(__file__).parents[2] / "src" / "xaidata" / "__init__.py"
+    with (
+        patch(f"{MODULE}.is_editable_install", return_value=True),
+        patch("xaidata.__file__", str(source)),
+    ):
+        check_install_location()
+
+
+##############################################
+#     Tests for check_distribution_files     #
+##############################################
+
+
+def test_check_distribution_files() -> None:
+    with patch("importlib.metadata.files", return_value=[Path("xaidata/licenses/LICENSE")]):
+        check_distribution_files()
+
+
+def test_check_distribution_files_missing_typing_marker(tmp_path: Path) -> None:
+    with (
+        patch("xaidata.__file__", str(tmp_path / "__init__.py")),
+        pytest.raises(RuntimeError, match=r"py.typed is missing"),
+    ):
+        check_distribution_files()
+
+
+@pytest.mark.parametrize("files", [None, [], [Path("xaidata/__init__.py")]])
+def test_check_distribution_files_missing_license(files: list[Path] | None) -> None:
+    with (
+        patch("importlib.metadata.files", return_value=files),
+        pytest.raises(RuntimeError, match=r"LICENSE is missing"),
+    ):
+        check_distribution_files()
+
+
+##############################################
+#     Tests for check_import_all_modules     #
+##############################################
+
+
+def test_check_import_all_modules() -> None:
+    with patch("importlib.import_module") as import_module:
+        check_import_all_modules()
+    import_module.assert_any_call(f"{xaidata.__name__}.datasets.compas")
+
+
+def test_check_import_all_modules_failure() -> None:
+    with (
+        patch("importlib.import_module", side_effect=ImportError("broken module")),
+        pytest.raises(ImportError, match=r"broken module"),
+    ):
+        check_import_all_modules()
+
+
+########################################
+#     Tests for check_lazy_imports     #
+########################################
+
+
+def test_check_lazy_imports() -> None:
+    with (
+        patch(f"{MODULE}.check_import_all_modules"),
+        patch.dict("sys.modules", clear=True),
+    ):
+        check_lazy_imports()
+
+
+def test_check_lazy_imports_eager_import() -> None:
+    with (
+        patch(f"{MODULE}.check_import_all_modules"),
+        patch.dict("sys.modules", {"sklearn": Mock()}),
+        pytest.raises(RuntimeError, match=r"imported by the package at import time"),
+    ):
+        check_lazy_imports()
+
+
+############################################
+#     Tests for check_extras_installed     #
+############################################
+
+
+def test_check_extras_installed() -> None:
+    with patch("importlib.metadata.version") as version:
+        check_extras_installed({"sklearn"})
+    version.assert_called_once_with("scikit-learn")
+
+
+def test_check_extras_installed_empty() -> None:
+    with patch("importlib.metadata.version") as version:
+        check_extras_installed(set())
+    version.assert_not_called()
+
+
+def test_check_extras_installed_missing() -> None:
+    with (
+        patch("importlib.metadata.version", side_effect=PackageNotFoundError("scikit-learn")),
+        pytest.raises(PackageNotFoundError, match=r"scikit-learn"),
+    ):
+        check_extras_installed({"sklearn"})
+
+
+#########################################
+#     Tests for get_required_extras     #
+#########################################
+
+
+@pytest.mark.parametrize(
+    ("values", "expected"),
+    [
+        ([], set()),
+        ([""], set()),
+        (["sklearn"], {"sklearn"}),
+        (["all"], {"sklearn"}),
+        (["sklearn, sklearn"], {"sklearn"}),
+        (["unknown"], set()),
+    ],
+)
+def test_get_required_extras(values: list[str], expected: set[str]) -> None:
+    assert get_required_extras(values) == expected
+
+
+################################
+#     Tests for parse_args     #
+################################
+
+
+def test_parse_args_default() -> None:
+    assert parse_args([]).extra == []
+
+
+def test_parse_args_repeated_extra() -> None:
+    assert parse_args(["--extra", "sklearn", "--extra", "all"]).extra == ["sklearn", "all"]
+
+
 ##########################
 #     Tests for main     #
 ##########################
 
 
 def test_main() -> None:
-    with patch("tests.package.checks.check_version") as check:
-        main()
-    check.assert_called_once_with()
+    with (
+        patch(f"{MODULE}.check_install_location") as location,
+        patch(f"{MODULE}.check_version") as version,
+        patch(f"{MODULE}.check_distribution_files") as files,
+        patch(f"{MODULE}.check_extras_installed") as extras,
+        patch(f"{MODULE}.check_lazy_imports") as lazy,
+    ):
+        main(["--extra", "sklearn"])
+    location.assert_called_once_with()
+    version.assert_called_once_with()
+    files.assert_called_once_with()
+    extras.assert_called_once_with({"sklearn"})
+    lazy.assert_called_once_with()
