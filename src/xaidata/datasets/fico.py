@@ -87,8 +87,7 @@ class FicoHelocDataset(BaseDataset):
     are the ``missing_codes`` of the columns, see
     ``replace_missing_values``.
 
-    The rows are sorted by all the columns, ascending, in the order of
-    the columns, so their order is not the one of the published file.
+    The rows are in the order of the published file.
 
     The features are numerical, except ``MaxDelq2PublicRecLast12M`` and
     ``MaxDelqEver``, which are ``mixed``. According to the data
@@ -118,6 +117,7 @@ class FicoHelocDataset(BaseDataset):
 
     info = DatasetInfo(
         name="fico_heloc",
+        version=2,
         license=(
             "No license declared by the authors. See the terms of FICO: "
             "https://community.fico.com/s/explainable-machine-learning-challenge"
@@ -146,7 +146,7 @@ class FicoHelocDataset(BaseDataset):
 
         Returns:
             The frame, with the features as integers, the target as an
-                enum and the rows sorted.
+                enum and the rows in the order of the file.
 
         Raises:
             polars.exceptions.ComputeError: if a feature is not an
@@ -154,4 +154,4 @@ class FicoHelocDataset(BaseDataset):
             polars.exceptions.InvalidOperationError: if a value of the
                 target is unknown.
         """
-        return read_csv(paths[FILENAME], self.info.schema).sort(COLUMNS)
+        return read_csv(paths[FILENAME], self.info.schema)

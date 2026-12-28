@@ -223,7 +223,7 @@ applications and 23 features. The target `RiskPerformance` is `Bad` or `Good`.
 
 The data is downloaded from a
 [public copy of the challenge data](https://github.com/5teffen/FICO-xML-Challenge), not from FICO.
-The rows are sorted by all the columns, so their order is not the one of the published file.
+The rows are in the order of the published file.
 
 No license is declared by the authors, which does not mean that the data is free to use or to
 redistribute: check the terms of FICO.
