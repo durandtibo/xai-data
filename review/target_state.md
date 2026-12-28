@@ -328,7 +328,7 @@ should be merged before the other changes to avoid conflicts, then the wrong dat
 | 8    | **Level and `NaN` checks** of the frame.                                                                                                                                                | F7         | yes      | #59 |
 | 9    | **`source`** declared in each dataset, shown by the overview and the summary; checks of `license`, `num_rows`, `version`.                                                               | F5, F8     | yes      | #60 |
 | 10   | **`read_csv`:** `Boolean` and `Time`.                                                                                                                                                   | F10        | no       | #61 |
-| 11   | **Documentation:** a "Properties" section in `uguide/datasets.md` (the table of §1 without its last column), and the list of datasets of the `README`.                                  | F12        | no       |     |
+| 11   | **Documentation:** a "Properties" section in `uguide/datasets.md` (the table of §1 without its last column), and the list of datasets of the `README`.                                  | F12        | no       | #62 |
 
 Each step also updates the docstrings, the guide and the reference pages of what it changes. Step 5
 also updates `tests/package/checks.py` (`EXTRAS`), `get_started.md`, the markers of

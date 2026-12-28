@@ -1,7 +1,7 @@
 # xai-tabular-data
 
 A Python library to prepare popular tabular datasets used in explainable AI (XAI) papers, such as
-California Housing, FICO HELOC, Bike Sharing, Adult or COMPAS.
+California Housing, COMPAS, Credit Card Fraud or FICO HELOC.
 
 > **Status:** early development. The package is not published on PyPI.
 
