@@ -253,7 +253,8 @@ has no row or that has a null in a target, so a change of a source is reported i
 loaded. `load` runs the same checks on the Parquet file.
 
 To add a dataset, derive from `BaseDataset`, set `info` and `files`, and implement `read`, which
-builds the frame from the downloaded files. `info` needs a `name` and `columns`, each with its
+builds the frame from the downloaded files. `xaidata.utils.csv.read_csv` reads a CSV file with the
+types of a schema. `info` needs a `name` and `columns`, each with its
 `dtype`:
 
 ```pycon
@@ -264,6 +265,7 @@ builds the frame from the downloaded files. `info` needs a `name` and `columns`,
 ...     RemoteFile,
 ...     register_dataset,
 ... )
+>>> from xaidata.utils.csv import read_csv
 >>> class MyDataset(BaseDataset):
 ...     info = DatasetInfo(
 ...         name="my_dataset",
@@ -277,7 +279,7 @@ builds the frame from the downloaded files. `info` needs a `name` and `columns`,
 ...     files = (RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64),)
 ...
 ...     def read(self, paths):
-...         return pl.read_csv(paths["data.csv"], schema_overrides=self.info.schema)
+...         return read_csv(paths["data.csv"], self.info.schema)
 >>> register_dataset(MyDataset, exist_ok=True)
 
 ```

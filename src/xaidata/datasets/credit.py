@@ -24,6 +24,7 @@ import polars as pl
 
 from xaidata.datasets.base import BaseDataset, RemoteFile
 from xaidata.datasets.info import Column, ColumnType, DatasetInfo
+from xaidata.utils.csv import read_csv
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -83,5 +84,4 @@ class CreditCardFraudDataset(BaseDataset):
             The features as ``Float64`` columns and the target as an
                 ``Int64`` column.
         """
-        # The types are given: some columns look like integers at the start of the file.
-        return pl.read_csv(paths[FILENAME], schema_overrides=self.info.schema)
+        return read_csv(paths[FILENAME], self.info.schema)

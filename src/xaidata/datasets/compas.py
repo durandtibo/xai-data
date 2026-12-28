@@ -27,6 +27,7 @@ import polars as pl
 
 from xaidata.datasets.base import BaseDataset, RemoteFile
 from xaidata.datasets.info import Column, DatasetInfo
+from xaidata.utils.csv import read_csv
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -199,24 +200,4 @@ class CompasDataset(BaseDataset):
             polars.exceptions.InvalidOperationError: if a category is
                 unknown or a date does not have the expected format.
         """
-        columns = self.info.columns
-        # The types are given: the columns of integers are parsed by the reader and the other
-        # ones are read as strings, then cast. So identifiers keep their leading zeros.
-        overrides = {
-            name: pl.Int64 if column.dtype == pl.Int64 else pl.String
-            for name, column in columns.items()
-        }
-        frame = pl.read_csv(paths[FILENAME], schema_overrides=overrides)
-        return frame.with_columns(
-            *(
-                pl.col(name).cast(column.dtype)
-                for name, column in columns.items()
-                if isinstance(column.dtype, pl.Enum)
-            ),
-            pl.col(
-                [name for name, column in columns.items() if column.dtype == pl.Date]
-            ).str.to_date("%Y-%m-%d"),
-            pl.col(
-                [name for name, column in columns.items() if column.dtype == pl.Datetime]
-            ).str.to_datetime("%Y-%m-%d %H:%M:%S"),
-        )
+        return read_csv(paths[FILENAME], self.info.schema)
