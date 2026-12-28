@@ -4,7 +4,7 @@ This document lists ways to improve how `xaidata.datasets` loads the raw data, w
 cons and the edge cases they must handle.
 
 **The design is not final: no code changes for the ideas of this document until it is.** Section 0
-says what is already on `main`, and section 12 lists the decisions to take.
+says what is already on `main`, and section 13 lists the decisions to take.
 
 _Probe_ marks a statement that was run on 2026-12-28 at commit `a536c05`, with polars 2.2.0 and
 scikit-learn 1.10.0, on the real downloads or on a small example. Sections 0, 7 and 8 were updated
@@ -253,9 +253,80 @@ overview can use them and `download` checks them.
 Edge cases: a column of lists or structs, a very wide frame (a table of hundreds of rows), and a
 narrow terminal, where long column names fold.
 
-## 10. `RawData`
+## 10. Feature types
 
-### 10.1 What it is
+**Requirement:** each feature is `categorical`, `ordinal` or `numerical`, and these types are easy
+to find.
+
+| Type          | Values                        | Examples                                     |
+| ------------- | ----------------------------- | -------------------------------------------- |
+| `categorical` | Levels with no order          | `sex`, `race`                                |
+| `ordinal`     | Levels with an order          | `age_cat`, `score_text`                      |
+| `numerical`   | Quantities, where gaps matter | `age`, `priors_count`, `Amount`, `MedInc`    |
+
+### 10.1 Where the types come from
+
+The column type of polars is not enough: a `pl.Enum` has an order whether or not it means
+something, and an integer can be a quantity, a level or a flag.
+
+| Idea                                                   | Pros                              | Cons                                              |
+| ------------------------------------------------------ | --------------------------------- | ------------------------------------------------- |
+| F1. Infer from the polars type                         | Nothing to declare                | Cannot tell `ordinal` from `categorical`          |
+| F2. Declared by each dataset                           | Explicit and checked              | One entry per feature, a judgement to document    |
+| F3. F2, and F1 as a default for data built by the user | Works on any frame                | A wrong default can go unnoticed                  |
+
+**Proposal: F2.** The type of a column is part of the declared schema (T2), so a feature cannot be
+added without one. A user who builds a `RawData` gives the types or gets none: no guess.
+
+### 10.2 How to find them
+
+```python
+raw.feature_types  # {"sex": "categorical", "age_cat": "ordinal", "age": "numerical", ...}
+raw.categorical_features  # ("sex", "race", ...)
+raw.ordinal_features  # ("age_cat", "score_text", ...)
+raw.numerical_features  # ("age", "priors_count", ...)
+raw.frame.select(raw.ordinal_features)
+```
+
+- The names follow the order of the columns of the frame.
+- The values are a `StrEnum`, `FeatureType`, so `"ordinal"` also works.
+- `show_summary` gets a column with the type of each feature.
+- The levels of an ordinal column are, from the lowest, the categories of its `pl.Enum` for strings,
+  and its sorted values for integers.
+
+### 10.3 Columns that are not features
+
+Targets, identifiers (`id`, `name`), dates and free text are none of the three types. They are left
+out of `feature_types`, and listed with their role (I2), so that a test can check that every column
+has either a feature type or a role. A date becomes a feature only after a transformation, such as
+a duration.
+
+### 10.4 First classification
+
+A proposal, to check against the documentation of each source:
+
+| Dataset            | `categorical`                                                                  | `ordinal`                                                         | `numerical`        |
+| ------------------ | ------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ------------------ |
+| California Housing | none                                                                           | none                                                              | the 8 features     |
+| Credit Card Fraud  | none                                                                           | none                                                              | the 30 features    |
+| COMPAS             | `sex`, `race`, `c_charge_degree`, the flags (`is_recid`, `is_violent_recid`)   | `age_cat`, `score_text`, `v_score_text`, the two decile scores    | the counts, `age`  |
+| FICO HELOC         | to decide for `MaxDelq2PublicRecLast12M` and `MaxDelqEver`                     | the same two, if their codes are ordered                          | the 21 others      |
+
+Edge cases:
+
+- **FICO delinquency codes.** The catalog describes them as ordinal. From memory, some codes mean
+  "unknown delinquency" or "all other", which have no place in the order: check the data dictionary.
+  If so, they must be treated as missing or the column as categorical.
+- **Missing-value codes** (-7, -8, -9) are not levels, and not quantities. An ordinal or numerical
+  column can hold them until `replace_missing_values` is used (section 1).
+- **Binary columns** are `categorical`. A fourth type, `binary`, is not proposed.
+- **A level absent from the data** stays in the enum, so two subsets have the same levels.
+- **Some COMPAS flags and scores leak the target** (`is_recid`): a type does not make a column a
+  safe feature.
+
+## 11. `RawData`
+
+### 11.1 What it is
 
 `RawData` is what every loader returns: `fetch_dataset`, the `fetch_*` functions, and the `load`
 and `fetch` methods of the classes. It is a frozen dataclass, in `xaidata.datasets.base`:
@@ -270,7 +341,7 @@ and `fetch` methods of the classes. It is a frozen dataclass, in `xaidata.datase
 It checks one thing when it is built: each target is a column of the frame. It does not split the
 features from the targets, and nothing in it is encoded or imputed.
 
-### 10.2 Limits (_probe_)
+### 11.2 Limits (_probe_)
 
 - **`==` raises.** Comparing two `RawData`, even built from the same frame object, raises
   `TypeError: the truth value of a DataFrame is ambiguous`.
@@ -282,7 +353,7 @@ features from the targets, and nothing in it is encoded or imputed.
 - **The repr prints the frame**, so rows of real people show up in logs for COMPAS.
 - **It does not say where the data comes from:** no dataset name, source or `version`.
 
-### 10.3 Ideas
+### 11.3 Ideas
 
 | Idea                                                               | Pros                                                  | Cons                                                   |
 | ------------------------------------------------------------------ | ----------------------------------------------------- | ------------------------------------------------------ |
@@ -310,9 +381,9 @@ Edge cases:
 - **Several targets:** FICO has two possible ones (section 1.1), while `target_names` holds the one
   of the dataset.
 
-## 11. Proposed order
+## 12. Proposed order
 
-Once the decisions of section 12 are taken, one pull request each:
+Once the decisions of section 13 are taken, one pull request each:
 
 1. Check the cast of the OpenML copy of FICO, and give a clear error for an unreadable Parquet file
    (bug fixes).
@@ -323,9 +394,11 @@ Once the decisions of section 12 are taken, one pull request each:
 5. Retries (W1).
 6. Column roles (I2), then an overview of the datasets (S2).
 
-The fixes of `RawData` (R1 to R3, section 10) are independent, and can be done with step 1.
+The feature types (section 10) come with the schema of step 2.
 
-## 12. Decisions to take
+The fixes of `RawData` (R1 to R3, section 11) are independent, and can be done with step 1.
+
+## 13. Decisions to take
 
 | Question                                                                    | Proposal                    |
 | --------------------------------------------------------------------------- | --------------------------- |
@@ -339,3 +412,5 @@ The fixes of `RawData` (R1 to R3, section 10) are independent, and can be done w
 | 8. Is an overview of all the datasets wanted?                               | Yes, after V3 (S2)          |
 | 9. Are `==`, the repr and the checks of `RawData` fixed (R1 to R3)?          | Yes                         |
 | 10. Does `RawData` get provenance, and metadata in one object (R5, R6)?     | Yes                         |
+| 11. Are the feature types declared by each dataset (F2)?                    | Yes                         |
+| 12. Is a binary column `categorical`, with no fourth type?                  | Yes                         |
