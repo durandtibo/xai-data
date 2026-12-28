@@ -324,6 +324,72 @@ Edge cases:
 - **Some COMPAS flags and scores leak the target** (`is_recid`): a type does not make a column a
   safe feature.
 
+### 10.5 Two more types: `unknown` and `mixed`
+
+| Type      | Meaning                                                  | Example                                |
+| --------- | -------------------------------------------------------- | -------------------------------------- |
+| `unknown` | The type has not been established                        | A column of a `RawData` built by a user |
+| `mixed`   | The values of the column are of more than one type       | Ordered levels, plus "other" codes     |
+
+**`unknown`** gives every column a type, so `column_types` is complete and a missing declaration can
+be seen. It fits decision 11: it is declared, or it is the default of a user's data, and nothing is
+guessed. `raw.unknown_features` lists these columns, and no other list includes them. A test
+requires that the built-in datasets have none, unless the source really does not say, with the
+reason in the docstring.
+
+**`mixed`** describes a column that no single type fits, such as the FICO delinquency columns if
+their data dictionary confirms the "unknown delinquency" and "all other" codes.
+
+| Idea                                                       | Pros                                   | Cons                                                |
+| ---------------------------------------------------------- | -------------------------------------- | --------------------------------------------------- |
+| X1. `mixed` as a label only                                | Honest and simple                      | A program cannot tell what to do with the column    |
+| X2. `mixed` with its parts: which values are of which type | A program can split the column         | More metadata, which no current paper needs yet     |
+| X3. No `mixed`: missing codes, then the remaining type     | Fewer types                            | Does not work when a value is neither               |
+
+**Proposal: X1**, with the parts written in the docstring, and X2 when code needs them.
+
+A numerical column with missing-value codes is **not** `mixed`: the codes are listed in
+`missing_values` (section 1). Otherwise most FICO features would be `mixed`.
+
+Edge case: code that treats every feature by its type must handle `mixed` and `unknown`, and should
+raise rather than skip the column silently.
+
+### 10.6 Targets
+
+A target needs a type too: it decides the loss and the metric.
+
+| Idea                                                             | Pros                                   | Cons                                        |
+| ---------------------------------------------------------------- | -------------------------------------- | ------------------------------------------- |
+| G1. The same types for every column, and a task derived from them | One concept; a column can change role  | The task needs the levels to be declared    |
+| G2. A separate `TargetType` (`binary`, `multiclass`, ...)        | Says directly what a user looks for    | Two sets of types to keep consistent        |
+| G3. No type for targets                                          | Nothing to do                          | Each user finds the task by hand            |
+
+**Proposal: G1.** The types become `ColumnType` and `raw.column_types` covers every typed column.
+`raw.feature_types` is the same without the targets, and `raw.target_types` has only them. The task
+follows:
+
+| Target type   | Levels | Task                    |
+| ------------- | ------ | ----------------------- |
+| `numerical`   |        | regression              |
+| `categorical` | 2      | binary classification   |
+| `categorical` | 3 or more | multiclass classification |
+| `ordinal`     |        | ordinal regression      |
+
+The current targets are `MedHouseVal` (numerical), and `two_year_recid`, `Class` and
+`RiskPerformance` (categorical, 2 levels). `ExternalRiskEstimate` is numerical, so using it as the
+target of FICO gives a regression with no other declaration.
+
+Edge cases:
+
+- **Levels come from the declaration, not the data:** a subset with no fraud is still a binary
+  task. Integer targets have no `pl.Enum`, so their levels are declared too.
+- **Positive class:** `1` for `Class` and `two_year_recid`, `Bad` for `RiskPerformance`. It should
+  be declared, not taken from the order of the levels.
+- **Imbalance:** 492 frauds in 284807 transactions. `show_summary` could show the count of each
+  level of a categorical target.
+- **Several targets** can have different types, so the task is per target.
+- **`unknown` or `mixed` target:** no task, and asking for it raises.
+
 ## 11. `RawData`
 
 ### 11.1 What it is
@@ -417,3 +483,11 @@ Decided on 2026-12-28:
 
 - 11. Each dataset declares its feature types (F2, section 10.1).
 - 12. A binary column is `categorical`, with no fourth type.
+
+Added after these decisions:
+
+| Question                                                                     | Proposal |
+| ---------------------------------------------------------------------------- | -------- |
+| 13. Are `unknown` and `mixed` column types added, with `mixed` as a label only (X1)? | Yes |
+| 14. Do targets use the same types, with a derived task (G1)?                 | Yes      |
+| 15. Is the positive class of a binary target declared?                       | Yes      |
