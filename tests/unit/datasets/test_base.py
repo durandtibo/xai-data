@@ -440,31 +440,34 @@ def test_base_dataset_cache_path(dataset: FakeDataset) -> None:
     assert dataset.cache_path == dataset.path / "data-v1.parquet"
 
 
-def test_base_dataset_cache_filename(dataset: FakeDataset) -> None:
-    assert dataset._cache_filename() == "data-v1.parquet"
-
-
-def test_base_dataset_remote_files(dataset: FakeDataset) -> None:
-    assert dataset._remote_files() == (FILE,)
-
-
-def test_base_dataset_data_source(dataset: FakeDataset) -> None:
-    assert dataset._data_source() == "https://example.com/data.csv"
-
-
-def test_base_dataset_data_source_several_files(tmp_path: Path) -> None:
+@pytest.mark.usefixtures("download")
+def test_base_dataset_load_source_several_files(tmp_path: Path) -> None:
     class TwoFiles(FakeDataset):
         files = (FILE, RemoteFile("b.csv", url="https://example.com/b.csv", sha256="0" * 64))
 
-    source = TwoFiles(data_dir=tmp_path)._data_source()
+    dataset = TwoFiles(data_dir=tmp_path)
+    dataset.download()
+    source = dataset.load().metadata.source
     assert source == "https://example.com/data.csv, https://example.com/b.csv"
 
 
-def test_base_dataset_data_source_without_file(tmp_path: Path) -> None:
+def test_base_dataset_load_source_without_file(tmp_path: Path) -> None:
     class LibraryDataset(FakeDataset):
         files = ()
 
-    assert LibraryDataset(data_dir=tmp_path)._data_source() is None
+    dataset = LibraryDataset(data_dir=tmp_path)
+    dataset.download()
+    assert dataset.load().metadata.source is None
+
+
+@pytest.mark.usefixtures("download")
+def test_base_dataset_load_declared_source(tmp_path: Path) -> None:
+    class LibraryDataset(FakeDataset):
+        source = "a library"
+
+    dataset = LibraryDataset(data_dir=tmp_path)
+    dataset.download()
+    assert dataset.load().metadata.source == "a library"
 
 
 def test_base_dataset_is_downloaded_true(downloaded: FakeDataset) -> None:
@@ -682,7 +685,7 @@ def test_base_dataset_fetch_no_download_without_file(tmp_path: Path) -> None:
 
 def test_base_dataset_write_cache(dataset: FakeDataset) -> None:
     dataset.path.mkdir()
-    dataset._write_cache((FILE,))
+    dataset._write_cache()
     assert pl.read_parquet(dataset.cache_path)["files"].to_list() == ["data.csv"]
     assert [path.name for path in dataset.path.iterdir()] == ["data-v1.parquet"]
 
@@ -691,7 +694,7 @@ def test_base_dataset_write_cache_invalid_data(tmp_path: Path) -> None:
     dataset = SchemaDataset(data_dir=tmp_path)
     dataset.path.mkdir()
     with pytest.raises(RuntimeError, match=r"has 1 rows, expected 2"):
-        dataset._write_cache((FILE,))
+        dataset._write_cache()
     assert not dataset.is_downloaded()
 
 

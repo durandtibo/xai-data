@@ -63,8 +63,8 @@ def fetch_dataset(
         name: The name of the dataset, see ``list_datasets``.
         data_dir: The directory of the datasets, see ``get_data_dir``.
         download: If ``False``, nothing is downloaded.
-        kwargs: The options of the dataset, for example ``source`` for
-            ``fico_heloc``. See its ``fetch_*`` function.
+        kwargs: The options of the dataset. See its ``fetch_*``
+            function.
 
     Returns:
         The dataset.

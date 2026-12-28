@@ -8,7 +8,7 @@ the license (`license`) and what is declared about the data (`metadata`), such a
 licenses, metadata and frames are equal, and the representation of a `RawData` shows no value of the
 data.
 
-California Housing, and FICO HELOC with its default source, OpenML, need the `sklearn` extra.
+California Housing needs the `sklearn` extra.
 
 The files are stored in `~/.cache/xaidata/datasets`. To use another directory, set the argument
 `data_dir`, the environment variable `XAI_DATA_DIR`, or this variable in a `.env` file of the
@@ -38,14 +38,13 @@ declared license is not free to use by default.
 
 ## Loading a dataset
 
-`fetch_dataset` loads a dataset by its name, and `list_datasets` gives the names. The options of a
-dataset are keyword arguments:
+`fetch_dataset` loads a dataset by its name, and `list_datasets` gives the names:
 
 ```pycon
 >>> from xaidata.datasets import fetch_dataset, list_datasets
 >>> "fico_heloc" in list_datasets()
 True
->>> raw = fetch_dataset("fico_heloc", source="github")  # doctest: +SKIP
+>>> raw = fetch_dataset("fico_heloc")  # doctest: +SKIP
 
 ```
 
@@ -203,10 +202,9 @@ The credit score dataset of the
 used for example by [Chen and Zhang (2023)](https://arxiv.org/pdf/2301.07060). It has 10459
 applications and 23 features. The target `RiskPerformance` is `Bad` or `Good`.
 
-The data is downloaded from [OpenML](https://www.openml.org/d/46932), or with `source="github"`
-from a [public copy of the challenge data](https://github.com/5teffen/FICO-xML-Challenge), not from
-FICO. Both give the same frame: the rows are sorted by all the columns, so their order is not the
-one of the published file.
+The data is downloaded from a
+[public copy of the challenge data](https://github.com/5teffen/FICO-xML-Challenge), not from FICO.
+The rows are sorted by all the columns, so their order is not the one of the published file.
 
 No license is declared by the authors, which does not mean that the data is free to use or to
 redistribute: check the terms of FICO.

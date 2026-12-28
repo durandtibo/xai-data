@@ -12,8 +12,6 @@
 
 ::: xaidata.datasets.fico
 
-::: xaidata.datasets.openml
-
 ::: xaidata.datasets.compas
 
 ::: xaidata.datasets.credit
