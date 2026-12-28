@@ -1,13 +1,29 @@
 # Brainstorming: improving the loading of the raw data
 
 This document lists ways to improve how `xaidata.datasets` loads the raw data, with their pros and
-cons and the edge cases they must handle. Nothing here is implemented or decided.
+cons and the edge cases they must handle.
+
+**The design is not final: no code changes for the ideas of this document until it is.** Section 0
+says what is already on `main`, and section 11 lists the decisions to take.
 
 _Probe_ marks a statement that was run on 2026-12-28 at commit `a536c05`, with polars 2.2.0 and
-scikit-learn 1.10.0, on the real downloads or on a small example.
+scikit-learn 1.10.0, on the real downloads or on a small example. Sections 0, 7 and 8 were updated
+at commit `ff61ec8`.
 
 The constraint of [`datasets.md`](datasets.md) stays: **a loader returns the raw data**. The ideas
 below describe, check or protect the values. None of them imputes, scales or filters by default.
+
+## 0. Where we are
+
+| Change                                                        | Pull request |
+| ------------------------------------------------------------- | ------------ |
+| `XAI_DATA_DIR` sets the data directory                        | #20          |
+| COMPAS dates and datetimes are parsed, cache `version` 2      | #21          |
+| The CSV file of FICO HELOC is read with declared integer types | #21          |
+| `RawData.show_summary` prints the columns with `rich`         | #22          |
+
+On the branch of #21, the tests of the real downloads passed, including the equality of the two
+sources of FICO HELOC (_probe_).
 
 ## 1. Missing values
 
@@ -97,13 +113,14 @@ the real downloads check its shape.
 Edge cases:
 
 - **Casting floats to integers truncates silently.** `[1.5, -7.9]` cast to `Int64` gives `[1, -7]`
-  (_probe_). The FICO loader casts every feature this way, for both sources. The current data gives
-  the same frame from both, but a changed OpenML copy with fractions would not raise. The cast
-  should check that no value changes.
+  (_probe_). The CSV file of FICO is now read with integer types, so a fraction raises. The OpenML
+  copy is still cast this way: a changed copy with fractions would not raise. The cast should check
+  that no value changes.
 - **Unknown category.** Casting to a `pl.Enum` raises `InvalidOperationError` (_probe_). This is the
   wanted behaviour, but the error names no column. A schema check can give a clearer message.
 - **Late type changes.** A column that looks like an integer at the start of a file and has a float
-  later raises with the default type inference (_probe_). A declared schema removes the inference.
+  later raises with the default type inference (_probe_). Credit Card Fraud and FICO declare their
+  types; COMPAS still infers them from the whole file.
 - **Empty frame.** A source that returns no row should be an error, not a saved Parquet file.
 - **Null in a target.** No current target has one. A check should reject it, or the dataset should
   say that it can happen.
@@ -129,6 +146,8 @@ Other edge cases:
 
 - **`version` is not incremented** after a change of `_read`: old caches stay in use. A test can
   compare the schema of section 2 with the loaded frame.
+- **`version` is incremented**, as for COMPAS in #21: with `download=False`, the dataset is reported
+  as not available, although the valid CSV file is on the disk (see "Offline" below).
 - **A schema or target that changes** without a new `version`: `load` should report a stale cache,
   not a missing column.
 - **Two processes** download the same dataset: each writes in its own temporary directory and moves
@@ -179,20 +198,83 @@ Credit Card Fraud takes about 67 MB in memory (_probe_). The current datasets do
 `load`. A `pl.scan_parquet` variant, to select columns before reading, can wait for a larger
 dataset.
 
-## 8. Proposed order
+## 8. Column types
 
-One pull request each:
+The types of the four datasets now come from three places: declared (Credit Card Fraud, the CSV
+file of FICO), inferred then cast (COMPAS), and given by a library (California Housing, the OpenML
+copy of FICO).
 
-1. Check the casts of FICO, and give a clear error for an unreadable Parquet file (bug fixes).
-2. Declare the schema and number of rows of each dataset, checked in `download` (V3).
-3. `RawData.missing_values` and `replace_missing_values` (M2, M4), and correct the FICO recipe of
-   the user guide.
-4. Retries (W1).
-5. Column roles (I2).
+COMPAS has 53 columns: 20 integer, 13 string, 12 date, 2 datetime and 6 enum (_probe_). The string
+columns are of four kinds:
 
-## 9. Open questions
+| Columns                                        | Distinct values | Possible type         |
+| ---------------------------------------------- | --------------- | --------------------- |
+| `name`, `first`, `last`, the case numbers      | 819 to 7192     | string (identifiers)  |
+| `c_charge_desc`, `r_charge_desc`, `vr_charge_desc` | 83 to 437   | string (free text)    |
+| `r_charge_degree`, `vr_charge_degree`          | 9 or 10         | enum                  |
+| `type_of_assessment`, `v_type_of_assessment`   | 1               | string, or enum       |
 
-1. Should `replace_missing_values` be in `xaidata.datasets` or in `xaidata.utils`?
-2. Are nulls that are structural, as in the `r_*` columns of COMPAS, listed in the metadata?
-3. Should a changed number of rows be an error or a warning?
-4. Is a source without a pinned content (scikit-learn, OpenML) acceptable once V3 exists?
+| Idea                                                       | Pros                                   | Cons                                          |
+| ---------------------------------------------------------- | -------------------------------------- | --------------------------------------------- |
+| T1. Casts in each `_read` (current)                        | Flexible                               | Types are spread in the code, partly inferred |
+| T2. A declared `schema` per dataset, for all sources       | One place; also the check of V2        | Long for COMPAS                               |
+| T3. Infer, then check against a schema saved in the tests  | Little code in `src`                   | Users are not protected                       |
+
+**Proposal: T2.** `_read` gives the schema to the reader, or casts to it with a check that no value
+changes. Enums for `r_charge_degree` and `vr_charge_degree` are part of it.
+
+Edge cases:
+
+- **Dates** are read from one fixed format, and another one raises. A new source with another
+  format declares its own.
+- **Time zones:** the COMPAS datetimes have none in the file, and none is assumed.
+- **Inconsistent values:** in 206 rows, `c_jail_out` is before `c_jail_in` (_probe_). They are
+  values of the source, so the loader keeps them. The user guide could mention it.
+- **Empty columns:** `violent_recid` has no value. Its `Int64` type is a choice, not something read
+  from the file.
+- **Booleans written as 0 and 1** (`is_recid`, `event`) stay integers, as in the source.
+- **Identifiers that look like numbers** must be declared as strings, or leading zeros are lost.
+
+## 9. Summaries
+
+`show_summary` (#22) summarizes one loaded dataset. It counts nulls only, so FICO HELOC shows 0
+missing values: the codes are only visible as a minimum of -9 (_probe_).
+
+| Idea                                                           | Pros                                 | Cons                                                   |
+| -------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------ |
+| S1. A `missing` column that counts nulls and codes (needs M2)  | Shows what a user needs to know      | Depends on the metadata being right                    |
+| S2. An overview of all datasets, from class attributes         | No download                          | Sizes and tasks must be declared, and can get outdated |
+| S3. An overview from the datasets on the disk                  | Real values                          | Loads each file; says nothing about the others         |
+| S4. Show the number of duplicated rows                         | Warns about leakage between splits   | Costly on a large frame                                |
+
+**Proposal: S1, then S2** once the schema and the number of rows are declared (V3), since the
+overview can use them and `download` checks them.
+
+Edge cases: a column of lists or structs, a very wide frame (a table of hundreds of rows), and a
+narrow terminal, where long column names fold.
+
+## 10. Proposed order
+
+Once the decisions of section 11 are taken, one pull request each:
+
+1. Check the cast of the OpenML copy of FICO, and give a clear error for an unreadable Parquet file
+   (bug fixes).
+2. Declare the schema and number of rows of each dataset, checked in `download` (T2, V3).
+3. Build the Parquet file from a valid local file when `download=False`.
+4. `RawData.missing_values` and `replace_missing_values` (M2, M4), count the codes in the summary
+   (S1), and correct the FICO recipe of the user guide.
+5. Retries (W1).
+6. Column roles (I2), then an overview of the datasets (S2).
+
+## 11. Decisions to take
+
+| Question                                                                    | Proposal                    |
+| --------------------------------------------------------------------------- | --------------------------- |
+| 1. How are missing-value codes exposed?                                     | M2 and M4                   |
+| 2. Does `replace_missing_values` go in `xaidata.datasets` or `xaidata.utils`? | `datasets`: it takes `RawData` |
+| 3. Are the structural nulls of COMPAS listed in the metadata?               | No: they are already nulls  |
+| 4. Is the schema declared for every dataset?                                | Yes (T2)                    |
+| 5. Is a changed number of rows an error or a warning?                       | Error                       |
+| 6. Is a source without pinned content (scikit-learn, OpenML) acceptable?    | Yes, once V3 exists         |
+| 7. Does `download=False` allow building the Parquet file from local files?  | Yes                         |
+| 8. Is an overview of all the datasets wanted?                               | Yes, after V3 (S2)          |
