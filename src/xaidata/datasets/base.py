@@ -7,6 +7,7 @@ __all__ = ["BaseDataset", "RemoteFile", "get_data_dir"]
 import importlib
 import os
 from abc import ABC, abstractmethod
+from contextlib import nullcontext
 from dataclasses import dataclass, replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -14,6 +15,8 @@ from typing import TYPE_CHECKING, ClassVar
 
 import polars as pl
 from coola.utils.path import sanitize_path
+from rich.console import Console
+from rich.progress import Progress, SpinnerColumn, TextColumn
 
 from xaidata.datasets.raw import RawData
 from xaidata.utils.download import download_file
@@ -242,7 +245,7 @@ class BaseDataset(ABC):
         """
         return self.cache_path.is_file()
 
-    def download(self, *, force: bool = False) -> None:
+    def download(self, *, force: bool = False, progress: bool = True) -> None:
         r"""Download the dataset and save it in its Parquet file, if it
         does not exist.
 
@@ -253,6 +256,8 @@ class BaseDataset(ABC):
         Args:
             force: If ``True``, the data is downloaded and the Parquet
                 file written again.
+            progress: If ``True``, an interactive session shows the
+                progress of the download on the standard error.
 
         Raises:
             MissingPackageError: if an optional package that is needed is
@@ -266,17 +271,49 @@ class BaseDataset(ABC):
         if not force and self.is_downloaded():
             return
         self.path.mkdir(parents=True, exist_ok=True)
+        console = Console(stderr=True) if progress else None
         # The files of the source are deleted with the directory, even after an error.
         with TemporaryDirectory(dir=self.path) as directory:
             paths = {file.filename: Path(directory) / file.filename for file in self.files}
             for file in self.files:
-                download_file(file.url, paths[file.filename], sha256=file.sha256)
-            frame = self.read(paths)
+                download_file(file.url, paths[file.filename], sha256=file.sha256, console=console)
+            # A dataset without file is downloaded by its ``read``, which reports no size.
+            with nullcontext() if self.files else self._show_spinner(console):
+                frame = self.read(paths)
             self._check_data(frame)
             # The file is moved in place once complete, so a partial one is never loaded.
             path = Path(directory) / self.cache_path.name
             frame.write_parquet(path)
             path.replace(self.cache_path)
+
+    def _show_spinner(self, console: Console | None) -> Progress:
+        r"""Make a spinner with the name of the dataset.
+
+        Args:
+            console: The console where the spinner is shown, if it is
+                interactive. ``None`` means no spinner.
+
+        Returns:
+            The display, shown while it is used as a context manager.
+
+        Example:
+            ```pycon
+            >>> from xaidata.datasets import CaliforniaHousingDataset
+            >>> with CaliforniaHousingDataset()._show_spinner(None):
+            ...     pass
+            ...
+
+            ```
+        """
+        spinner = Progress(
+            SpinnerColumn(),
+            TextColumn("{task.description}", markup=False),
+            console=console,
+            disable=console is None or not console.is_interactive,
+            redirect_stdout=False,
+        )
+        spinner.add_task(f"downloading {self.info.name}", total=None)
+        return spinner
 
     def load(self) -> RawData:
         r"""Load the dataset from the disk, without downloading it.
@@ -305,13 +342,15 @@ class BaseDataset(ABC):
         source = self.info.source or ", ".join(file.url for file in self.files) or None
         return RawData(frame, replace(self.info, source=source))
 
-    def fetch(self, *, download: bool = True) -> RawData:
+    def fetch(self, *, download: bool = True, progress: bool = True) -> RawData:
         r"""Load the dataset, after downloading it if it is not
         available.
 
         Args:
             download: If ``False``, nothing is downloaded and the
                 dataset is only loaded from the disk, like ``load``.
+            progress: If ``True``, an interactive session shows the
+                progress of a download on the standard error.
 
         Returns:
             The dataset.
@@ -328,7 +367,7 @@ class BaseDataset(ABC):
                 cannot be read or does not pass them.
         """
         if download:
-            self.download()
+            self.download(progress=progress)
         return self.load()
 
     def _check_data(self, frame: pl.DataFrame) -> None:

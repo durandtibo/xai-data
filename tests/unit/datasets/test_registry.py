@@ -127,10 +127,10 @@ def test_list_datasets_sorted_with_registered() -> None:
 @pytest.mark.parametrize("download", [True, False])
 def test_fetch_dataset_calls_fetch(tmp_path: Path, download: bool) -> None:
     with patch.object(FicoHelocDataset, "fetch", autospec=True) as fetch:
-        raw = fetch_dataset("fico_heloc", data_dir=tmp_path, download=download)
+        raw = fetch_dataset("fico_heloc", data_dir=tmp_path, download=download, progress=False)
     assert raw is fetch.return_value
     assert fetch.call_args.args[0].path == tmp_path / "fico_heloc"
-    assert fetch.call_args.kwargs == {"download": download}
+    assert fetch.call_args.kwargs == {"download": download, "progress": False}
 
 
 def test_fetch_dataset_unknown_name() -> None:
