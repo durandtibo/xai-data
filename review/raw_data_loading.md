@@ -3,8 +3,9 @@
 This document lists ways to improve how `xaidata.datasets` loads the raw data, with their pros and
 cons and the edge cases they must handle.
 
-**The design is not final: no code changes for the ideas of this document until it is.** Section 0
-says what is already on `main`, and section 13 lists the decisions to take.
+**The design is final since 2026-12-28:** every decision of section 13 is accepted as proposed.
+Section 0 says what is already on `main`, and section 12 gives the order of the work. One fact is
+still to check before classifying two columns of FICO HELOC (section 10.4).
 
 _Probe_ marks a statement that was run on 2026-12-28 at commit `a536c05`, with polars 2.2.0 and
 scikit-learn 1.10.0, on the real downloads or on a small example. Sections 0, 7 and 8 were updated
@@ -460,7 +461,7 @@ Edge cases:
 
 ## 12. Proposed order
 
-Once the decisions of section 13 are taken, one pull request each:
+One pull request each:
 
 1. Check the cast of the OpenML copy of FICO, and give a clear error for an unreadable Parquet file
    (bug fixes).
@@ -471,13 +472,14 @@ Once the decisions of section 13 are taken, one pull request each:
 5. Retries (W1).
 6. Column roles (I2), then an overview of the datasets (S2).
 
-The feature types (section 10) come with the schema of step 2.
+The column types, the tasks and the positive class (section 10) come with the schema of step 2, and
+the provenance and the metadata object (R5, R6) with step 4.
 
 The fixes of `RawData` (R1 to R3, section 11) are independent, and can be done with step 1.
 
-## 13. Decisions to take
+## 13. Decisions
 
-| Question                                                                    | Proposal                    |
+| Question                                                                    | Decision                    |
 | --------------------------------------------------------------------------- | --------------------------- |
 | 1. How are missing-value codes exposed?                                     | M2 and M4                   |
 | 2. Does `replace_missing_values` go in `xaidata.datasets` or `xaidata.utils`? | `datasets`: it takes `RawData` |
@@ -490,16 +492,13 @@ The fixes of `RawData` (R1 to R3, section 11) are independent, and can be done w
 | 9. Are `==`, the repr and the checks of `RawData` fixed (R1 to R3)?          | Yes                         |
 | 10. Does `RawData` get provenance, and metadata in one object (R5, R6)?     | Yes                         |
 
-Decided on 2026-12-28:
+Added later:
 
-- Binary and multiclass classification are separate tasks (section 10.6).
-- 11. Each dataset declares its feature types (F2, section 10.1).
-- 12. A binary column is `categorical`, with no fourth type.
-
-Added after these decisions:
-
-| Question                                                                     | Proposal |
+| Question                                                                     | Decision |
 | ---------------------------------------------------------------------------- | -------- |
 | 13. Are `unknown` and `mixed` column types added, with `mixed` as a label only (X1)? | Yes |
 | 14. Do targets use the same types, with a derived task (G1)?                 | Yes      |
 | 15. Is the positive class of a binary target declared?                       | Yes      |
+
+All of them were accepted on 2026-12-28, together with the separation of binary and multiclass
+classification (section 10.6).
