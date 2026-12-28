@@ -325,7 +325,7 @@ One branch and one pull request per step, stacked where a step needs the previou
 
 | Step | Change                                                                                                                                            | Findings | Breaking | PR  |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------- | --- |
-| 1    | **Rename** `check_info` to `validate_info`.                                                                                                       | F6       | yes      |     |
+| 1    | **Rename** `check_info` to `validate_info`.                                                                                                       | F6       | yes      | #66 |
 | 2    | **Report:** `CheckResult`, `CheckReport`; `check_frame` returns it; `download` and `load` raise from it.                                          | F2, F3   | yes      |     |
 | 3    | **`check`:** `BaseDataset.check`, `RawData.check`, `make_check_report`, the guide, the properties of §1 (without the last column) and the README. | F1       | no       |     |
 | 4    | **Canonical order:** `utils/rows.py` with `sort_rows`, the sort in `RawData`, the new versions, the fingerprints, the docstrings and the guide.   | F7       | yes      |     |
