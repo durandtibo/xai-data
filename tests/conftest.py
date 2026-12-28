@@ -1,10 +1,14 @@
 from __future__ import annotations
 
 import os
+from typing import TYPE_CHECKING
 
 import pytest
 from coola.testing.marks import requires
 from coola.utils.imports import is_numpy_available, module_available
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 pytest_plugins = ["coola.testing.fixtures"]
 
@@ -16,3 +20,9 @@ sklearn_available, sklearn_not_available = requires(module_available("sklearn"),
 downloads_enabled = pytest.mark.skipif(
     not os.environ.get("XAIDATA_TEST_DOWNLOADS"), reason="set XAIDATA_TEST_DOWNLOADS=1 to download"
 )
+
+
+# The tests run from the repository, where the developer can have a ``.env`` file.
+@pytest.fixture(autouse=True)
+def _isolate_data_dir(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("XAI_DATA_DIR", str(tmp_path / "xaidata"))
