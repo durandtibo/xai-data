@@ -3,8 +3,7 @@
 ## Project
 
 `xaidata` prepares popular tabular datasets used in explainable AI (XAI) papers. It is at an early
-stage. The dependencies are `coola`, `polars` and `rich` (see `pyproject.toml`). The workflows of
-`.github/` are described in `.github/GUIDELINES.md`: update it when you add, rename or remove one.
+stage. The dependencies are `coola`, `polars` and `rich` (see `pyproject.toml`).
 
 ## Environment
 
@@ -60,7 +59,7 @@ stage. The dependencies are `coola`, `polars` and `rich` (see `pyproject.toml`).
 ## Documentation
 
 - The documentation is in `docs/` (MkDocs, `docs/mkdocs.yml`): user guides in `docs/docs/uguide/`,
-  developer guides in `docs/docs/dev/` and the API reference in `docs/docs/refs/`. Update it with
+  and the API reference in `docs/docs/refs/`. Update it with
   the code. Add a new module to its `refs/` page.
 - The `pycon` blocks of the Markdown files run as doctests (`inv test.doctest`), and
   `inv doc.build` must pass without warnings.
@@ -102,6 +101,9 @@ date, so every dataset tells the user to check it. When you add a dataset:
 - Follow the import layering of `[tool.importlinter]` in `pyproject.toml` (check it with
   `.venv/bin/lint-imports`).
 - Keep new options keyword-only (`*`).
+- Use `pathlib` (`Path`) for path manipulation and filesystem operations, not `os` or `os.path`
+  (for example `Path.exists()`, `Path.mkdir(parents=True, exist_ok=True)`, `Path.read_text()`,
+  `path / "name"`, not `os.path.exists`, `os.makedirs`, `os.path.join`).
 - Optional libraries (for example numpy or torch) are imported lazily; do not import them at
   module level in `src`.
 - Every function, public or private (leading underscore), needs a docstring and its own unit
@@ -120,9 +122,6 @@ date, so every dataset tells the user to check it. When you add a dataset:
   fast and efficient; move big or slow tests to `tests/integration/` if needed.
 - Unit tests mirror the source tree (`tests/unit/<package>/test_<module>.py`). Tests that
   combine several modules (for example a dataset and the shared utilities) go in `tests/integration/`.
-- The property-based tests are in `tests/properties/` (they need the `property` dependency group),
-  the tests of the scripts of `examples/` in `tests/examples/`, and the tests of the real downloads
-  of the datasets in `tests/downloads/` (skipped unless `XAIDATA_TEST_DOWNLOADS=1`).
 - The tests of the real downloads of the datasets are in `tests/downloads/` (skipped unless
   `XAIDATA_TEST_DOWNLOADS=1`).
 - Do not use local imports inside tests (for example `import numpy as np` in a test body). Import
@@ -218,6 +217,24 @@ check. Cover, where applicable:
 
 Prefer many small, precisely named tests (one behavior per test) over a few broad ones, so a
 failure points at the specific behavior that broke.
+
+## GitHub Actions workflows
+
+The workflows are in `.github/workflows/`. `.github/GUIDELINES.md` has the full table of workflows,
+triggers and conventions: read it and keep it up to date when you add, rename or remove a workflow.
+
+- The file name starts with a prefix that gives the role of the workflow: `ci-` for the quality and
+  test checks, `lib-` for the reusable helpers that compute an output for other workflows.
+- `ci.yaml` is the entry point of the checks (pull request, push to `main`, nightly). To add a
+  check, create a `ci-<name>.yaml` reusable workflow and add a job in `ci.yaml`.
+- The Python versions and OS to test come from `lib-get-test-matrix.yaml`, which `ci.yaml` calls
+  once: do not hardcode them in a workflow.
+- Each workflow has a header comment that says what it does and when it runs, `permissions: {}` at
+  the workflow level, the minimum permissions on every job (including jobs that call a reusable
+  workflow), `timeout-minutes` on every job, and actions pinned to a commit SHA with a
+  `# ratchet:` comment.
+- `ci-verify-workflows.yaml` lints the workflows: check your changes with `actionlint` when
+  available.
 
 ## Releases
 
