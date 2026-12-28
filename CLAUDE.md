@@ -3,16 +3,15 @@
 ## Project
 
 `xaidata` prepares popular tabular datasets used in explainable AI (XAI) papers. It is at an early
-stage: `src/xaidata/` only has an `__init__.py`, and there is no `tests/`, `docs/` or `.github/`
-folder yet. The rules below apply when you create them. The dependencies are `coola`, `polars` and
-`rich` (see `pyproject.toml`).
+stage. The dependencies are `coola`, `polars` and `rich` (see `pyproject.toml`). The workflows of
+`.github/` are described in `.github/GUIDELINES.md`: update it when you add, rename or remove one.
 
 ## Environment
 
 - Use the virtual environment in `.venv`: `.venv/bin/python`, `.venv/bin/pytest`, `.venv/bin/ruff`.
   There is no `python` on the `PATH`.
 - Lint and format before committing: `.venv/bin/ruff check src tests` and
-  `.venv/bin/ruff format src tests`. Drop `tests` from the command until the folder exists. Fix the issues raised by ruff. Ignoring an
+  `.venv/bin/ruff format src tests`. Fix the issues raised by ruff. Ignoring an
   issue (`noqa`, a changed rule set) is not fixing it.
 - Type check with `.venv/bin/ty check`. Fix the issues raised by ty. Ignoring an issue
   (`type: ignore`, `ty: ignore`, a cast that hides the problem) is not fixing it.

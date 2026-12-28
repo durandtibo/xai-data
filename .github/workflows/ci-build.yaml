@@ -1,0 +1,38 @@
+# Build validation workflow.
+# Builds the source distribution and the wheel, installs each one and runs the package checks.
+
+name: Build Tests
+on:
+  workflow_call:
+  workflow_dispatch: # to trigger manually
+
+permissions: {}
+
+jobs:
+  build:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        dist-type: ["sdist", "wheel"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # ratchet:astral-sh/setup-uv@v10.4.2
+
+      - name: Build the package
+        env:
+          DIST_TYPE: ${{ matrix.dist-type }}
+        run: |
+          uv build "--$DIST_TYPE" --out-dir "$RUNNER_TEMP/dist"
+
+      - name: Install and check the package
+        run: |
+          uv venv "$RUNNER_TEMP/venv"
+          uv pip install --python "$RUNNER_TEMP/venv" "$RUNNER_TEMP"/dist/*.[wt]*
+          "$RUNNER_TEMP/venv/bin/python" tests/package/checks.py

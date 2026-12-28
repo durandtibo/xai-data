@@ -17,7 +17,13 @@ version = "0.0.1a0"
 description = "Library to prepare popular tabular datasets used in explainable AI"
 readme = "README.md"
 authors = [{ name = "Thibaut Durand", email = "durand.tibo+gh@gmail.com" }]
-keywords = ["datasets", "explainable-ai", "interpretability", "tabular-data", "xai"]
+keywords = [
+  "datasets",
+  "explainable-ai",
+  "interpretability",
+  "tabular-data",
+  "xai",
+]
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 
@@ -122,9 +128,7 @@ addopts = [
 ]
 xfail_strict = true
 timeout = 300
-filterwarnings = [
-  "error",
-]
+filterwarnings = ["error"]
 # Configuration of the short test summary info
 # https://docs.pytest.org/en/stable/usage.html#detailed-summary-report
 
@@ -253,7 +257,4 @@ include_external_packages = false
 [[tool.importlinter.contracts]]
 name = "Package layering"
 type = "layers"
-layers = [
-  "(xaidata.datasets)",
-  "(xaidata.utils)",
-]
+layers = ["(xaidata.datasets)", "(xaidata.utils)"]
