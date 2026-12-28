@@ -621,6 +621,29 @@ def test_base_dataset_load_out_of_date(tmp_path: Path) -> None:
         dataset.load()
 
 
+@pytest.mark.parametrize(
+    "frame",
+    [
+        pl.DataFrame({"x": [], "y": []}, schema={"x": pl.Int64, "y": pl.Int64}),
+        pl.DataFrame({"x": [1], "y": [0]}),
+        pl.DataFrame({"x": [1, 2], "y": [0, None]}),
+    ],
+)
+def test_base_dataset_load_invalid_data(tmp_path: Path, frame: pl.DataFrame) -> None:
+    dataset = SchemaDataset(data_dir=tmp_path)
+    dataset.path.mkdir()
+    frame.write_parquet(dataset.cache_path)
+    with pytest.raises(RuntimeError, match=r"is out of date: call download\(force=True\)"):
+        dataset.load()
+
+
+def test_base_dataset_load_missing_target(dataset: FakeDataset) -> None:
+    dataset.path.mkdir()
+    pl.DataFrame({"x": [1]}).write_parquet(dataset.cache_path)
+    with pytest.raises(RuntimeError, match=r"is out of date: call download\(force=True\)"):
+        dataset.load()
+
+
 def test_base_dataset_fetch(dataset: FakeDataset, download: Any) -> None:
     assert dataset.fetch().frame.height == 1
     download.assert_called_once()

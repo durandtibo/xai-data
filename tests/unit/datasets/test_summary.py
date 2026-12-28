@@ -139,3 +139,8 @@ def test_format_task(values: list[object], task: TaskType, expected: str) -> Non
 )
 def test_format_range(series: pl.Series, expected: tuple[str, str]) -> None:
     assert _format_range(series) == expected
+
+
+def test_format_task_target_named_count() -> None:
+    line = _format_task(pl.Series("count", [1, 0, 1]), TaskType.BINARY_CLASSIFICATION)
+    assert line.plain == "task of count: binary_classification (0: 1, 1: 2)"

@@ -117,7 +117,8 @@ def _format_task(series: pl.Series, task: TaskType) -> Text:
     """
     line = f"task of {series.name}: {task}"
     if task.endswith("classification"):
-        counts = series.value_counts().sort(series.name)
+        # The default name of the counts, ``count``, can be the name of the target.
+        counts = series.value_counts(name=f"{series.name}_count").sort(series.name)
         levels = ", ".join(f"{level}: {count:,}" for level, count in counts.iter_rows())
         line = f"{line} ({levels})"
     return Text(line)
