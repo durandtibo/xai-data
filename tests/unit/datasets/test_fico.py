@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
-from unittest.mock import patch
 
 import polars as pl
 import pytest
 
-from xaidata.datasets import FicoHelocDataset, fetch_fico_heloc
+from xaidata.datasets import FicoHelocDataset
 from xaidata.datasets.fico import COLUMNS, FILENAME
 
 if TYPE_CHECKING:
@@ -58,21 +57,3 @@ def test_fico_heloc_dataset_read_unknown_class(path: Path) -> None:
     path.write_text(path.read_text().replace("Bad,", "Ugly,"))
     with pytest.raises(pl.exceptions.InvalidOperationError, match=r"Ugly"):
         FicoHelocDataset()._read({FILENAME: path})
-
-
-######################################
-#     Tests for fetch_fico_heloc     #
-######################################
-
-
-@pytest.mark.parametrize("download", [True, False])
-def test_fetch_fico_heloc_arguments(tmp_path: Path, download: bool) -> None:
-    with patch.object(FicoHelocDataset, "fetch", autospec=True) as fetch:
-        fetch_fico_heloc(data_dir=tmp_path, download=download)
-    assert fetch.call_args.args[0].path == tmp_path / "fico_heloc"
-    assert fetch.call_args.kwargs == {"download": download}
-
-
-def test_fetch_fico_heloc_not_available(tmp_path: Path) -> None:
-    with pytest.raises(RuntimeError, match=r"call download first"):
-        fetch_fico_heloc(data_dir=tmp_path, download=False)

@@ -2,12 +2,11 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from typing import TYPE_CHECKING
-from unittest.mock import patch
 
 import polars as pl
 import pytest
 
-from xaidata.datasets import ColumnRole, CompasDataset, fetch_compas
+from xaidata.datasets import ColumnRole, CompasDataset
 from xaidata.datasets.compas import (
     CATEGORIES,
     DATE_COLUMNS,
@@ -143,21 +142,3 @@ def test_make_column_roles() -> None:
 
 def test_make_column_roles_empty() -> None:
     assert _make_column_roles({}) == {}
-
-
-##################################
-#     Tests for fetch_compas     #
-##################################
-
-
-@pytest.mark.parametrize("download", [True, False])
-def test_fetch_compas_arguments(tmp_path: Path, download: bool) -> None:
-    with patch.object(CompasDataset, "fetch", autospec=True) as fetch:
-        fetch_compas(data_dir=tmp_path, download=download)
-    assert fetch.call_args.args[0].path == tmp_path / "compas"
-    assert fetch.call_args.kwargs == {"download": download}
-
-
-def test_fetch_compas_not_available(tmp_path: Path) -> None:
-    with pytest.raises(RuntimeError, match=r"call download first"):
-        fetch_compas(data_dir=tmp_path, download=False)

@@ -14,7 +14,7 @@ use case.
 
 from __future__ import annotations
 
-__all__ = ["CaliforniaHousingDataset", "fetch_california_housing"]
+__all__ = ["CaliforniaHousingDataset"]
 
 import importlib
 from tempfile import TemporaryDirectory
@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING
 
 import polars as pl
 
-from xaidata.datasets.base import BaseDataset, RawData
+from xaidata.datasets.base import BaseDataset
 from xaidata.datasets.metadata import ColumnType, Metadata
 from xaidata.utils.imports import check_sklearn
 
@@ -104,43 +104,3 @@ class CaliforniaHousingDataset(BaseDataset):
         columns = {name: bunch.data[:, i] for i, name in enumerate(bunch.feature_names)}
         columns[self.target_names[0]] = bunch.target
         return pl.DataFrame(columns)
-
-
-def fetch_california_housing(
-    *,
-    data_dir: Path | str | None = None,
-    download: bool = True,
-) -> RawData:
-    r"""Load the California Housing dataset, after downloading it if it
-    is not available.
-
-    See ``CaliforniaHousingDataset`` for the description of the data.
-
-    The license and the other information given here may be inaccurate
-    or out of date: check the original source, and that its terms allow
-    your use case.
-
-    Args:
-        data_dir: The directory of the datasets, see ``get_data_dir``.
-        download: If ``False``, nothing is downloaded.
-
-    Returns:
-        The dataset.
-
-    Raises:
-        MissingPackageError: if an optional package that is needed is
-            not installed.
-        OSError: if the data cannot be downloaded.
-        RuntimeError: if ``download`` is ``False`` and the dataset is
-            not available.
-
-    Example:
-        ```pycon
-        >>> from xaidata.datasets import fetch_california_housing
-        >>> raw = fetch_california_housing()  # doctest: +SKIP
-        >>> raw.frame.shape  # doctest: +SKIP
-        (20640, 9)
-
-        ```
-    """
-    return CaliforniaHousingDataset(data_dir=data_dir).fetch(download=download)

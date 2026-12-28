@@ -9,7 +9,7 @@ import pytest
 from coola.utils.imports import MissingPackageError
 
 from tests.conftest import sklearn_available
-from xaidata.datasets import CaliforniaHousingDataset, fetch_california_housing
+from xaidata.datasets import CaliforniaHousingDataset
 from xaidata.utils.imports import is_sklearn_available
 
 if TYPE_CHECKING:
@@ -74,21 +74,3 @@ def test_california_housing_dataset_read_without_sklearn() -> None:
         pytest.raises(MissingPackageError, match=r"'sklearn' package is required"),
     ):
         CaliforniaHousingDataset()._read({})
-
-
-##############################################
-#     Tests for fetch_california_housing     #
-##############################################
-
-
-@pytest.mark.parametrize("download", [True, False])
-def test_fetch_california_housing_arguments(tmp_path: Path, download: bool) -> None:
-    with patch.object(CaliforniaHousingDataset, "fetch", autospec=True) as fetch:
-        fetch_california_housing(data_dir=tmp_path, download=download)
-    assert fetch.call_args.args[0].path == tmp_path / "california_housing"
-    assert fetch.call_args.kwargs == {"download": download}
-
-
-def test_fetch_california_housing_not_available(tmp_path: Path) -> None:
-    with pytest.raises(RuntimeError, match=r"call download first"):
-        fetch_california_housing(data_dir=tmp_path, download=False)
