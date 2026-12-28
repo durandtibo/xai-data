@@ -6,17 +6,15 @@ import polars as pl
 import pytest
 from coola.equality import objects_are_equal
 
-from xaidata.datasets import Metadata, RawData, replace_missing_values
+from xaidata.datasets import Column, DatasetInfo, RawData, replace_missing_values
 from xaidata.datasets.missing import find_missing_codes
 
 
 def make_raw(frame: pl.DataFrame, codes: dict[str, tuple[Any, ...]]) -> RawData:
-    return RawData(
-        frame=frame,
-        target_names=("y",),
-        license="CC0 1.0",
-        metadata=Metadata(missing_values=codes),
-    )
+    columns = {name: Column(missing_codes=values) for name, values in codes.items()}
+    if columns:
+        columns = {"y": Column()} | columns
+    return RawData(frame, DatasetInfo(license="CC0 1.0", targets=("y",), columns=columns))
 
 
 ########################################

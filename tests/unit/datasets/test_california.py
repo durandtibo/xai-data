@@ -38,7 +38,7 @@ def test_california_housing_dataset_path(tmp_path: Path) -> None:
 
 
 def test_california_housing_dataset_source() -> None:
-    assert CaliforniaHousingDataset.source == "sklearn.datasets.fetch_california_housing"
+    assert CaliforniaHousingDataset.info.source == "sklearn.datasets.fetch_california_housing"
 
 
 @sklearn_available
@@ -46,7 +46,7 @@ def test_california_housing_dataset_read(tmp_path: Path) -> None:
     dataset = CaliforniaHousingDataset(data_dir=tmp_path)
     dataset.path.mkdir()
     with patch.object(sklearn.datasets, "fetch_california_housing", return_value=make_bunch()):
-        frame = dataset._read({})
+        frame = dataset.read({})
     assert frame.equals(
         pl.DataFrame({"MedInc": [1.0, 3.0], "HouseAge": [2.0, 4.0], "MedHouseVal": [0.5, 1.5]})
     )
@@ -63,7 +63,7 @@ def test_california_housing_dataset_read_temporary_cache(tmp_path: Path) -> None
     dataset = CaliforniaHousingDataset(data_dir=tmp_path)
     dataset.path.mkdir()
     with patch.object(sklearn.datasets, "fetch_california_housing", side_effect=fetch):
-        dataset._read({})
+        dataset.read({})
     assert homes[0].parent == dataset.path
     assert not homes[0].exists()
 
@@ -73,4 +73,4 @@ def test_california_housing_dataset_read_without_sklearn() -> None:
         patch("xaidata.utils.imports.is_sklearn_available", return_value=False),
         pytest.raises(MissingPackageError, match=r"'sklearn' package is required"),
     ):
-        CaliforniaHousingDataset()._read({})
+        CaliforniaHousingDataset().read({})

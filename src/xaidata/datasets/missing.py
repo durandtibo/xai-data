@@ -11,7 +11,7 @@ import polars as pl
 if TYPE_CHECKING:
     from collections.abc import Collection
 
-    from xaidata.datasets.base import RawData
+    from xaidata.datasets.raw import RawData
 
 
 def find_missing_codes(series: pl.Series, codes: Collection[Any]) -> pl.Series:
@@ -47,8 +47,8 @@ def find_missing_codes(series: pl.Series, codes: Collection[Any]) -> pl.Series:
 def replace_missing_values(raw: RawData, *, include_targets: bool = False) -> pl.DataFrame:
     r"""Replace the codes of missing values by nulls.
 
-    The codes are the ones of ``raw.missing_values``. The columns that
-    are not listed are left alone, so a negative value that is not a
+    The codes are the ``missing_codes`` of the columns of ``raw``. The
+    columns without codes are left alone, so a negative value that is not a
     code is kept. No row or column is dropped, the types do not change
     and ``NaN`` is not replaced. The reason of a missing value, which
     some codes give, is lost.
@@ -64,24 +64,20 @@ def replace_missing_values(raw: RawData, *, include_targets: bool = False) -> pl
     Example:
         ```pycon
         >>> import polars as pl
-        >>> from xaidata.datasets import Metadata, RawData, replace_missing_values
-        >>> raw = RawData(
-        ...     frame=pl.DataFrame({"age": [30, -9]}),
-        ...     target_names=(),
-        ...     license="CC0 1.0",
-        ...     metadata=Metadata(missing_values={"age": (-9,)}),
-        ... )
+        >>> from xaidata.datasets import Column, DatasetInfo, RawData, replace_missing_values
+        >>> info = DatasetInfo(license="CC0 1.0", columns={"age": Column(missing_codes=(-9,))})
+        >>> raw = RawData(pl.DataFrame({"age": [30, -9]}), info)
         >>> replace_missing_values(raw)["age"].to_list()
         [30, None]
 
         ```
     """
     expressions = [
-        pl.when(pl.lit(find_missing_codes(raw.frame[name], codes)))
+        pl.when(pl.lit(find_missing_codes(raw.frame[name], column.missing_codes)))
         .then(None)
         .otherwise(pl.col(name))
         .alias(name)
-        for name, codes in raw.missing_values.items()
-        if include_targets or name not in raw.target_names
+        for name, column in raw.columns.items()
+        if column.missing_codes and (include_targets or name not in raw.target_names)
     ]
     return raw.frame.with_columns(expressions)

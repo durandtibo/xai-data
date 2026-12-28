@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
     import polars as pl
 
-    from xaidata.datasets.metadata import ColumnType, TaskType
+    from xaidata.datasets.info import ColumnType, TaskType
 
 
 def make_summary(
@@ -108,7 +108,7 @@ def _format_task(series: pl.Series, task: TaskType) -> Text:
     Example:
         ```pycon
         >>> import polars as pl
-        >>> from xaidata.datasets.metadata import TaskType
+        >>> from xaidata.datasets.info import TaskType
         >>> from xaidata.datasets.summary import _format_task
         >>> _format_task(pl.Series("y", [1, 0, 1]), TaskType.BINARY_CLASSIFICATION).plain
         'task of y: binary_classification (0: 1, 1: 2)'

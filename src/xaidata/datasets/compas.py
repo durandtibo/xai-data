@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING
 import polars as pl
 
 from xaidata.datasets.base import BaseDataset, RemoteFile
-from xaidata.datasets.metadata import ColumnRole, ColumnType, Metadata
+from xaidata.datasets.info import Column, DatasetInfo
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -53,203 +53,6 @@ CHARGE_DEGREES = (
     "(M2)",
     "(MO3)",
 )
-# The categorical columns and their categories, the ordered ones from the lowest.
-CATEGORIES = {
-    "sex": ("Female", "Male"),
-    "race": ("African-American", "Asian", "Caucasian", "Hispanic", "Native American", "Other"),
-    "age_cat": ("Less than 25", "25 - 45", "Greater than 45"),
-    "c_charge_degree": ("M", "F"),
-    "r_charge_degree": CHARGE_DEGREES,
-    "vr_charge_degree": CHARGE_DEGREES,
-    "score_text": ("Low", "Medium", "High"),
-    "v_score_text": ("Low", "Medium", "High"),
-}
-# The columns of dates, written as ``YYYY-MM-DD`` in the file.
-DATE_COLUMNS = (
-    "compas_screening_date",
-    "dob",
-    "c_offense_date",
-    "c_arrest_date",
-    "r_offense_date",
-    "r_jail_in",
-    "r_jail_out",
-    "vr_offense_date",
-    "screening_date",
-    "v_screening_date",
-    "in_custody",
-    "out_custody",
-)
-# The columns of dates and times, written as ``YYYY-MM-DD HH:MM:SS``.
-DATETIME_COLUMNS = ("c_jail_in", "c_jail_out")
-# The columns of the frame, in the order of the file.
-SCHEMA = {
-    "id": pl.Int64,
-    "name": pl.String,
-    "first": pl.String,
-    "last": pl.String,
-    "compas_screening_date": pl.Date,
-    "sex": pl.Enum(CATEGORIES["sex"]),
-    "dob": pl.Date,
-    "age": pl.Int64,
-    "age_cat": pl.Enum(CATEGORIES["age_cat"]),
-    "race": pl.Enum(CATEGORIES["race"]),
-    "juv_fel_count": pl.Int64,
-    "decile_score": pl.Int64,
-    "juv_misd_count": pl.Int64,
-    "juv_other_count": pl.Int64,
-    "priors_count": pl.Int64,
-    "days_b_screening_arrest": pl.Int64,
-    "c_jail_in": pl.Datetime("us"),
-    "c_jail_out": pl.Datetime("us"),
-    "c_case_number": pl.String,
-    "c_offense_date": pl.Date,
-    "c_arrest_date": pl.Date,
-    "c_days_from_compas": pl.Int64,
-    "c_charge_degree": pl.Enum(CATEGORIES["c_charge_degree"]),
-    "c_charge_desc": pl.String,
-    "is_recid": pl.Int64,
-    "r_case_number": pl.String,
-    "r_charge_degree": pl.Enum(CATEGORIES["r_charge_degree"]),
-    "r_days_from_arrest": pl.Int64,
-    "r_offense_date": pl.Date,
-    "r_charge_desc": pl.String,
-    "r_jail_in": pl.Date,
-    "r_jail_out": pl.Date,
-    "violent_recid": pl.Int64,
-    "is_violent_recid": pl.Int64,
-    "vr_case_number": pl.String,
-    "vr_charge_degree": pl.Enum(CATEGORIES["vr_charge_degree"]),
-    "vr_offense_date": pl.Date,
-    "vr_charge_desc": pl.String,
-    "type_of_assessment": pl.String,
-    "decile_score_duplicated_0": pl.Int64,
-    "score_text": pl.Enum(CATEGORIES["score_text"]),
-    "screening_date": pl.Date,
-    "v_type_of_assessment": pl.String,
-    "v_decile_score": pl.Int64,
-    "v_score_text": pl.Enum(CATEGORIES["v_score_text"]),
-    "v_screening_date": pl.Date,
-    "in_custody": pl.Date,
-    "out_custody": pl.Date,
-    "priors_count_duplicated_0": pl.Int64,
-    "start": pl.Int64,
-    "end": pl.Int64,
-    "event": pl.Int64,
-    "two_year_recid": pl.Int64,
-}
-# The type of the columns that are not identifiers, dates or free text.
-CATEGORICAL_COLUMNS = (
-    "sex",
-    "race",
-    "c_charge_degree",
-    "is_recid",
-    "r_charge_degree",
-    "violent_recid",
-    "is_violent_recid",
-    "vr_charge_degree",
-    "type_of_assessment",
-    "v_type_of_assessment",
-    "event",
-    TARGET_NAME,
-)
-ORDINAL_COLUMNS = (
-    "age_cat",
-    "decile_score",
-    "decile_score_duplicated_0",
-    "score_text",
-    "v_decile_score",
-    "v_score_text",
-)
-NUMERICAL_COLUMNS = (
-    "age",
-    "juv_fel_count",
-    "juv_misd_count",
-    "juv_other_count",
-    "priors_count",
-    "days_b_screening_arrest",
-    "c_days_from_compas",
-    "r_days_from_arrest",
-    "priors_count_duplicated_0",
-    "start",
-    "end",
-)
-IDENTIFIER_COLUMNS = (
-    "id",
-    "name",
-    "first",
-    "last",
-    "c_case_number",
-    "r_case_number",
-    "vr_case_number",
-)
-TEXT_COLUMNS = ("c_charge_desc", "r_charge_desc", "vr_charge_desc")
-SENSITIVE_COLUMNS = ("name", "first", "last", "sex", "dob", "age", "age_cat", "race")
-# The columns about a new offense, or about what happened after the screening.
-LEAKAGE_COLUMNS = (
-    "is_recid",
-    "r_case_number",
-    "r_charge_degree",
-    "r_days_from_arrest",
-    "r_offense_date",
-    "r_charge_desc",
-    "r_jail_in",
-    "r_jail_out",
-    "violent_recid",
-    "is_violent_recid",
-    "vr_case_number",
-    "vr_charge_degree",
-    "vr_offense_date",
-    "vr_charge_desc",
-    "in_custody",
-    "out_custody",
-    "start",
-    "end",
-    "event",
-)
-# The columns of each role.
-ROLE_COLUMNS = {
-    ColumnRole.IDENTIFIER: IDENTIFIER_COLUMNS,
-    ColumnRole.DATE: (*DATE_COLUMNS, *DATETIME_COLUMNS),
-    ColumnRole.TEXT: TEXT_COLUMNS,
-    ColumnRole.LEAKAGE: LEAKAGE_COLUMNS,
-    ColumnRole.SENSITIVE: SENSITIVE_COLUMNS,
-}
-
-
-def _make_column_roles(
-    role_columns: Mapping[ColumnRole, tuple[str, ...]],
-) -> dict[str, tuple[ColumnRole, ...]]:
-    r"""Give the roles of each column from the columns of each role.
-
-    Args:
-        role_columns: The columns of each role.
-
-    Returns:
-        The roles of each column, in the order of ``role_columns``.
-
-    Example:
-        ```pycon
-        >>> from xaidata.datasets.compas import _make_column_roles
-        >>> from xaidata.datasets.metadata import ColumnRole
-        >>> roles = _make_column_roles({ColumnRole.TEXT: ("note",)})
-        >>> [str(role) for role in roles["note"]]
-        ['text']
-
-        ```
-    """
-    result: dict[str, tuple[ColumnRole, ...]] = {}
-    for role, names in role_columns.items():
-        for name in names:
-            result[name] = (*result.get(name, ()), role)
-    return result
-
-
-# ``map(str, ...)`` gives ``str`` keys to the type checkers, rather than the literal names.
-COLUMN_TYPES: Mapping[str, str] = (
-    dict.fromkeys(map(str, CATEGORICAL_COLUMNS), ColumnType.CATEGORICAL)
-    | dict.fromkeys(map(str, ORDINAL_COLUMNS), ColumnType.ORDINAL)
-    | dict.fromkeys(map(str, NUMERICAL_COLUMNS), ColumnType.NUMERICAL)
-)
 
 
 class CompasDataset(BaseDataset):
@@ -260,9 +63,9 @@ class CompasDataset(BaseDataset):
     if the defendant committed a new offense within two years, and 0
     otherwise. ``sex``, ``race``, ``age_cat``, ``c_charge_degree``,
     ``r_charge_degree``, ``vr_charge_degree``, ``score_text`` and
-    ``v_score_text`` are enums. The columns of
-    ``DATE_COLUMNS`` are dates and the ones of ``DATETIME_COLUMNS``
-    are datetimes without time zone. ``violent_recid``, which is empty
+    ``v_score_text`` are enums. ``c_jail_in``
+    and ``c_jail_out`` are datetimes without time zone and the other
+    columns of dates are dates. ``violent_recid``, which is empty
     in the file, is an integer column of nulls. The other columns are
     integers or strings. The file has two columns named
     ``decile_score`` and two named ``priors_count``: the second ones
@@ -273,10 +76,10 @@ class CompasDataset(BaseDataset):
     is 1.
 
     No row is filtered and no feature is selected. Some columns, such
-    as ``is_recid``, give the target away: choose the features. The
-    columns of ``LEAKAGE_COLUMNS`` have the ``leakage`` role and the
-    ones of ``SENSITIVE_COLUMNS`` the ``sensitive`` role. These roles
-    are a judgement to check. The scores of the COMPAS tool
+    as ``is_recid``, give the target away: choose the features, for
+    example with ``feature_names(exclude_roles=("leakage",))``. The
+    ``leakage`` and ``sensitive`` roles of ``info.columns`` are a
+    judgement to check. The scores of the COMPAS tool
     (``decile_score``, ``score_text``, ...) have no role: they were
     computed at the screening, but they are predictions of another
     model.
@@ -301,21 +104,88 @@ class CompasDataset(BaseDataset):
         ```
     """
 
-    name = "compas"
-    version = 3
-    license = "No license declared by ProPublica (https://github.com/propublica/compas-analysis)."
-    target_names = (TARGET_NAME,)
-    files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
-    schema = SCHEMA
-    num_rows = 7214
-    metadata = Metadata(
-        column_types=COLUMN_TYPES,
-        column_roles=_make_column_roles(ROLE_COLUMNS),
-        levels={TARGET_NAME: (0, 1)},
-        positive_classes={TARGET_NAME: 1},
+    info = DatasetInfo(
+        name="compas",
+        version=3,
+        license="No license declared by ProPublica (https://github.com/propublica/compas-analysis).",
+        targets=(TARGET_NAME,),
+        num_rows=7214,
+        columns={
+            "id": Column(pl.Int64, roles=("identifier",)),
+            "name": Column(pl.String, roles=("identifier", "sensitive")),
+            "first": Column(pl.String, roles=("identifier", "sensitive")),
+            "last": Column(pl.String, roles=("identifier", "sensitive")),
+            "compas_screening_date": Column(pl.Date, roles=("date",)),
+            "sex": Column(pl.Enum(["Female", "Male"]), "categorical", roles=("sensitive",)),
+            "dob": Column(pl.Date, roles=("date", "sensitive")),
+            "age": Column(pl.Int64, "numerical", roles=("sensitive",)),
+            "age_cat": Column(
+                pl.Enum(["Less than 25", "25 - 45", "Greater than 45"]),
+                "ordinal",
+                roles=("sensitive",),
+            ),
+            "race": Column(
+                pl.Enum(
+                    [
+                        "African-American",
+                        "Asian",
+                        "Caucasian",
+                        "Hispanic",
+                        "Native American",
+                        "Other",
+                    ]
+                ),
+                "categorical",
+                roles=("sensitive",),
+            ),
+            "juv_fel_count": Column(pl.Int64, "numerical"),
+            "decile_score": Column(pl.Int64, "ordinal"),
+            "juv_misd_count": Column(pl.Int64, "numerical"),
+            "juv_other_count": Column(pl.Int64, "numerical"),
+            "priors_count": Column(pl.Int64, "numerical"),
+            "days_b_screening_arrest": Column(pl.Int64, "numerical"),
+            "c_jail_in": Column(pl.Datetime("us"), roles=("date",)),
+            "c_jail_out": Column(pl.Datetime("us"), roles=("date",)),
+            "c_case_number": Column(pl.String, roles=("identifier",)),
+            "c_offense_date": Column(pl.Date, roles=("date",)),
+            "c_arrest_date": Column(pl.Date, roles=("date",)),
+            "c_days_from_compas": Column(pl.Int64, "numerical"),
+            "c_charge_degree": Column(pl.Enum(["M", "F"]), "categorical"),
+            "c_charge_desc": Column(pl.String, roles=("text",)),
+            "is_recid": Column(pl.Int64, "categorical", roles=("leakage",)),
+            "r_case_number": Column(pl.String, roles=("identifier", "leakage")),
+            "r_charge_degree": Column(pl.Enum(CHARGE_DEGREES), "categorical", roles=("leakage",)),
+            "r_days_from_arrest": Column(pl.Int64, "numerical", roles=("leakage",)),
+            "r_offense_date": Column(pl.Date, roles=("date", "leakage")),
+            "r_charge_desc": Column(pl.String, roles=("text", "leakage")),
+            "r_jail_in": Column(pl.Date, roles=("date", "leakage")),
+            "r_jail_out": Column(pl.Date, roles=("date", "leakage")),
+            "violent_recid": Column(pl.Int64, "categorical", roles=("leakage",)),
+            "is_violent_recid": Column(pl.Int64, "categorical", roles=("leakage",)),
+            "vr_case_number": Column(pl.String, roles=("identifier", "leakage")),
+            "vr_charge_degree": Column(pl.Enum(CHARGE_DEGREES), "categorical", roles=("leakage",)),
+            "vr_offense_date": Column(pl.Date, roles=("date", "leakage")),
+            "vr_charge_desc": Column(pl.String, roles=("text", "leakage")),
+            "type_of_assessment": Column(pl.String, "categorical"),
+            "decile_score_duplicated_0": Column(pl.Int64, "ordinal"),
+            "score_text": Column(pl.Enum(["Low", "Medium", "High"]), "ordinal"),
+            "screening_date": Column(pl.Date, roles=("date",)),
+            "v_type_of_assessment": Column(pl.String, "categorical"),
+            "v_decile_score": Column(pl.Int64, "ordinal"),
+            "v_score_text": Column(pl.Enum(["Low", "Medium", "High"]), "ordinal"),
+            "v_screening_date": Column(pl.Date, roles=("date",)),
+            "in_custody": Column(pl.Date, roles=("date", "leakage")),
+            "out_custody": Column(pl.Date, roles=("date", "leakage")),
+            "priors_count_duplicated_0": Column(pl.Int64, "numerical"),
+            "start": Column(pl.Int64, "numerical", roles=("leakage",)),
+            "end": Column(pl.Int64, "numerical", roles=("leakage",)),
+            "event": Column(pl.Int64, "categorical", roles=("leakage",)),
+            "two_year_recid": Column(pl.Int64, "categorical", levels=(0, 1), positive_class=1),
+        },
     )
+    files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
 
-    def _read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
+    def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Read the CSV file.
 
         Args:
@@ -329,14 +199,24 @@ class CompasDataset(BaseDataset):
             polars.exceptions.InvalidOperationError: if a category is
                 unknown or a date does not have the expected format.
         """
+        columns = self.info.columns
         # The types are given: the columns of integers are parsed by the reader and the other
         # ones are read as strings, then cast. So identifiers keep their leading zeros.
         overrides = {
-            name: pl.Int64 if dtype == pl.Int64 else pl.String for name, dtype in SCHEMA.items()
+            name: pl.Int64 if column.dtype == pl.Int64 else pl.String
+            for name, column in columns.items()
         }
         frame = pl.read_csv(paths[FILENAME], schema_overrides=overrides)
         return frame.with_columns(
-            *(pl.col(name).cast(pl.Enum(categories)) for name, categories in CATEGORIES.items()),
-            pl.col(DATE_COLUMNS).str.to_date("%Y-%m-%d"),
-            pl.col(DATETIME_COLUMNS).str.to_datetime("%Y-%m-%d %H:%M:%S"),
+            *(
+                pl.col(name).cast(column.dtype)
+                for name, column in columns.items()
+                if isinstance(column.dtype, pl.Enum)
+            ),
+            pl.col(
+                [name for name, column in columns.items() if column.dtype == pl.Date]
+            ).str.to_date("%Y-%m-%d"),
+            pl.col(
+                [name for name, column in columns.items() if column.dtype == pl.Datetime]
+            ).str.to_datetime("%Y-%m-%d %H:%M:%S"),
         )

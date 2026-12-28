@@ -2,36 +2,26 @@ r"""Contain the common interface of the datasets."""
 
 from __future__ import annotations
 
-__all__ = ["BaseDataset", "RawData", "RemoteFile", "get_data_dir"]
+__all__ = ["BaseDataset", "RemoteFile", "get_data_dir"]
 
 import os
 import re
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 import polars as pl
-from coola.equality import objects_are_equal
 from coola.utils.path import sanitize_path
-from coola.validation import validate_ge, validate_in, validate_isinstance
-from rich.console import Console
 
-from xaidata.datasets.metadata import (
-    NON_FEATURE_ROLES,
-    ColumnRole,
-    ColumnType,
-    Metadata,
-    TaskType,
-    find_levels,
-    find_task,
-)
-from xaidata.datasets.summary import make_summary
+from xaidata.datasets.raw import RawData
 from xaidata.utils.download import download_file
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+
+    from xaidata.datasets.info import DatasetInfo
 
 DATA_DIR_ENV_VAR = "XAI_DATA_DIR"
 ENV_FILE = ".env"
@@ -126,311 +116,6 @@ class RemoteFile:
     sha256: str
 
 
-@dataclass(frozen=True)
-class RawData:
-    r"""A dataset as its source gives it, before any preprocessing.
-
-    Two objects are equal if their targets, licenses, metadata and
-    frames are equal. The frames are equal if they have the same columns, types and
-    values in the same order; a null or ``NaN`` is equal to itself. The
-    object is not hashable, and its frame is not copied: a change of
-    the frame in place changes the object. The representation gives only
-    the name, if any, the shape and the targets, so no value of the data
-    is shown.
-
-    Args:
-        frame: The source values, one row per example.
-        target_names: The names of the target columns of the frame, in
-            a tuple.
-        license: The license of the data, or what is known about it
-            when none is declared. It may be inaccurate or out of
-            date: check the original source, and that its terms allow
-            your use case.
-        metadata: What is declared about the dataset: its name, source
-            and version, and the types, roles, levels and positive
-            classes of the columns. Nothing is declared by default, so
-            every column is ``unknown``.
-
-    Raises:
-        TypeError: if ``target_names`` is not a tuple.
-        ValueError: if a target is not a column of the frame, if a
-            target is repeated, if ``metadata`` mentions a column that
-            is not in the frame, if a categorical target has a single
-            level, or if a positive class is not one of the two levels
-            of its column.
-
-    Example:
-        ```pycon
-        >>> from xaidata.datasets import RawData
-        >>> import polars as pl
-        >>> raw = RawData(
-        ...     frame=pl.DataFrame({"age": [20], "label": [1]}),
-        ...     target_names=("label",),
-        ...     license="CC0 1.0",
-        ... )
-        >>> raw.frame.shape
-        (1, 2)
-
-        ```
-    """
-
-    frame: pl.DataFrame
-    target_names: tuple[str, ...]
-    license: str
-    metadata: Metadata = field(default_factory=Metadata)
-
-    def __post_init__(self) -> None:
-        validate_isinstance(self.target_names, tuple, name="target_names")
-        for name in self.target_names:
-            validate_in(name, self.frame.columns, name="target")
-        if len(set(self.target_names)) != len(self.target_names):
-            msg = f"target_names has repeated names: {self.target_names}"
-            raise ValueError(msg)
-        for name in self.metadata.column_names():
-            validate_in(name, self.frame.columns, name="column of the metadata")
-        for name in self.target_names:
-            levels = find_levels(name, self.frame.schema[name], self.metadata)
-            if self.column_types.get(name) == ColumnType.CATEGORICAL and levels is not None:
-                validate_ge(len(levels), 2, name=f"number of levels of {name!r}")
-        for name, positive in self.metadata.positive_classes.items():
-            levels = find_levels(name, self.frame.schema[name], self.metadata) or ()
-            if len(levels) != 2:
-                msg = f"The column {name!r} has a positive class but not two levels: {levels}"
-                raise ValueError(msg)
-            validate_in(positive, levels, name=f"positive class of {name!r}")
-
-    def __eq__(self, other: object) -> bool:
-        if not isinstance(other, RawData):
-            return NotImplemented
-        return (
-            self.target_names == other.target_names
-            and self.license == other.license
-            and self.metadata == other.metadata
-            and objects_are_equal(self.frame, other.frame, equal_nan=True)
-        )
-
-    def __hash__(self) -> int:
-        # The frame is not hashable.
-        msg = f"unhashable type: {type(self).__qualname__!r}"
-        raise TypeError(msg)
-
-    def __repr__(self) -> str:
-        name = "" if self.metadata.name is None else f"name={self.metadata.name!r}, "
-        return (
-            f"{type(self).__qualname__}({name}shape={self.frame.shape}, "
-            f"target_names={self.target_names})"
-        )
-
-    @property
-    def column_types(self) -> dict[str, ColumnType]:
-        r"""The type of each column that has one, in the order of the
-        frame.
-
-        A column without a declared type is ``unknown``, unless it is an
-        identifier, a date or free text: it then has no type.
-
-        Example:
-            ```pycon
-            >>> import polars as pl
-            >>> from xaidata.datasets import RawData
-            >>> raw = RawData(
-            ...     frame=pl.DataFrame({"age": [20]}), target_names=(), license="CC0 1.0"
-            ... )
-            >>> [str(value) for value in raw.column_types.values()]
-            ['unknown']
-
-            ```
-        """
-        declared = self.metadata.column_types
-        return {
-            name: ColumnType(declared.get(name, ColumnType.UNKNOWN))
-            for name in self.frame.columns
-            if name in declared
-            or not NON_FEATURE_ROLES.intersection(self.metadata.column_roles.get(name, ()))
-        }
-
-    @property
-    def column_roles(self) -> dict[str, tuple[ColumnRole, ...]]:
-        r"""The roles of the columns that have one, in the order of the
-        frame.
-
-        They are a judgement, which may be wrong or incomplete: a column
-        without the ``leakage`` role can still give the target away.
-        """
-        roles = self.metadata.column_roles
-        return {
-            name: tuple(ColumnRole(role) for role in roles[name])
-            for name in self.frame.columns
-            if roles.get(name)
-        }
-
-    def columns_with_role(self, role: ColumnRole | str) -> tuple[str, ...]:
-        r"""Return the names of the columns that have a role.
-
-        Args:
-            role: The role, as ``ColumnRole`` or its value.
-
-        Returns:
-            The names, in the order of the frame.
-
-        Raises:
-            ValueError: if the role is unknown.
-
-        Example:
-            ```pycon
-            >>> import polars as pl
-            >>> from xaidata.datasets import Metadata, RawData
-            >>> raw = RawData(
-            ...     frame=pl.DataFrame({"name": ["a"], "age": [20]}),
-            ...     target_names=(),
-            ...     license="CC0 1.0",
-            ...     metadata=Metadata(column_roles={"name": ("identifier", "sensitive")}),
-            ... )
-            >>> raw.columns_with_role("sensitive")
-            ('name',)
-
-            ```
-        """
-        role = ColumnRole(role)
-        return tuple(name for name, roles in self.column_roles.items() if role in roles)
-
-    @property
-    def feature_types(self) -> dict[str, ColumnType]:
-        r"""The ``column_types`` of the columns that are not targets."""
-        return {
-            name: value
-            for name, value in self.column_types.items()
-            if name not in self.target_names
-        }
-
-    @property
-    def target_types(self) -> dict[str, ColumnType]:
-        r"""The ``column_types`` of the targets."""
-        return {
-            name: value for name, value in self.column_types.items() if name in self.target_names
-        }
-
-    @property
-    def categorical_features(self) -> tuple[str, ...]:
-        r"""The names of the categorical features."""
-        return self._features_of_type(ColumnType.CATEGORICAL)
-
-    @property
-    def ordinal_features(self) -> tuple[str, ...]:
-        r"""The names of the ordinal features.
-
-        Their levels are the categories of the ``pl.Enum`` of a string
-        column, from the lowest, and the sorted values of an integer
-        column.
-        """
-        return self._features_of_type(ColumnType.ORDINAL)
-
-    @property
-    def numerical_features(self) -> tuple[str, ...]:
-        r"""The names of the numerical features."""
-        return self._features_of_type(ColumnType.NUMERICAL)
-
-    @property
-    def mixed_features(self) -> tuple[str, ...]:
-        r"""The names of the features of mixed type."""
-        return self._features_of_type(ColumnType.MIXED)
-
-    @property
-    def unknown_features(self) -> tuple[str, ...]:
-        r"""The names of the features of unknown type."""
-        return self._features_of_type(ColumnType.UNKNOWN)
-
-    @property
-    def missing_values(self) -> dict[str, tuple[Any, ...]]:
-        r"""The codes of each column that uses codes for its missing
-        values, see ``replace_missing_values``."""
-        return {name: tuple(codes) for name, codes in self.metadata.missing_values.items()}
-
-    @property
-    def positive_classes(self) -> dict[str, Any]:
-        r"""The positive class of each binary target that declares
-        one."""
-        return {
-            name: value
-            for name, value in self.metadata.positive_classes.items()
-            if name in self.target_names
-        }
-
-    @property
-    def tasks(self) -> dict[str, TaskType]:
-        r"""The task of each target.
-
-        A target whose task cannot be told (``unknown`` or ``mixed``
-        type, or categorical without known levels) is not in the
-        dictionary, so asking for its task raises a ``KeyError``.
-
-        Example:
-            ```pycon
-            >>> import polars as pl
-            >>> from xaidata.datasets import Metadata, RawData
-            >>> raw = RawData(
-            ...     frame=pl.DataFrame({"y": [1]}),
-            ...     target_names=("y",),
-            ...     license="CC0 1.0",
-            ...     metadata=Metadata(column_types={"y": "numerical"}),
-            ... )
-            >>> {name: str(task) for name, task in raw.tasks.items()}
-            {'y': 'regression'}
-
-            ```
-        """
-        tasks = {
-            name: find_task(value, find_levels(name, self.frame.schema[name], self.metadata))
-            for name, value in self.target_types.items()
-        }
-        return {name: task for name, task in tasks.items() if task is not None}
-
-    def show_summary(self, *, console: Console | None = None) -> None:
-        r"""Print a summary of the dataset, see ``make_summary``.
-
-        Args:
-            console: The ``rich`` console where the summary is printed.
-                ``None`` means a new console on the standard output.
-
-        Example:
-            ```pycon
-            >>> from io import StringIO
-            >>> import polars as pl
-            >>> from rich.console import Console
-            >>> from xaidata.datasets import RawData
-            >>> raw = RawData(
-            ...     frame=pl.DataFrame({"age": [20], "label": [1]}),
-            ...     target_names=("label",),
-            ...     license="CC0 1.0",
-            ... )
-            >>> raw.show_summary(console=Console(file=StringIO()))
-
-            ```
-        """
-        console = console or Console()
-        console.print(
-            make_summary(
-                self.frame,
-                target_names=self.target_names,
-                license_info=self.license,
-                column_types=self.column_types,
-                tasks=self.tasks,
-                missing_values=self.missing_values,
-            )
-        )
-
-    def _features_of_type(self, column_type: ColumnType) -> tuple[str, ...]:
-        r"""Return the names of the features of a type.
-
-        Args:
-            column_type: The type.
-
-        Returns:
-            The names, in the order of the frame.
-        """
-        return tuple(name for name, value in self.feature_types.items() if value == column_type)
-
-
 class BaseDataset(ABC):
     r"""Define the interface of a dataset that is downloaded once, then
     loaded from the disk.
@@ -439,47 +124,49 @@ class BaseDataset(ABC):
     directory, builds the raw ``polars`` DataFrame and saves it in a
     Parquet file, the only file that stays on the disk.
 
-    A child class sets the class attributes ``name``, the name of the
-    directory of the dataset, ``license``, ``target_names`` and
-    ``files``, the files to download, and implements ``_read``. A
-    dataset that comes from a library has no file: its ``_read``
-    downloads the data and it sets ``source``, which says where the data
-    comes from. The options specific to a dataset are arguments of its
+    A child class sets the class attributes ``info``, the declaration
+    of the dataset, and ``files``, the files to download, and
+    implements ``read``. A dataset that comes from a library has no
+    file: its ``read`` downloads the data, and its ``info`` gives the
+    ``source``. The options specific to a dataset are arguments of its
     constructor.
 
-    The ``license`` of a dataset is given for information only. A child
-    class states what is known about it, and the user checks the
-    original source.
+    The ``info`` needs a ``name``, the name of the directory of the
+    dataset, and ``columns``, each with its ``dtype``. It also has the
+    ``license``, given for information only: a child class states what
+    is known about it, and the user checks the original source.
 
-    The files that ``_read`` receives are deleted after it returns.
+    The files that ``read`` receives are deleted after it returns.
 
-    A child class increments the class attribute ``version`` when the
-    frame it builds changes, so that an old Parquet file is not used.
+    A child class increments ``info.version`` when the frame it builds
+    changes, so that an old Parquet file is not used.
 
-    A child class can declare the class attributes ``schema``, the name
-    and the type of each column, in the order of the columns, and
-    ``num_rows``, the number of rows. ``download`` does not save a frame
-    that does not match them, has no row or has a null in a target, and
-    ``load`` rejects a Parquet file in the same cases. The datasets of ``xaidata`` declare both.
-
-    A child class can declare the class attribute ``metadata``, the
-    types, roles, levels and positive classes of the columns, which
-    ``load`` copies in the ``RawData`` with the ``name``, the
-    ``version`` and the source of the data.
+    ``download`` does not save, and ``load`` rejects, a frame that does
+    not have the columns and types of ``info.columns``, has no row, has
+    a null in a target or does not have ``info.num_rows`` rows, if it is
+    declared.
 
     Args:
         data_dir: The directory of the datasets, see ``get_data_dir``.
-            The files are stored in its ``name`` subdirectory.
+            The files are stored in its subdirectory of the name of the
+            dataset.
+
+    Raises:
+        ValueError: if ``info`` has no name, no columns or a column
+            without ``dtype``.
 
     Example:
         ```pycon
         >>> import polars as pl
-        >>> from xaidata.datasets import BaseDataset
+        >>> from xaidata.datasets import BaseDataset, Column, DatasetInfo
         >>> class ToyDataset(BaseDataset):
-        ...     name = "toy"
-        ...     license = "CC0 1.0"
-        ...     target_names = ("y",)
-        ...     def _read(self, paths):
+        ...     info = DatasetInfo(
+        ...         name="toy",
+        ...         license="CC0 1.0",
+        ...         targets=("y",),
+        ...         columns={"x": Column(pl.Float64, "numerical"), "y": Column(pl.Int64)},
+        ...     )
+        ...     def read(self, paths):
         ...         return pl.DataFrame({"x": [1.0], "y": [0]})
         ...
         >>> ToyDataset(data_dir="/tmp/datasets").cache_path.name
@@ -488,18 +175,42 @@ class BaseDataset(ABC):
         ```
     """
 
-    name: ClassVar[str]
-    license: ClassVar[str]
-    target_names: ClassVar[tuple[str, ...]]
+    info: ClassVar[DatasetInfo]
     files: ClassVar[tuple[RemoteFile, ...]] = ()
-    version: ClassVar[int] = 1
-    schema: ClassVar[Mapping[str, pl.DataType | type[pl.DataType]] | None] = None
-    num_rows: ClassVar[int | None] = None
-    source: ClassVar[str | None] = None
-    metadata: ClassVar[Metadata] = Metadata()
 
     def __init__(self, *, data_dir: Path | str | None = None) -> None:
-        self.path = get_data_dir(data_dir) / self.name
+        self.path = get_data_dir(data_dir) / self.check_info()
+
+    @classmethod
+    def check_info(cls) -> str:
+        r"""Check that ``info`` declares what a dataset needs.
+
+        Returns:
+            The name of the dataset.
+
+        Raises:
+            ValueError: if ``info`` has no name, no columns or a column
+                without ``dtype``.
+
+        Example:
+            ```pycon
+            >>> from xaidata.datasets import CompasDataset
+            >>> CompasDataset.check_info()
+            'compas'
+
+            ```
+        """
+        if cls.info.name is None:
+            msg = f"{cls.__qualname__}.info has no name: set DatasetInfo(name=...)"
+            raise ValueError(msg)
+        if not cls.info.columns:
+            msg = f"The dataset {cls.info.name!r} declares no column: set DatasetInfo(columns=...)"
+            raise ValueError(msg)
+        for name, column in cls.info.columns.items():
+            if column.dtype is None:
+                msg = f"The column {name!r} of {cls.info.name!r} has no dtype: set Column(dtype)"
+                raise ValueError(msg)
+        return cls.info.name
 
     def __repr__(self) -> str:
         return f"{type(self).__qualname__}(path={self.path})"
@@ -510,18 +221,13 @@ class BaseDataset(ABC):
 
         Example:
             ```pycon
-            >>> from xaidata.datasets import BaseDataset
-            >>> class ToyDataset(BaseDataset):
-            ...     name = "toy"
-            ...     def _read(self, paths):
-            ...         raise NotImplementedError
-            ...
-            >>> ToyDataset().cache_path.name
-            'data-v1.parquet'
+            >>> from xaidata.datasets import CompasDataset
+            >>> CompasDataset().cache_path.name
+            'data-v3.parquet'
 
             ```
         """
-        return self.path / f"data-v{self.version}.parquet"
+        return self.path / f"data-v{self.info.version}.parquet"
 
     def is_downloaded(self) -> bool:
         r"""Indicate if the dataset is on the disk.
@@ -535,9 +241,9 @@ class BaseDataset(ABC):
         r"""Download the dataset and save it in its Parquet file, if it
         does not exist.
 
-        The data is checked before it is saved: it has at least one row,
-        no null in a target and matches ``schema`` and ``num_rows`` when
-        they are declared.
+        The data is checked before it is saved: it matches the columns of
+        ``info``, has at least one row, no null in a target and
+        ``info.num_rows`` rows if it is declared.
 
         Args:
             force: If ``True``, the data is downloaded and the Parquet
@@ -551,7 +257,6 @@ class BaseDataset(ABC):
                 expected SHA-256 digest (it is not saved), or if the data
                 does not pass the checks (the Parquet file is not
                 written).
-            ValueError: if a target is not a column of the data.
         """
         if not force and self.is_downloaded():
             return
@@ -561,7 +266,7 @@ class BaseDataset(ABC):
             paths = {file.filename: Path(directory) / file.filename for file in self.files}
             for file in self.files:
                 download_file(file.url, paths[file.filename], sha256=file.sha256)
-            frame = self._read(paths)
+            frame = self.read(paths)
             self._check_data(frame)
             # The file is moved in place once complete, so a partial one is never loaded.
             path = Path(directory) / self.cache_path.name
@@ -580,7 +285,7 @@ class BaseDataset(ABC):
                 ``download``.
         """
         if not self.is_downloaded():
-            msg = f"The dataset {self.name!r} is not in {self.path}: call download first"
+            msg = f"The dataset {self.info.name!r} is not in {self.path}: call download first"
             raise RuntimeError(msg)
         try:
             frame = pl.read_parquet(self.cache_path)
@@ -589,20 +294,11 @@ class BaseDataset(ABC):
             raise RuntimeError(msg) from error
         try:
             self._check_data(frame)
-        except (RuntimeError, ValueError) as error:
+        except RuntimeError as error:
             msg = f"{self.cache_path} is out of date: call download(force=True) to build it again"
             raise RuntimeError(msg) from error
-        return RawData(
-            frame=frame,
-            target_names=self.target_names,
-            license=self.license,
-            metadata=replace(
-                self.metadata,
-                name=self.name,
-                source=self.source or ", ".join(file.url for file in self.files) or None,
-                version=self.version,
-            ),
-        )
+        source = self.info.source or ", ".join(file.url for file in self.files) or None
+        return RawData(frame, replace(self.info, source=source))
 
     def fetch(self, *, download: bool = True) -> RawData:
         r"""Load the dataset, after downloading it if it is not
@@ -625,7 +321,6 @@ class BaseDataset(ABC):
                 and the dataset is not available, if the data does not
                 pass the checks of ``download``, or if its Parquet file
                 cannot be read or does not pass them.
-            ValueError: if a target is not a column of the data.
         """
         if download:
             self.download()
@@ -639,58 +334,56 @@ class BaseDataset(ABC):
 
         Raises:
             RuntimeError: if the frame has no row, does not have
-                ``num_rows`` rows, does not match ``schema``, or has a
-                null in a target.
-            ValueError: if a target is not a column of the frame.
+                ``info.num_rows`` rows, does not match ``info.columns``,
+                or has a null in a target.
         """
+        name, num_rows = self.info.name, self.info.num_rows
         if frame.height == 0:
-            msg = f"The data of {self.name!r} has no row"
+            msg = f"The data of {name!r} has no row"
             raise RuntimeError(msg)
-        if self.num_rows is not None and frame.height != self.num_rows:
-            msg = f"The data of {self.name!r} has {frame.height} rows, expected {self.num_rows}"
+        if num_rows is not None and frame.height != num_rows:
+            msg = f"The data of {name!r} has {frame.height} rows, expected {num_rows}"
             raise RuntimeError(msg)
         self._check_schema(frame)
-        for name in self.target_names:
-            validate_in(name, frame.columns, name="target")
-            if frame[name].null_count():
-                msg = f"The target {name!r} of {self.name!r} has null values"
+        for target in self.info.targets:
+            if frame[target].null_count():
+                msg = f"The target {target!r} of {name!r} has null values"
                 raise RuntimeError(msg)
 
     def _check_schema(self, frame: pl.DataFrame) -> None:
         r"""Check the names, the order and the types of the columns.
 
-        Nothing is checked if ``schema`` is ``None``.
-
         Args:
             frame: The frame to check.
 
         Raises:
-            RuntimeError: if the frame does not match ``schema``.
+            RuntimeError: if the frame does not match ``info.columns``.
         """
-        if self.schema is None:
-            return
-        expected = pl.Schema(self.schema)
-        if frame.columns != expected.names():
-            missing = [name for name in expected if name not in frame.columns]
-            unexpected = [name for name in frame.columns if name not in expected]
+        expected = self.info.columns
+        if frame.columns != list(expected):
+            missing = [column for column in expected if column not in frame.columns]
+            unexpected = [column for column in frame.columns if column not in expected]
             msg = (
-                f"The columns of {self.name!r} are not the expected ones (missing: {missing}, "
-                f"unexpected: {unexpected}, or in another order)"
+                f"The columns of {self.info.name!r} are not the expected ones (missing: "
+                f"{missing}, unexpected: {unexpected}, or in another order)"
             )
             raise RuntimeError(msg)
-        for name, dtype in expected.items():
-            if frame.schema[name] != dtype:
-                msg = f"The column {name!r} has the type {frame.schema[name]}, expected {dtype}"
+        for column, declared in expected.items():
+            if frame.schema[column] != declared.dtype:
+                msg = (
+                    f"The column {column!r} has the type {frame.schema[column]}, "
+                    f"expected {declared.dtype}"
+                )
                 raise RuntimeError(msg)
 
     @abstractmethod
-    def _read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
+    def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Build the frame of the dataset.
 
         Args:
             paths: The path of each downloaded file, indexed by its
-                filename.
+                filename. The files are deleted after the method returns.
 
         Returns:
-            The frame.
+            The frame, with the columns of ``info.columns``.
         """

@@ -14,12 +14,13 @@ from __future__ import annotations
 __all__ = [
     "BaseDataset",
     "CaliforniaHousingDataset",
+    "Column",
     "ColumnRole",
     "ColumnType",
     "CompasDataset",
     "CreditCardFraudDataset",
+    "DatasetInfo",
     "FicoHelocDataset",
-    "Metadata",
     "RawData",
     "RemoteFile",
     "TaskType",
@@ -32,14 +33,21 @@ __all__ = [
     "show_overview",
 ]
 
-from xaidata.datasets.base import BaseDataset, RawData, RemoteFile, get_data_dir
+from xaidata.datasets.base import BaseDataset, RemoteFile, get_data_dir
 from xaidata.datasets.california import CaliforniaHousingDataset
 from xaidata.datasets.compas import CompasDataset
 from xaidata.datasets.credit import CreditCardFraudDataset
 from xaidata.datasets.fico import FicoHelocDataset
-from xaidata.datasets.metadata import ColumnRole, ColumnType, Metadata, TaskType
+from xaidata.datasets.info import (
+    Column,
+    ColumnRole,
+    ColumnType,
+    DatasetInfo,
+    TaskType,
+)
 from xaidata.datasets.missing import replace_missing_values
 from xaidata.datasets.overview import show_overview
+from xaidata.datasets.raw import RawData
 from xaidata.datasets.registry import (
     fetch_dataset,
     get_dataset_class,

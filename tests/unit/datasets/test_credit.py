@@ -25,7 +25,7 @@ def test_credit_card_fraud_dataset_read(tmp_path: Path) -> None:
     path = tmp_path / FILENAME
     header = ",".join(f'"{name}"' for name in COLUMNS)
     path.write_text(f'{header}\n{",".join(["0"] * 30)},"0"\n{",".join(["1.5"] * 30)},"1"\n')
-    frame = CreditCardFraudDataset()._read({FILENAME: path})
+    frame = CreditCardFraudDataset().read({FILENAME: path})
     assert frame.columns == COLUMNS
     assert frame.rows() == [(*[0.0] * 30, 0), (*[1.5] * 30, 1)]
     assert frame.dtypes == [pl.Float64] * 30 + [pl.Int64]

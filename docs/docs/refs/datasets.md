@@ -4,7 +4,9 @@
 
 ::: xaidata.datasets.base
 
-::: xaidata.datasets.metadata
+::: xaidata.datasets.info
+
+::: xaidata.datasets.raw
 
 ::: xaidata.datasets.missing
 
