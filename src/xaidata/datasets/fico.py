@@ -114,7 +114,8 @@ class FicoHelocDataset(BaseDataset):
     The features use special values: -7 (condition not met, for
     example no delinquency), -8 (no usable trade or inquiry) and -9 (no
     bureau record or no investigation). 588 examples have -9 for all
-    the features; they are kept.
+    the features; they are kept. The values are not replaced: the codes
+    are listed in ``missing_values``, see ``replace_missing_values``.
 
     Both sources give the same frame. The rows are sorted by all the
     columns, ascending, in the order of the columns, so their order is
@@ -166,6 +167,7 @@ class FicoHelocDataset(BaseDataset):
         | dict.fromkeys(MIXED_COLUMNS, ColumnType.MIXED)
         | {TARGET_NAME: ColumnType.CATEGORICAL},
         positive_classes={TARGET_NAME: "Bad"},
+        missing_values=dict.fromkeys(COLUMNS[1:], SPECIAL_VALUES),
     )
 
     def __init__(self, *, data_dir: Path | str | None = None, source: str = "openml") -> None:

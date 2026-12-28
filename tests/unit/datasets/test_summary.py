@@ -39,13 +39,13 @@ def test_make_summary_header() -> None:
 def test_make_summary_column() -> None:
     frame = pl.DataFrame({"age": [30, None, 20, 30]})
     output = render(make_summary(frame, target_names=(), license_info="CC0"))
-    assert get_row(output, "age") == ["age", "Int64", "", "1", "2", "20", "30"]
+    assert get_row(output, "age") == ["age", "Int64", "", "1", "1", "2", "20", "30"]
 
 
 def test_make_summary_string_values_are_not_shown() -> None:
     frame = pl.DataFrame({"name": ["alice", "bob"]})
     output = render(make_summary(frame, target_names=(), license_info="CC0"))
-    assert get_row(output, "name") == ["name", "String", "", "0", "2", "", ""]
+    assert get_row(output, "name") == ["name", "String", "", "0", "0", "2", "", ""]
     assert "alice" not in output
 
 
@@ -58,7 +58,7 @@ def test_make_summary_name_with_brackets() -> None:
 def test_make_summary_no_row() -> None:
     frame = pl.DataFrame(schema={"x": pl.Int64})
     output = render(make_summary(frame, target_names=(), license_info="CC0"))
-    assert get_row(output, "x") == ["x", "Int64", "", "0", "0", "", ""]
+    assert get_row(output, "x") == ["x", "Int64", "", "0", "0", "0", "", ""]
 
 
 def test_make_summary_column_type() -> None:
@@ -72,6 +72,14 @@ def test_make_summary_column_type() -> None:
         )
     )
     assert get_row(output, "age")[2] == "numerical"
+
+
+def test_make_summary_missing_values() -> None:
+    frame = pl.DataFrame({"age": [30, -9, None]})
+    output = render(
+        make_summary(frame, target_names=(), license_info="CC0", missing_values={"age": (-9,)})
+    )
+    assert get_row(output, "age")[3:5] == ["1", "2"]
 
 
 def test_make_summary_task() -> None:

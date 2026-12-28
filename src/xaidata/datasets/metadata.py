@@ -95,6 +95,8 @@ class Metadata:
             are needed for a categorical target that is not a
             ``pl.Enum``.
         positive_classes: The positive level of binary targets.
+        missing_values: The codes that the source uses for a missing
+            value, in a tuple per column. The nulls are not listed.
         name: The name of the dataset.
         source: Where the data comes from, for example a URL.
         version: The version of the frame that ``xaidata`` builds from
@@ -121,6 +123,7 @@ class Metadata:
     name: str | None = None
     source: str | None = None
     version: int | None = None
+    missing_values: Mapping[str, Sequence[Any]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         # The values are converted, so an unknown one raises and the mappings are copies.
@@ -143,6 +146,11 @@ class Metadata:
                 raise ValueError(msg)
         object.__setattr__(self, "levels", dict(self.levels))
         object.__setattr__(self, "positive_classes", dict(self.positive_classes))
+        object.__setattr__(
+            self,
+            "missing_values",
+            {name: tuple(codes) for name, codes in self.missing_values.items()},
+        )
 
     def column_names(self) -> tuple[str, ...]:
         r"""Return the names of the columns that the metadata mentions.
@@ -164,6 +172,7 @@ class Metadata:
             *self.column_roles,
             *self.levels,
             *self.positive_classes,
+            *self.missing_values,
         ]
         return tuple(dict.fromkeys(names))
 

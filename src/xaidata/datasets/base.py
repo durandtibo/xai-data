@@ -288,6 +288,12 @@ class RawData:
         return self._features_of_type(ColumnType.UNKNOWN)
 
     @property
+    def missing_values(self) -> dict[str, tuple[Any, ...]]:
+        r"""The codes of each column that uses codes for its missing
+        values, see ``replace_missing_values``."""
+        return {name: tuple(codes) for name, codes in self.metadata.missing_values.items()}
+
+    @property
     def positive_classes(self) -> dict[str, Any]:
         r"""The positive class of each binary target that declares
         one."""
@@ -356,6 +362,7 @@ class RawData:
                 license_info=self.license,
                 column_types=self.column_types,
                 tasks=self.tasks,
+                missing_values=self.missing_values,
             )
         )
 

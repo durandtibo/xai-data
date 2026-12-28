@@ -4,14 +4,16 @@ from __future__ import annotations
 
 __all__ = ["make_summary"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from rich.console import Group
 from rich.table import Table
 from rich.text import Text
 
+from xaidata.datasets.missing import find_missing_codes
+
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Collection, Mapping
 
     import polars as pl
 
@@ -25,12 +27,14 @@ def make_summary(
     license_info: str,
     column_types: Mapping[str, ColumnType] | None = None,
     tasks: Mapping[str, TaskType] | None = None,
+    missing_values: Mapping[str, Collection[Any]] | None = None,
 ) -> Group:
     r"""Make the summary of a dataset.
 
     It gives the number of rows and columns, the targets, the license
     and, for each column, its type in ``polars`` and its column type
-    (``categorical``, ...), its numbers of nulls and of distinct values
+    (``categorical``, ...), its numbers of nulls, of missing values
+    (nulls and codes of ``missing_values``) and of distinct values
     and, for numbers and dates, its minimum and maximum. For each target
     with a task, the task is shown and, for a classification, the number
     of rows of each level. No value of the other columns is shown.
@@ -41,6 +45,7 @@ def make_summary(
         license_info: The license of the dataset.
         column_types: The column type of the columns that have one.
         tasks: The task of the targets that have one.
+        missing_values: The codes of the missing values of the columns.
 
     Returns:
         The summary, to print with a ``rich`` console.
@@ -58,19 +63,22 @@ def make_summary(
         ```
     """
     column_types = column_types or {}
+    missing_values = missing_values or {}
     table = Table()
     table.add_column("column", overflow="fold")
     table.add_column("type")
     table.add_column("column type")
-    for header in ("nulls", "distinct", "min", "max"):
+    for header in ("nulls", "missing", "distinct", "min", "max"):
         table.add_column(header, justify="right")
     for series in frame.iter_columns():
         minimum, maximum = _format_range(series)
+        codes = find_missing_codes(series, missing_values.get(series.name, ()))
         table.add_row(
             Text(series.name, style="bold green" if series.name in target_names else ""),
             series.dtype.base_type().__name__,
             column_types.get(series.name, ""),
             str(series.null_count()),
+            str(series.null_count() + codes.sum()),
             str(series.drop_nulls().n_unique()),
             minimum,
             maximum,

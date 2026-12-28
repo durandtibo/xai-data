@@ -326,6 +326,16 @@ def test_raw_data_positive_classes_not_a_target() -> None:
     assert make_raw(metadata=metadata).positive_classes == {}
 
 
+def test_raw_data_missing_values() -> None:
+    raw = make_raw(metadata=Metadata(missing_values={"x": [-9, -8]}))
+    assert raw.missing_values == {"x": (-9, -8)}
+
+
+def test_raw_data_missing_values_unknown_column() -> None:
+    with pytest.raises(ValueError, match=r"column of the metadata"):
+        make_raw(metadata=Metadata(missing_values={"z": (-9,)}))
+
+
 def test_raw_data_tasks() -> None:
     assert make_typed_raw().tasks == {"y": "binary_classification"}
 
