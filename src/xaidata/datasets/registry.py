@@ -70,7 +70,7 @@ def register_dataset(cls: type[BaseDataset], *, exist_ok: bool = False) -> None:
     Example:
         ```pycon
         >>> import polars as pl
-        >>> from xaidata.core import BaseDataset, Column, DatasetInfo
+        >>> from xaidata.core import BaseDataset, Column, DatasetInfo, RemoteFile
         >>> from xaidata.datasets import register_dataset
         >>> class ToyDataset(BaseDataset):
         ...     info = DatasetInfo(
@@ -79,6 +79,7 @@ def register_dataset(cls: type[BaseDataset], *, exist_ok: bool = False) -> None:
         ...         targets=("y",),
         ...         columns={"x": Column(pl.Float64), "y": Column(pl.Int64)},
         ...     )
+        ...     files = (RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64),)
         ...     def read(self, paths):
         ...         return pl.DataFrame({"x": [1.0], "y": [0]})
         ...

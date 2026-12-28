@@ -4,8 +4,9 @@ It has the block groups of the 1990 California census of Pace and Barry,
 Sparse Spatial Autoregressions (1997). It is used to evaluate NAMs, for
 example by Agarwal et al. (
 https://arxiv.org/pdf/2004.13912).
-It is downloaded with
-``sklearn.datasets.fetch_california_housing``.
+ It is downloaded from the archive that scikit-learn uses (
+https://ndownloader.figshare.com/files/5976036),
+and derived as scikit-learn does.
 
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
@@ -16,19 +17,36 @@ from __future__ import annotations
 
 __all__ = ["CaliforniaHousingDataset"]
 
-import importlib
-from tempfile import TemporaryDirectory
+import tarfile
 from typing import TYPE_CHECKING
 
 import polars as pl
 
-from xaidata.core.base import BaseDataset
+from xaidata.core.base import BaseDataset, RemoteFile
 from xaidata.core.info import Column, ColumnType, DatasetInfo
-from xaidata.utils.imports import check_sklearn
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
+
+
+FILENAME = "cal_housing.tgz"
+URL = "https://ndownloader.figshare.com/files/5976036"
+SHA256 = "aaa5c9a6afe2225cc2aed2723682ae403280c4a3695a2ddda4ffb5d8215ea681"
+MEMBER = "CaliforniaHousing/cal_housing.data"
+TARGET_NAME = "MedHouseVal"
+# The columns of the file, which has no header, in its order.
+RAW_COLUMNS = (
+    "longitude",
+    "latitude",
+    "housingMedianAge",
+    "totalRooms",
+    "totalBedrooms",
+    "population",
+    "households",
+    "medianIncome",
+    "medianHouseValue",
+)
 
 
 class CaliforniaHousingDataset(BaseDataset):
@@ -38,7 +56,8 @@ class CaliforniaHousingDataset(BaseDataset):
     ``MedHouseVal`` is the median house value, in units of 100,000
     dollars. The columns are the ones of scikit-learn, which derives
     some features from the census values (for example the average
-    number of rooms per household), and the rows are in its order.
+    number of rooms per household), and the rows are in the order of
+    the file.
 
     The license and the other information given here may be inaccurate
     or out of date: check the original source, and that its terms allow
@@ -62,7 +81,7 @@ class CaliforniaHousingDataset(BaseDataset):
             "No license declared by StatLib, the original host. The licenses of mirrors are not "
             "from the authors."
         ),
-        targets=("MedHouseVal",),
+        targets=(TARGET_NAME,),
         columns={
             name: Column(pl.Float64, ColumnType.NUMERICAL)
             for name in (
@@ -78,30 +97,48 @@ class CaliforniaHousingDataset(BaseDataset):
             )
         },
         num_rows=20640,
-        source="sklearn.datasets.fetch_california_housing",
     )
+    files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
 
     def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
-        r"""Download the data with scikit-learn.
+        r"""Read the census values in the archive and derive the
+        features.
 
-        The cache of scikit-learn is in a temporary directory, which is
-        deleted.
+        The archive is read in memory: nothing is extracted to the disk.
 
         Args:
-            paths: Not used, the dataset has no file.
+            paths: The path of each file, indexed by its filename.
 
         Returns:
             The features and the target, as ``Float64`` columns.
 
         Raises:
-            MissingPackageError: if ``scikit-learn`` is not installed.
-            OSError: if the dataset cannot be downloaded.
+            KeyError: if the archive does not have the data file.
+            RuntimeError: if the data file of the archive is not a file.
+            polars.exceptions.ComputeError: if a value is not a number.
         """
-        del paths  # The dataset has no file.
-        check_sklearn()
-        datasets = importlib.import_module("sklearn.datasets")
-        with TemporaryDirectory(dir=self.path) as data_home:
-            bunch = datasets.fetch_california_housing(data_home=data_home)
-        columns = {name: bunch.data[:, i] for i, name in enumerate(bunch.feature_names)}
-        columns[self.info.targets[0]] = bunch.target
-        return pl.DataFrame(columns)
+        with tarfile.open(paths[FILENAME], mode="r:gz") as archive:
+            member = archive.extractfile(MEMBER)
+            if member is None:
+                msg = f"{MEMBER!r} of {FILENAME!r} is not a file"
+                raise RuntimeError(msg)
+            content = member.read()
+        census = pl.read_csv(
+            content, has_header=False, schema=dict.fromkeys(RAW_COLUMNS, pl.Float64)
+        )
+        households = pl.col("households")
+        # The divisor is a column of the frame's length: ``polars`` optimises a division by a
+        # scalar, even inside an expression, and the last bit of many values then differs from
+        # the one of scikit-learn.
+        divisor = pl.repeat(100_000.0, census.height, eager=True)
+        return census.select(
+            pl.col("medianIncome").alias("MedInc"),
+            pl.col("housingMedianAge").alias("HouseAge"),
+            (pl.col("totalRooms") / households).alias("AveRooms"),
+            (pl.col("totalBedrooms") / households).alias("AveBedrms"),
+            pl.col("population").alias("Population"),
+            (pl.col("population") / households).alias("AveOccup"),
+            pl.col("latitude").alias("Latitude"),
+            pl.col("longitude").alias("Longitude"),
+            (census["medianHouseValue"] / divisor).alias(TARGET_NAME),
+        )

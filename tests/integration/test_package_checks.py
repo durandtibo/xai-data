@@ -4,7 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from tests.conftest import dotenv_available, sklearn_available
+from tests.conftest import dotenv_available
 
 ROOT = Path(__file__).parents[2]
 
@@ -27,7 +27,6 @@ def test_package_checks() -> None:
 
 
 @dotenv_available
-@sklearn_available
 def test_package_checks_all_extras() -> None:
     result = subprocess.run(
         [sys.executable, "-m", "tests.package.checks", "--extra", "all"],

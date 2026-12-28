@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from collections.abc import Generator
 
 MODULE = "xaidata.utils.imports"
-PACKAGES = ["dotenv", "sklearn"]
+PACKAGES = ["dotenv"]
 
 
 @pytest.fixture(autouse=True)

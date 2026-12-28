@@ -153,7 +153,7 @@ def test_check_lazy_imports() -> None:
 def test_check_lazy_imports_eager_import() -> None:
     with (
         patch(f"{MODULE}.check_import_all_modules"),
-        patch.dict("sys.modules", {"sklearn": Mock()}),
+        patch.dict("sys.modules", {"dotenv": Mock()}),
         pytest.raises(RuntimeError, match=r"imported by the package at import time"),
     ):
         check_lazy_imports()
@@ -166,8 +166,8 @@ def test_check_lazy_imports_eager_import() -> None:
 
 def test_check_extras_installed() -> None:
     with patch("importlib.metadata.version") as version:
-        check_extras_installed({"sklearn"})
-    version.assert_called_once_with("scikit-learn")
+        check_extras_installed({"dotenv"})
+    version.assert_called_once_with("python-dotenv")
 
 
 def test_check_extras_installed_empty() -> None:
@@ -178,10 +178,10 @@ def test_check_extras_installed_empty() -> None:
 
 def test_check_extras_installed_missing() -> None:
     with (
-        patch("importlib.metadata.version", side_effect=PackageNotFoundError("scikit-learn")),
-        pytest.raises(PackageNotFoundError, match=r"scikit-learn"),
+        patch("importlib.metadata.version", side_effect=PackageNotFoundError("python-dotenv")),
+        pytest.raises(PackageNotFoundError, match=r"python-dotenv"),
     ):
-        check_extras_installed({"sklearn"})
+        check_extras_installed({"dotenv"})
 
 
 #########################################
@@ -194,10 +194,9 @@ def test_check_extras_installed_missing() -> None:
     [
         ([], set()),
         ([""], set()),
-        (["sklearn"], {"sklearn"}),
-        (["all"], {"dotenv", "sklearn"}),
         (["dotenv"], {"dotenv"}),
-        (["sklearn, sklearn"], {"sklearn"}),
+        (["all"], {"dotenv"}),
+        (["dotenv, dotenv"], {"dotenv"}),
         (["unknown"], set()),
     ],
 )
@@ -215,7 +214,7 @@ def test_parse_args_default() -> None:
 
 
 def test_parse_args_repeated_extra() -> None:
-    assert parse_args(["--extra", "sklearn", "--extra", "all"]).extra == ["sklearn", "all"]
+    assert parse_args(["--extra", "dotenv", "--extra", "all"]).extra == ["dotenv", "all"]
 
 
 ##########################
@@ -231,9 +230,9 @@ def test_main() -> None:
         patch(f"{MODULE}.check_extras_installed") as extras,
         patch(f"{MODULE}.check_lazy_imports") as lazy,
     ):
-        main(["--extra", "sklearn"])
+        main(["--extra", "dotenv"])
     location.assert_called_once_with()
     version.assert_called_once_with()
     files.assert_called_once_with()
-    extras.assert_called_once_with({"sklearn"})
+    extras.assert_called_once_with({"dotenv"})
     lazy.assert_called_once_with()
