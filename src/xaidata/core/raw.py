@@ -4,7 +4,7 @@ from __future__ import annotations
 
 __all__ = ["RawData"]
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from coola.equality import objects_are_equal
@@ -12,10 +12,10 @@ from coola.validation import validate_in
 from rich.console import Console
 
 from xaidata.core.display import make_summary
-from xaidata.core.info import Column, find_feature_names, find_tasks
+from xaidata.core.info import Column
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Mapping
 
     import polars as pl
 
@@ -35,12 +35,16 @@ class RawData:
 
     Args:
         frame: The source values, one row per example.
-        info: What is declared about the dataset. A column that it does
-            not declare is ``unknown``.
+        info: What is declared about the dataset. It is completed, in a
+            copy, so that ``info.columns`` has exactly the columns of the
+            frame, in its order: a column that it does not declare is
+            ``unknown``, and a column declared without ``dtype`` gets the
+            one of the frame.
 
     Raises:
         ValueError: if a target or a declared column is not a column of
-            the frame.
+            the frame, if a column does not have its declared ``dtype``
+            or if its declaration contradicts its type in the frame.
 
     Example:
         ```pycon
@@ -64,6 +68,44 @@ class RawData:
             validate_in(name, self.frame.columns, name="target")
         for name in self.info.columns:
             validate_in(name, self.frame.columns, name="declared column")
+        columns = {
+            name: self._complete_column(name, dtype) for name, dtype in self.frame.schema.items()
+        }
+        object.__setattr__(self, "info", replace(self.info, columns=columns))
+
+    def _complete_column(self, name: str, dtype: pl.DataType) -> Column:
+        r"""Return the declaration of a column with the type of the frame.
+
+        Args:
+            name: The name of a column of the frame.
+            dtype: Its type in the frame.
+
+        Returns:
+            The declared column, or an unknown one, with ``dtype``.
+
+        Raises:
+            ValueError: if the declared ``dtype`` is another one, or if
+                the declaration contradicts ``dtype``.
+
+        Example:
+            ```pycon
+            >>> import polars as pl
+            >>> from xaidata.core import DatasetInfo, RawData
+            >>> raw = RawData(pl.DataFrame({"age": [20]}), DatasetInfo(license="CC0 1.0"))
+            >>> raw._complete_column("age", pl.Int64).dtype
+            Int64
+
+            ```
+        """
+        column = self.info.columns.get(name, Column())
+        if column.dtype is not None and column.dtype != dtype:
+            msg = f"The column {name!r} has the type {dtype}, but {column.dtype} is declared"
+            raise ValueError(msg)
+        try:
+            return replace(column, dtype=dtype)
+        except ValueError as error:
+            msg = f"The column {name!r} of the type {dtype}: {error}"
+            raise ValueError(msg) from error
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, RawData):
@@ -95,13 +137,14 @@ class RawData:
         return self.info.targets
 
     @property
-    def columns(self) -> dict[str, Column]:
-        r"""The declaration of each column of the frame, in its order.
+    def columns(self) -> Mapping[str, Column]:
+        r"""The declaration of each column of the frame, in its order:
+        ``info.columns``.
 
-        A column that is not declared is ``Column()``, of ``unknown``
-        type and without role. The types and roles are a judgement, which
-        may be wrong or incomplete: a column without the ``leakage`` role
-        can still give the target away.
+        A column that was not declared is of ``unknown`` type and without
+        role. The types and roles are a judgement, which may be wrong or
+        incomplete: a column without the ``leakage`` role can still give
+        the target away.
 
         Example:
             ```pycon
@@ -113,8 +156,7 @@ class RawData:
 
             ```
         """
-        declared = self.info.columns
-        return {name: declared.get(name, Column()) for name in self.frame.columns}
+        return self.info.columns
 
     @property
     def tasks(self) -> dict[str, TaskType]:
@@ -137,7 +179,7 @@ class RawData:
 
             ```
         """
-        return find_tasks(self.columns, self.target_names, self.frame.schema)
+        return self.info.tasks
 
     def feature_names(
         self,
@@ -175,9 +217,7 @@ class RawData:
 
             ```
         """
-        return find_feature_names(
-            self.columns, self.target_names, types=types, exclude_roles=exclude_roles
-        )
+        return self.info.feature_names(types=types, exclude_roles=exclude_roles)
 
     def show_summary(self, *, console: Console | None = None) -> None:
         r"""Print a summary of the dataset, see ``make_summary``.

@@ -3,19 +3,9 @@ the type and the role of each column, and the task of each target."""
 
 from __future__ import annotations
 
-__all__ = [
-    "NON_FEATURE_ROLES",
-    "Column",
-    "ColumnRole",
-    "ColumnType",
-    "DatasetInfo",
-    "TaskType",
-    "find_feature_names",
-    "find_levels",
-    "find_task",
-    "find_tasks",
-]
+__all__ = ["Column", "ColumnRole", "ColumnType", "DatasetInfo", "TaskType"]
 
+import math
 import re
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -124,16 +114,21 @@ class Column:
         roles: The roles of the column, as ``ColumnRole`` or their
             values, in a tuple.
         levels: The levels, at least two. The levels of a ``pl.Enum``
-            column are its categories, so they are only given for the
-            other types.
+            column are its categories: they are filled from them, and
+            other levels are refused. With a ``dtype``, the levels are
+            values of it.
         positive_class: The positive level of a binary target.
         missing_codes: The codes that the source uses for a missing
-            value, in a tuple. The nulls are not listed.
+            value, in a tuple. The nulls are not listed. With a
+            ``dtype``, the codes are values of it. ``NaN`` is not a
+            code.
 
     Raises:
         ValueError: if the type or a role is unknown, if the column has
-            less than two levels or a repeated level, or if the positive
-            class is not one of the levels.
+            less than two levels or a repeated level, if the levels of a
+            ``pl.Enum`` are not its categories, if a level or a code is
+            not a value of ``dtype``, if a code is ``NaN``, or if the
+            positive class is not one of the levels.
 
     Example:
         ```pycon
@@ -157,15 +152,81 @@ class Column:
         object.__setattr__(self, "type", ColumnType(self.type))
         object.__setattr__(self, "roles", tuple(ColumnRole(role) for role in self.roles))
         object.__setattr__(self, "missing_codes", tuple(self.missing_codes))
-        if self.levels is not None:
+        if any(isinstance(code, float) and math.isnan(code) for code in self.missing_codes):
+            msg = f"NaN cannot be a code of a missing value: {self.missing_codes}"
+            raise ValueError(msg)
+        if isinstance(self.dtype, pl.Enum):
+            categories = tuple(self.dtype.categories)
+            if self.levels is not None and tuple(self.levels) != categories:
+                msg = (
+                    f"The levels of a pl.Enum are its categories {categories}, "
+                    f"not {tuple(self.levels)}"
+                )
+                raise ValueError(msg)
+            object.__setattr__(self, "levels", categories)
+        elif self.levels is not None:
             object.__setattr__(self, "levels", tuple(self.levels))
             validate_ge(len(self.levels), 2, name="number of levels")
             if len(set(self.levels)) != len(self.levels):
                 msg = f"The levels are repeated: {self.levels}"
                 raise ValueError(msg)
+            self._check_values(self.levels, name="levels")
+        self._check_values(self.missing_codes, name="missing codes")
         if self.positive_class is not None:
-            levels = find_levels(self, self.dtype) or ()
-            validate_in(self.positive_class, levels, name="positive class")
+            validate_in(self.positive_class, self.levels or (), name="positive class")
+
+    def _check_values(self, values: tuple[Any, ...], *, name: str) -> None:
+        r"""Check that values are values of the type of the column.
+
+        Args:
+            values: The values. Nothing is checked if there is none or if
+                the column has no ``dtype``.
+            name: What the values are, for the message of the error.
+
+        Raises:
+            ValueError: if a value is not a value of ``dtype``.
+
+        Example:
+            ```pycon
+            >>> import polars as pl
+            >>> from xaidata.core import Column
+            >>> Column(pl.Int64)._check_values((1, 2), name="levels")
+
+            ```
+        """
+        if self.dtype is None or not values:
+            return
+        try:
+            pl.Series(values, dtype=self.dtype, strict=True)
+        except (TypeError, OverflowError, pl.exceptions.PolarsError) as error:
+            msg = f"The {name} {values} are not values of {self.dtype}"
+            raise ValueError(msg) from error
+
+    @property
+    def task(self) -> TaskType | None:
+        r"""The task if this column is a target.
+
+        ``None`` if it cannot be told: the type is ``unknown`` or
+        ``mixed``, or the column is categorical and has less than two
+        known levels.
+
+        Example:
+            ```pycon
+            >>> from xaidata.core import Column
+            >>> str(Column(type="categorical", levels=(0, 1)).task)
+            'binary_classification'
+
+            ```
+        """
+        if self.type == ColumnType.NUMERICAL:
+            return TaskType.REGRESSION
+        if self.type == ColumnType.ORDINAL:
+            return TaskType.ORDINAL_REGRESSION
+        if self.type != ColumnType.CATEGORICAL or self.levels is None or len(self.levels) < 2:
+            return None
+        if len(self.levels) == 2:
+            return TaskType.BINARY_CLASSIFICATION
+        return TaskType.MULTICLASS_CLASSIFICATION
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -236,11 +297,10 @@ class DatasetInfo:
         for name in self.targets:
             validate_in(name, tuple(self.columns), name="target")
             column = self.columns[name]
-            levels = find_levels(column, column.dtype)
-            if column.type == ColumnType.CATEGORICAL and levels is not None:
-                validate_ge(len(levels), 2, name=f"number of levels of {name!r}")
+            if column.type == ColumnType.CATEGORICAL and column.levels is not None:
+                validate_ge(len(column.levels), 2, name=f"number of levels of {name!r}")
             if column.positive_class is not None:
-                validate_range(len(levels or ()), 2, 2, name=f"number of levels of {name!r}")
+                validate_range(len(column.levels or ()), 2, 2, name=f"number of levels of {name!r}")
 
     @property
     def schema(self) -> dict[str, pl.DataType | builtins.type[pl.DataType]]:
@@ -261,142 +321,70 @@ class DatasetInfo:
             name: column.dtype for name, column in self.columns.items() if column.dtype is not None
         }
 
+    @property
+    def tasks(self) -> dict[str, TaskType]:
+        r"""The task of each target, in the order of the columns.
 
-def find_levels(column: Column, dtype: object) -> tuple[Any, ...] | None:
-    r"""Find the declared levels of a column.
+        A target whose task cannot be told, see ``Column.task``, is not
+        in the dictionary.
 
-    Args:
-        column: The declaration of the column.
-        dtype: The type of the column in ``polars``.
+        Example:
+            ```pycon
+            >>> from xaidata.core import Column, DatasetInfo
+            >>> info = DatasetInfo(
+            ...     license="CC0 1.0", targets=("y",), columns={"y": Column(type="numerical")}
+            ... )
+            >>> {name: str(task) for name, task in info.tasks.items()}
+            {'y': 'regression'}
 
-    Returns:
-        The levels of the declaration, otherwise the categories of a
-            ``pl.Enum``, otherwise ``None``. The values of the column are
-            not read.
+            ```
+        """
+        return {
+            name: column.task
+            for name, column in self.columns.items()
+            if name in self.targets and column.task is not None
+        }
 
-    Example:
-        ```pycon
-        >>> import polars as pl
-        >>> from xaidata.core.info import Column, find_levels
-        >>> find_levels(Column(), pl.Enum(["a", "b"]))
-        ('a', 'b')
+    def feature_names(
+        self,
+        *,
+        types: Iterable[ColumnType | str] | None = None,
+        exclude_roles: Iterable[ColumnRole | str] = (),
+    ) -> tuple[str, ...]:
+        r"""Return the names of the features.
 
-        ```
-    """
-    if column.levels is not None:
-        return column.levels
-    if isinstance(dtype, pl.Enum):
-        return tuple(dtype.categories)
-    return None
+        A feature is a declared column that is not a target and has no
+        ``identifier``, ``date`` or ``text`` role.
 
+        Args:
+            types: The types to keep, as ``ColumnType`` or their values.
+                ``None`` means all the types.
+            exclude_roles: The roles of the features to leave out, as
+                ``ColumnRole`` or their values.
 
-def find_task(column_type: str, levels: tuple[Any, ...] | None) -> TaskType | None:
-    r"""Find the task of a target.
+        Returns:
+            The names, in the order of the columns.
 
-    Args:
-        column_type: The type of the target.
-        levels: The levels of the target, see ``find_levels``.
+        Raises:
+            ValueError: if a type or a role is unknown.
 
-    Returns:
-        The task, or ``None`` if it cannot be told: the type is
-            ``UNKNOWN`` or ``MIXED``, or the target is categorical and
-            has less than two known levels.
+        Example:
+            ```pycon
+            >>> from xaidata.core import Column, DatasetInfo
+            >>> info = DatasetInfo(
+            ...     license="CC0 1.0", targets=("y",), columns={"x": Column(), "y": Column()}
+            ... )
+            >>> info.feature_names()
+            ('x',)
 
-    Example:
-        ```pycon
-        >>> from xaidata.core.info import find_task
-        >>> str(find_task("categorical", (0, 1)))
-        'binary_classification'
-
-        ```
-    """
-    if column_type == ColumnType.NUMERICAL:
-        return TaskType.REGRESSION
-    if column_type == ColumnType.ORDINAL:
-        return TaskType.ORDINAL_REGRESSION
-    if column_type != ColumnType.CATEGORICAL or levels is None or len(levels) < 2:
-        return None
-    if len(levels) == 2:
-        return TaskType.BINARY_CLASSIFICATION
-    return TaskType.MULTICLASS_CLASSIFICATION
-
-
-def find_feature_names(
-    columns: Mapping[str, Column],
-    targets: tuple[str, ...],
-    *,
-    types: Iterable[ColumnType | str] | None = None,
-    exclude_roles: Iterable[ColumnRole | str] = (),
-) -> tuple[str, ...]:
-    r"""Find the names of the features among columns.
-
-    A feature is a column that is not a target and has no
-    ``identifier``, ``date`` or ``text`` role.
-
-    Args:
-        columns: The declaration of each column, in order.
-        targets: The names of the target columns.
-        types: The types to keep, as ``ColumnType`` or their values.
-            ``None`` means all the types.
-        exclude_roles: The roles of the features to leave out, as
-            ``ColumnRole`` or their values.
-
-    Returns:
-        The names, in the order of ``columns``.
-
-    Raises:
-        ValueError: if a type or a role is unknown.
-
-    Example:
-        ```pycon
-        >>> from xaidata.core.info import Column, find_feature_names
-        >>> find_feature_names({"x": Column(), "y": Column()}, ("y",))
-        ('x',)
-
-        ```
-    """
-    kept = None if types is None else {ColumnType(value) for value in types}
-    excluded = NON_FEATURE_ROLES | {ColumnRole(role) for role in exclude_roles}
-    return tuple(
-        name
-        for name, column in columns.items()
-        if name not in targets
-        and not excluded.intersection(column.roles)
-        and (kept is None or column.type in kept)
-    )
-
-
-def find_tasks(
-    columns: Mapping[str, Column],
-    targets: tuple[str, ...],
-    dtypes: Mapping[str, object],
-) -> dict[str, TaskType]:
-    r"""Find the task of each target.
-
-    Args:
-        columns: The declaration of each column, in order.
-        targets: The names of the target columns.
-        dtypes: The ``polars`` type of the columns, which gives the
-            levels of a ``pl.Enum``.
-
-    Returns:
-        The task of each target whose task can be told, see
-            ``find_task``, in the order of ``columns``.
-
-    Example:
-        ```pycon
-        >>> from xaidata.core.info import Column, find_tasks
-        >>> tasks = find_tasks({"y": Column(type="numerical")}, ("y",), {})
-        >>> {name: str(task) for name, task in tasks.items()}
-        {'y': 'regression'}
-
-        ```
-    """
-    tasks = {}
-    for name, column in columns.items():
-        if name not in targets:
-            continue
-        task = find_task(column.type, find_levels(column, dtypes.get(name)))
-        if task is not None:
-            tasks[name] = task
-    return tasks
+            ```
+        """
+        kept = None if types is None else {ColumnType(value) for value in types}
+        excluded = NON_FEATURE_ROLES | {ColumnRole(role) for role in exclude_roles}
+        return tuple(
+            name
+            for name, column in self.columns.items()
+            if name not in self.targets
+            and not excluded.intersection(column.roles)
+            and (kept is None or column.type in kept)
+        )

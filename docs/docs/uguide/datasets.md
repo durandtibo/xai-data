@@ -90,7 +90,7 @@ and the range of the numbers and dates:
 
 ## Column types and tasks
 
-`raw.columns` gives a `Column` for each column of the frame, in its order: its `dtype`, its `type`,
+`raw.columns`, which is `raw.info.columns`, gives a `Column` for each column of the frame, in its order: its `dtype`, its `type`,
 its `roles`, its `levels`, its `positive_class` and its `missing_codes`. Each feature of a dataset of
 `xaidata` has a type, `categorical`, `ordinal`, `numerical` or `mixed`. The types are declared, not
 guessed from the values: they are a judgement, to check like the rest of the information.
@@ -110,8 +110,12 @@ dataset. `raw.tasks` gives the task of each target (`regression`, `binary_classi
 `multiclass_classification` or `ordinal_regression`) and the `positive_class` of a column the
 positive class of a binary target.
 
-A `RawData` that you build declares only what its `DatasetInfo` says, so the other columns are
-`unknown` and they have no task:
+A `Column` refuses a declaration that contradicts itself: the levels of a `pl.Enum` are its
+categories, the `levels` and `missing_codes` are values of the `dtype`, and `NaN` is not a code. A
+`RawData` completes its `info` with a `Column` for each column of the frame and refuses a `dtype`
+that is not the one of the frame. `raw.info.tasks` and `raw.info.feature_names` are the same as the
+ones of `raw`. A `RawData` that you build declares only what its `DatasetInfo` says, so the other
+columns are `unknown` and they have no task:
 
 ```pycon
 >>> import polars as pl

@@ -1,14 +1,13 @@
 from __future__ import annotations
 
 import pickle
-from dataclasses import FrozenInstanceError
+from dataclasses import FrozenInstanceError, replace
 from typing import Any
 
 import polars as pl
 import pytest
 
 from xaidata.core import Column, ColumnRole, ColumnType, DatasetInfo, TaskType
-from xaidata.core.info import find_feature_names, find_levels, find_task, find_tasks
 
 ############################
 #     Tests for Column     #
@@ -85,6 +84,94 @@ def test_column_positive_class(column: dict[str, Any]) -> None:
 def test_column_positive_class_not_a_level(column: dict[str, Any]) -> None:
     with pytest.raises(ValueError, match=r"positive class"):
         Column(positive_class=2, **column)
+
+
+def test_column_levels_of_an_enum() -> None:
+    assert Column(pl.Enum(["a", "b"])).levels == ("a", "b")
+
+
+def test_column_levels_of_an_enum_with_one_category() -> None:
+    assert Column(pl.Enum(["a"])).levels == ("a",)
+
+
+def test_column_levels_of_an_enum_given() -> None:
+    assert Column(pl.Enum(["a", "b"]), levels=("a", "b")).levels == ("a", "b")
+
+
+@pytest.mark.parametrize("levels", [("x", "y"), ("b", "a"), ("a",)])
+def test_column_levels_of_an_enum_conflicting(levels: tuple[str, ...]) -> None:
+    with pytest.raises(ValueError, match=r"levels of a pl.Enum are its categories"):
+        Column(pl.Enum(["a", "b"]), levels=levels)
+
+
+@pytest.mark.parametrize("dtype", [pl.Int64, pl.Enum, None])
+def test_column_levels_unknown(dtype: Any) -> None:
+    assert Column(dtype).levels is None
+
+
+def test_column_replace_keeps_the_levels_of_an_enum() -> None:
+    assert replace(Column(pl.Enum(["a"])), type="ordinal").levels == ("a",)
+
+
+@pytest.mark.parametrize(
+    ("dtype", "values"),
+    [
+        (pl.Int64, ("0", "1")),
+        (pl.Int8, (0, 1000)),
+        (pl.UInt8, (-9, 1)),
+        (pl.Int64, (0.0, 1.5)),
+        (pl.String, (0, 1)),
+    ],
+)
+def test_column_levels_of_another_type(dtype: Any, values: tuple[Any, ...]) -> None:
+    with pytest.raises(ValueError, match=r"The levels .* are not values of"):
+        Column(dtype, levels=values)
+
+
+@pytest.mark.parametrize(
+    ("dtype", "codes"),
+    [
+        (pl.Int64, ("-9",)),
+        (pl.Int8, (1000,)),
+        (pl.String, (-9,)),
+        (pl.Enum(["a", "b"]), ("z",)),
+    ],
+)
+def test_column_codes_of_another_type(dtype: Any, codes: tuple[Any, ...]) -> None:
+    with pytest.raises(ValueError, match=r"The missing codes .* are not values of"):
+        Column(dtype, missing_codes=codes)
+
+
+@pytest.mark.parametrize(
+    ("dtype", "codes"),
+    [(pl.Int64, (-9,)), (pl.Float64, (-9,)), (pl.Enum(["a", "?"]), ("?",)), (None, ("-9",))],
+)
+def test_column_codes_of_the_type(dtype: Any, codes: tuple[Any, ...]) -> None:
+    assert Column(dtype, missing_codes=codes).missing_codes == codes
+
+
+@pytest.mark.parametrize("dtype", [pl.Float64, None])
+def test_column_nan_code(dtype: Any) -> None:
+    with pytest.raises(ValueError, match=r"NaN cannot be a code"):
+        Column(dtype, missing_codes=(float("nan"),))
+
+
+@pytest.mark.parametrize(
+    ("column", "expected"),
+    [
+        (Column(type="numerical"), TaskType.REGRESSION),
+        (Column(type="ordinal"), TaskType.ORDINAL_REGRESSION),
+        (Column(type="categorical", levels=(0, 1)), TaskType.BINARY_CLASSIFICATION),
+        (Column(type="categorical", levels=(0, 1, 2)), TaskType.MULTICLASS_CLASSIFICATION),
+        (Column(pl.Enum(["a", "b"]), "categorical"), TaskType.BINARY_CLASSIFICATION),
+        (Column(pl.Enum(["a"]), "categorical"), None),
+        (Column(type="categorical"), None),
+        (Column(levels=(0, 1)), None),
+        (Column(type="mixed", levels=(0, 1)), None),
+    ],
+)
+def test_column_task(column: Column, expected: TaskType | None) -> None:
+    assert column.task == expected
 
 
 #################################
@@ -170,59 +257,41 @@ def test_dataset_info_schema_without_dtype() -> None:
     assert info.schema == {}
 
 
-#################################
-#     Tests for find_levels     #
-#################################
+#######################################
+#     Tests for DatasetInfo.tasks     #
+#######################################
 
 
-def test_find_levels_declared() -> None:
-    assert find_levels(Column(levels=("b", "a")), pl.Enum(["a", "b"])) == ("b", "a")
+def test_dataset_info_tasks() -> None:
+    columns = {
+        "a": Column(type="numerical"),
+        "b": Column(pl.Enum(["x", "y"]), "categorical"),
+        "c": Column(type="unknown"),
+    }
+    info = DatasetInfo(license="CC0 1.0", targets=("c", "b", "a"), columns=columns)
+    assert list(info.tasks.items()) == [("a", "regression"), ("b", "binary_classification")]
 
 
-def test_find_levels_enum() -> None:
-    assert find_levels(Column(), pl.Enum(["a", "b"])) == ("a", "b")
+def test_dataset_info_tasks_not_a_target() -> None:
+    info = DatasetInfo(license="CC0 1.0", columns={"a": Column(type="numerical")})
+    assert info.tasks == {}
 
 
-@pytest.mark.parametrize("dtype", [pl.Int64(), pl.Enum, None])
-def test_find_levels_unknown(dtype: object) -> None:
-    assert find_levels(Column(), dtype) is None
+###############################################
+#     Tests for DatasetInfo.feature_names     #
+###############################################
 
 
-###############################
-#     Tests for find_task     #
-###############################
-
-
-@pytest.mark.parametrize(
-    ("column_type", "levels", "expected"),
-    [
-        (ColumnType.NUMERICAL, None, TaskType.REGRESSION),
-        (ColumnType.ORDINAL, None, TaskType.ORDINAL_REGRESSION),
-        (ColumnType.CATEGORICAL, (0, 1), TaskType.BINARY_CLASSIFICATION),
-        (ColumnType.CATEGORICAL, (0, 1, 2), TaskType.MULTICLASS_CLASSIFICATION),
-        (ColumnType.CATEGORICAL, (0,), None),
-        (ColumnType.CATEGORICAL, None, None),
-        (ColumnType.UNKNOWN, (0, 1), None),
-        (ColumnType.MIXED, (0, 1), None),
-    ],
+INFO = DatasetInfo(
+    license="CC0 1.0",
+    targets=("y",),
+    columns={
+        "id": Column(roles=("identifier",)),
+        "a": Column(type="numerical", roles=("leakage",)),
+        "b": Column(type="categorical"),
+        "y": Column(type="numerical"),
+    },
 )
-def test_find_task(
-    column_type: ColumnType, levels: tuple[int, ...] | None, expected: TaskType | None
-) -> None:
-    assert find_task(column_type, levels) == expected
-
-
-########################################
-#     Tests for find_feature_names     #
-########################################
-
-
-COLUMNS = {
-    "id": Column(roles=("identifier",)),
-    "a": Column(type="numerical", roles=("leakage",)),
-    "b": Column(type="categorical"),
-    "y": Column(type="numerical"),
-}
 
 
 @pytest.mark.parametrize(
@@ -234,37 +303,18 @@ COLUMNS = {
         ({"types": ("numerical",), "exclude_roles": ("leakage",)}, ()),
     ],
 )
-def test_find_feature_names(kwargs: dict[str, Any], expected: tuple[str, ...]) -> None:
-    assert find_feature_names(COLUMNS, ("y",), **kwargs) == expected
+def test_dataset_info_feature_names(kwargs: dict[str, Any], expected: tuple[str, ...]) -> None:
+    assert INFO.feature_names(**kwargs) == expected
 
 
-def test_find_feature_names_unknown_type() -> None:
+def test_dataset_info_feature_names_unknown_type() -> None:
     with pytest.raises(ValueError, match=r"'binary' is not a valid ColumnType"):
-        find_feature_names(COLUMNS, ("y",), types=("binary",))
+        INFO.feature_names(types=("binary",))
 
 
-def test_find_feature_names_unknown_role() -> None:
+def test_dataset_info_feature_names_unknown_role() -> None:
     with pytest.raises(ValueError, match=r"'id' is not a valid ColumnRole"):
-        find_feature_names(COLUMNS, ("y",), exclude_roles=("id",))
-
-
-################################
-#     Tests for find_tasks     #
-################################
-
-
-def test_find_tasks() -> None:
-    columns = {
-        "a": Column(type="numerical"),
-        "b": Column(type="categorical"),
-        "c": Column(type="unknown"),
-    }
-    tasks = find_tasks(columns, ("c", "b", "a"), {"b": pl.Enum(["x", "y"])})
-    assert list(tasks.items()) == [("a", "regression"), ("b", "binary_classification")]
-
-
-def test_find_tasks_not_a_target() -> None:
-    assert find_tasks({"a": Column(type="numerical")}, (), {}) == {}
+        INFO.feature_names(exclude_roles=("id",))
 
 
 @pytest.mark.parametrize("name", ["a", "compas", "fico_heloc", "a1_", "2d"])
@@ -278,3 +328,20 @@ def test_dataset_info_name(name: str) -> None:
 def test_dataset_info_name_invalid(name: str) -> None:
     with pytest.raises(ValueError, match=r"Invalid dataset name"):
         DatasetInfo(license="CC0 1.0", name=name)
+
+
+##########################################
+#     Tests for Column._check_values     #
+##########################################
+
+
+@pytest.mark.parametrize(("dtype", "values"), [(pl.Int64, (1, 2)), (pl.Int64, ()), (None, ("a",))])
+def test_column_check_values(dtype: Any, values: tuple[Any, ...]) -> None:
+    column = Column(dtype)
+    column._check_values(values, name="levels")
+    assert column.levels is None
+
+
+def test_column_check_values_invalid() -> None:
+    with pytest.raises(ValueError, match=r"The codes \('a',\) are not values of Int64"):
+        Column(pl.Int64)._check_values(("a",), name="codes")
