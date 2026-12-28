@@ -301,16 +301,18 @@ def test_base_dataset_load_unreadable(dataset: FakeDataset, content: bytes) -> N
 @pytest.mark.usefixtures("download")
 def test_base_dataset_download_invalid_data(tmp_path: Path) -> None:
     dataset = SchemaDataset(data_dir=tmp_path)
-    with pytest.raises(RuntimeError, match=r"has 1 rows, expected 2"):
+    with pytest.raises(RuntimeError, match=r"\(rows: 1, expected 2\)"):
         dataset.download()
     assert list(dataset.path.iterdir()) == []
 
 
-def test_base_dataset_load_out_of_date(tmp_path: Path) -> None:
+def test_base_dataset_load_stale_file(tmp_path: Path) -> None:
     dataset = SchemaDataset(data_dir=tmp_path)
     dataset.path.mkdir()
     pl.DataFrame({"y": [1]}).write_parquet(dataset.cache_path)
-    with pytest.raises(RuntimeError, match=r"is out of date: call download\(force=True\)"):
+    with pytest.raises(
+        RuntimeError, match=r"does not pass the checks .*: call download\(force=True\)"
+    ):
         dataset.load()
 
 
@@ -326,14 +328,30 @@ def test_base_dataset_load_invalid_data(tmp_path: Path, frame: pl.DataFrame) -> 
     dataset = SchemaDataset(data_dir=tmp_path)
     dataset.path.mkdir()
     frame.write_parquet(dataset.cache_path)
-    with pytest.raises(RuntimeError, match=r"is out of date: call download\(force=True\)"):
+    with pytest.raises(
+        RuntimeError, match=r"does not pass the checks .*: call download\(force=True\)"
+    ):
         dataset.load()
 
 
 def test_base_dataset_load_missing_target(dataset: FakeDataset) -> None:
     dataset.path.mkdir()
     pl.DataFrame({"x": [1]}).write_parquet(dataset.cache_path)
-    with pytest.raises(RuntimeError, match=r"is out of date: call download\(force=True\)"):
+    with pytest.raises(
+        RuntimeError, match=r"does not pass the checks .*: call download\(force=True\)"
+    ):
+        dataset.load()
+
+
+def test_base_dataset_load_names_every_failed_check(tmp_path: Path) -> None:
+    dataset = SchemaDataset(data_dir=tmp_path)
+    dataset.path.mkdir()
+    pl.DataFrame({"x": [1], "y": [None]}, schema={"x": pl.Int64, "y": pl.Int64}).write_parquet(
+        dataset.cache_path
+    )
+    with pytest.raises(
+        RuntimeError, match=r"\(rows: 1, expected 2; targets: y: 1 null values\): call"
+    ):
         dataset.load()
 
 
