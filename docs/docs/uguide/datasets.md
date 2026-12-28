@@ -156,10 +156,15 @@ them as missing, replace them by nulls:
 
 Each dataset is a `BaseDataset` with the methods `download`, `is_downloaded`, `load` (from the
 disk only) and `fetch` (download if needed, then load), which return a `RawData`. If the Parquet
-file of a dataset is damaged, loading it raises an error: `download(force=True)` builds it again.
+file of a dataset is damaged, or does not have the columns that the dataset declares, loading it
+raises an error: `download(force=True)` builds it again.
+
+Each dataset of `xaidata` declares its columns (`schema`) and its number of rows (`num_rows`).
+`download` does not save data that does not match them, that has no row or that has a null in a
+target, so a change of a source is reported instead of being loaded.
 
 To add a dataset, derive from `BaseDataset`, set `name`, `license`, `target_names` and `files`,
-and implement `_read`, which builds the frame from the downloaded files:
+optionally `schema` and `num_rows`, and implement `_read`, which builds the frame from the downloaded files:
 
 ```pycon
 >>> from xaidata.datasets import BaseDataset, RemoteFile

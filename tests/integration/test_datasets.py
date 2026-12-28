@@ -69,6 +69,24 @@ def test_fetch_incorrect_digest(tmp_path: Path) -> None:
     assert not dataset.is_downloaded()
 
 
+def test_fetch_unexpected_data(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
+    type(dataset).schema = {"x": pl.Int64, "y": pl.String}
+    with pytest.raises(RuntimeError, match=r"'y' has the type Int64, expected String"):
+        dataset.fetch()
+    assert not dataset.is_downloaded()
+
+
+@pytest.mark.parametrize("cls", DATASET_CLASSES)
+def test_dataset_class_declares_a_schema(cls: type[BaseDataset]) -> None:
+    assert set(cls.target_names) <= set(cls.schema or ())
+
+
+@pytest.mark.parametrize("cls", DATASET_CLASSES)
+def test_dataset_class_declares_the_number_of_rows(cls: type[BaseDataset]) -> None:
+    assert cls.num_rows
+
+
 @pytest.mark.parametrize("cls", DATASET_CLASSES)
 def test_dataset_class_has_the_license_notice(cls: type[BaseDataset]) -> None:
     assert NOTICE in get_docstring(cls)

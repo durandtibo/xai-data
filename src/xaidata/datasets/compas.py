@@ -39,12 +39,27 @@ URL = (
 )
 SHA256 = "c451db85908b2f7fef1d83203bedf6b71ecda0d5af468d82ae62178f91d0cc7d"
 TARGET_NAME = "two_year_recid"
+# The degrees of the charges of a new offense.
+CHARGE_DEGREES = (
+    "(CO3)",
+    "(F1)",
+    "(F2)",
+    "(F3)",
+    "(F5)",
+    "(F6)",
+    "(F7)",
+    "(M1)",
+    "(M2)",
+    "(MO3)",
+)
 # The categorical columns and their categories, the ordered ones from the lowest.
 CATEGORIES = {
     "sex": ("Female", "Male"),
     "race": ("African-American", "Asian", "Caucasian", "Hispanic", "Native American", "Other"),
     "age_cat": ("Less than 25", "25 - 45", "Greater than 45"),
     "c_charge_degree": ("M", "F"),
+    "r_charge_degree": CHARGE_DEGREES,
+    "vr_charge_degree": CHARGE_DEGREES,
     "score_text": ("Low", "Medium", "High"),
     "v_score_text": ("Low", "Medium", "High"),
 }
@@ -65,6 +80,62 @@ DATE_COLUMNS = (
 )
 # The columns of dates and times, written as ``YYYY-MM-DD HH:MM:SS``.
 DATETIME_COLUMNS = ("c_jail_in", "c_jail_out")
+# The columns of the frame, in the order of the file.
+SCHEMA = {
+    "id": pl.Int64,
+    "name": pl.String,
+    "first": pl.String,
+    "last": pl.String,
+    "compas_screening_date": pl.Date,
+    "sex": pl.Enum(CATEGORIES["sex"]),
+    "dob": pl.Date,
+    "age": pl.Int64,
+    "age_cat": pl.Enum(CATEGORIES["age_cat"]),
+    "race": pl.Enum(CATEGORIES["race"]),
+    "juv_fel_count": pl.Int64,
+    "decile_score": pl.Int64,
+    "juv_misd_count": pl.Int64,
+    "juv_other_count": pl.Int64,
+    "priors_count": pl.Int64,
+    "days_b_screening_arrest": pl.Int64,
+    "c_jail_in": pl.Datetime("us"),
+    "c_jail_out": pl.Datetime("us"),
+    "c_case_number": pl.String,
+    "c_offense_date": pl.Date,
+    "c_arrest_date": pl.Date,
+    "c_days_from_compas": pl.Int64,
+    "c_charge_degree": pl.Enum(CATEGORIES["c_charge_degree"]),
+    "c_charge_desc": pl.String,
+    "is_recid": pl.Int64,
+    "r_case_number": pl.String,
+    "r_charge_degree": pl.Enum(CATEGORIES["r_charge_degree"]),
+    "r_days_from_arrest": pl.Int64,
+    "r_offense_date": pl.Date,
+    "r_charge_desc": pl.String,
+    "r_jail_in": pl.Date,
+    "r_jail_out": pl.Date,
+    "violent_recid": pl.Int64,
+    "is_violent_recid": pl.Int64,
+    "vr_case_number": pl.String,
+    "vr_charge_degree": pl.Enum(CATEGORIES["vr_charge_degree"]),
+    "vr_offense_date": pl.Date,
+    "vr_charge_desc": pl.String,
+    "type_of_assessment": pl.String,
+    "decile_score_duplicated_0": pl.Int64,
+    "score_text": pl.Enum(CATEGORIES["score_text"]),
+    "screening_date": pl.Date,
+    "v_type_of_assessment": pl.String,
+    "v_decile_score": pl.Int64,
+    "v_score_text": pl.Enum(CATEGORIES["v_score_text"]),
+    "v_screening_date": pl.Date,
+    "in_custody": pl.Date,
+    "out_custody": pl.Date,
+    "priors_count_duplicated_0": pl.Int64,
+    "start": pl.Int64,
+    "end": pl.Int64,
+    "event": pl.Int64,
+    "two_year_recid": pl.Int64,
+}
 
 
 class CompasDataset(BaseDataset):
@@ -74,7 +145,8 @@ class CompasDataset(BaseDataset):
     ``compas-scores-two-years.csv``. The target ``two_year_recid`` is 1
     if the defendant committed a new offense within two years, and 0
     otherwise. ``sex``, ``race``, ``age_cat``, ``c_charge_degree``,
-    ``score_text`` and ``v_score_text`` are enums. The columns of
+    ``r_charge_degree``, ``vr_charge_degree``, ``score_text`` and
+    ``v_score_text`` are enums. The columns of
     ``DATE_COLUMNS`` are dates and the ones of ``DATETIME_COLUMNS``
     are datetimes without time zone. ``violent_recid``, which is empty
     in the file, is an integer column of nulls. The other columns are
@@ -106,10 +178,12 @@ class CompasDataset(BaseDataset):
     """
 
     name = "compas"
-    version = 2
+    version = 3
     license = "No license declared by ProPublica (https://github.com/propublica/compas-analysis)."
     target_names = (TARGET_NAME,)
     files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
+    schema = SCHEMA
+    num_rows = 7214
 
     def _read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Read the CSV file.
@@ -125,14 +199,16 @@ class CompasDataset(BaseDataset):
             polars.exceptions.InvalidOperationError: if a category is
                 unknown or a date does not have the expected format.
         """
-        # The whole file is read to find the types: some columns are empty for many rows.
-        frame = pl.read_csv(paths[FILENAME], infer_schema_length=None)
-        # An empty column is read as strings, so the dates are cast to strings first.
+        # The types are given: the columns of integers are parsed by the reader and the other
+        # ones are read as strings, then cast. So identifiers keep their leading zeros.
+        overrides = {
+            name: pl.Int64 if dtype == pl.Int64 else pl.String for name, dtype in SCHEMA.items()
+        }
+        frame = pl.read_csv(paths[FILENAME], schema_overrides=overrides)
         return frame.with_columns(
             *(pl.col(name).cast(pl.Enum(categories)) for name, categories in CATEGORIES.items()),
-            pl.col(DATE_COLUMNS).cast(pl.String).str.to_date("%Y-%m-%d"),
-            pl.col(DATETIME_COLUMNS).cast(pl.String).str.to_datetime("%Y-%m-%d %H:%M:%S"),
-            pl.col("violent_recid").cast(pl.Int64),
+            pl.col(DATE_COLUMNS).str.to_date("%Y-%m-%d"),
+            pl.col(DATETIME_COLUMNS).str.to_datetime("%Y-%m-%d %H:%M:%S"),
         )
 
 
