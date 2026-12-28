@@ -37,9 +37,9 @@ def test_list_datasets_has_every_dataset() -> None:
 def test_fetch_dataset_calls_the_function(tmp_path: Path, download: bool) -> None:
     fetch = Mock()
     with patch.dict(_FETCHERS, {"fico_heloc": fetch}):
-        raw = fetch_dataset("fico_heloc", data_dir=tmp_path, download=download, source="github")
+        raw = fetch_dataset("fico_heloc", data_dir=tmp_path, download=download)
     assert raw is fetch.return_value
-    fetch.assert_called_once_with(data_dir=tmp_path, download=download, source="github")
+    fetch.assert_called_once_with(data_dir=tmp_path, download=download)
 
 
 def test_fetch_dataset_unknown_name() -> None:

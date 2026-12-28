@@ -443,8 +443,9 @@ class BaseDataset(ABC):
     directory of the dataset, ``license``, ``target_names`` and
     ``files``, the files to download, and implements ``_read``. A
     dataset that comes from a library has no file: its ``_read``
-    downloads the data. The options specific to a dataset are arguments
-    of its constructor.
+    downloads the data and it sets ``source``, which says where the data
+    comes from. The options specific to a dataset are arguments of its
+    constructor.
 
     The ``license`` of a dataset is given for information only. A child
     class states what is known about it, and the user checks the
@@ -496,6 +497,7 @@ class BaseDataset(ABC):
     version: ClassVar[int] = 1
     schema: ClassVar[Mapping[str, pl.DataType | type[pl.DataType]] | None] = None
     num_rows: ClassVar[int | None] = None
+    source: ClassVar[str | None] = None
     metadata: ClassVar[Metadata] = Metadata()
 
     def __init__(self, *, data_dir: Path | str | None = None) -> None:
@@ -521,7 +523,7 @@ class BaseDataset(ABC):
 
             ```
         """
-        return self.path / self._cache_filename()
+        return self.path / f"data-v{self.version}.parquet"
 
     def is_downloaded(self) -> bool:
         r"""Indicate if the dataset is on the disk.
@@ -556,11 +558,10 @@ class BaseDataset(ABC):
         if not force and self.is_downloaded():
             return
         self.path.mkdir(parents=True, exist_ok=True)
-        files = self._remote_files()
-        for file in files:
+        for file in self.files:
             if force or not self._is_valid(file):
                 download_file(file.url, self.path / file.filename, sha256=file.sha256)
-        self._write_cache(files)
+        self._write_cache()
 
     def load(self) -> RawData:
         r"""Load the dataset from the disk, without downloading it.
@@ -591,7 +592,10 @@ class BaseDataset(ABC):
             target_names=self.target_names,
             license=self.license,
             metadata=replace(
-                self.metadata, name=self.name, source=self._data_source(), version=self.version
+                self.metadata,
+                name=self.name,
+                source=self.source or ", ".join(file.url for file in self.files) or None,
+                version=self.version,
             ),
         )
 
@@ -622,30 +626,29 @@ class BaseDataset(ABC):
         """
         if download:
             self.download()
-        elif not self.is_downloaded():
-            files = self._remote_files()
-            # A dataset without file comes from a library, which needs the network.
-            if files and all(self._is_valid(file) for file in files):
-                self._write_cache(files)
+        # A dataset without file comes from a library, which needs the network.
+        elif (
+            not self.is_downloaded()
+            and self.files
+            and all(self._is_valid(file) for file in self.files)
+        ):
+            self._write_cache()
         return self.load()
 
-    def _write_cache(self, files: tuple[RemoteFile, ...]) -> None:
+    def _write_cache(self) -> None:
         r"""Build the frame from the files on the disk, check it and save
         it in the Parquet file.
-
-        Args:
-            files: The files of the dataset, which are on the disk.
 
         Raises:
             RuntimeError: if the frame does not pass ``_check_data``.
             ValueError: if a target is not a column of the frame.
             OSError: if the file cannot be written.
         """
-        frame = self._read({file.filename: self.path / file.filename for file in files})
+        frame = self._read({file.filename: self.path / file.filename for file in self.files})
         self._check_data(frame)
         # The file is moved in place once complete, so a partial one is never loaded.
         with TemporaryDirectory(dir=self.path) as directory:
-            path = Path(directory) / self._cache_filename()
+            path = Path(directory) / self.cache_path.name
             frame.write_parquet(path)
             path.replace(self.cache_path)
 
@@ -700,38 +703,6 @@ class BaseDataset(ABC):
             if frame.schema[name] != dtype:
                 msg = f"The column {name!r} has the type {frame.schema[name]}, expected {dtype}"
                 raise RuntimeError(msg)
-
-    def _cache_filename(self) -> str:
-        r"""Return the name of the Parquet file.
-
-        A child class whose options change the data overrides it.
-
-        Returns:
-            The name of the file.
-        """
-        return f"data-v{self.version}.parquet"
-
-    def _remote_files(self) -> tuple[RemoteFile, ...]:
-        r"""Return the files to download.
-
-        A child class whose options change the files overrides it.
-
-        Returns:
-            The files.
-        """
-        return self.files
-
-    def _data_source(self) -> str | None:
-        r"""Describe where the data comes from.
-
-        A child class without file, or with several sources, overrides
-        it.
-
-        Returns:
-            The URLs of the files, separated by commas, or ``None`` if
-                the dataset has no file.
-        """
-        return ", ".join(file.url for file in self._remote_files()) or None
 
     def _is_valid(self, file: RemoteFile) -> bool:
         r"""Indicate if a file is on the disk and has the expected
