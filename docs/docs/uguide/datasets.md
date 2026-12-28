@@ -208,7 +208,8 @@ Each dataset of `xaidata` declares its columns (`schema`) and its number of rows
 target, so a change of a source is reported instead of being loaded.
 
 To add a dataset, derive from `BaseDataset`, set `name`, `license`, `target_names` and `files`,
-optionally `schema` and `num_rows`, and implement `_read`, which builds the frame from the downloaded files:
+optionally `schema` and `num_rows`, and implement `_read`, which builds the frame from the
+downloaded files:
 
 ```pycon
 >>> from xaidata.datasets import BaseDataset, RemoteFile

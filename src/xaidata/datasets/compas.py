@@ -138,7 +138,7 @@ SCHEMA = {
     "two_year_recid": pl.Int64,
 }
 # The type of the columns that are not identifiers, dates or free text.
-CATEGORICAL_COLUMNS = (
+CATEGORICAL_COLUMNS: tuple[str, ...] = (
     "sex",
     "race",
     "c_charge_degree",
@@ -152,7 +152,7 @@ CATEGORICAL_COLUMNS = (
     "event",
     TARGET_NAME,
 )
-ORDINAL_COLUMNS = (
+ORDINAL_COLUMNS: tuple[str, ...] = (
     "age_cat",
     "decile_score",
     "decile_score_duplicated_0",
@@ -160,7 +160,7 @@ ORDINAL_COLUMNS = (
     "v_decile_score",
     "v_score_text",
 )
-NUMERICAL_COLUMNS = (
+NUMERICAL_COLUMNS: tuple[str, ...] = (
     "age",
     "juv_fel_count",
     "juv_misd_count",
@@ -173,7 +173,7 @@ NUMERICAL_COLUMNS = (
     "start",
     "end",
 )
-IDENTIFIER_COLUMNS = (
+IDENTIFIER_COLUMNS: tuple[str, ...] = (
     "id",
     "name",
     "first",
@@ -182,7 +182,7 @@ IDENTIFIER_COLUMNS = (
     "r_case_number",
     "vr_case_number",
 )
-TEXT_COLUMNS = ("c_charge_desc", "r_charge_desc", "vr_charge_desc")
+TEXT_COLUMNS: tuple[str, ...] = ("c_charge_desc", "r_charge_desc", "vr_charge_desc")
 
 
 class CompasDataset(BaseDataset):
