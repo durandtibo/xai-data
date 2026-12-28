@@ -173,7 +173,7 @@ def make_empty_raw(cls: type[BaseDataset]) -> RawData:
 
 @pytest.mark.parametrize("cls", DATASET_CLASSES)
 def test_dataset_class_info_is_valid(cls: type[BaseDataset]) -> None:
-    assert cls.check_info() == cls.info.name
+    assert cls.validate_info() == cls.info.name
 
 
 @pytest.mark.parametrize("cls", DATASET_CLASSES)

@@ -135,12 +135,12 @@ class BaseDataset(ABC):
     files: ClassVar[tuple[RemoteFile, ...]]
 
     def __init__(self, *, data_dir: Path | str | None = None) -> None:
-        self.path = get_data_dir(data_dir) / self.check_info()
+        self.path = get_data_dir(data_dir) / self.validate_info()
 
     @classmethod
-    def check_info(cls) -> str:
-        r"""Check that ``info`` and ``files`` declare what a dataset
-        needs.
+    def validate_info(cls) -> str:
+        r"""Validate that ``info`` and ``files`` declare what a
+        dataset needs.
 
         Returns:
             The name of the dataset.
@@ -160,7 +160,7 @@ class BaseDataset(ABC):
             ...     def read(self, paths):
             ...         return pl.DataFrame({"x": [1]})
             ...
-            >>> ToyDataset.check_info()
+            >>> ToyDataset.validate_info()
             'toy'
 
             ```
