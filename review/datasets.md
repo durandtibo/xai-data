@@ -48,7 +48,7 @@ data.features, data.targets, data.feature_names
 | `TabularData`      | `features`, `targets`, `feature_names`, `target_names`, `class_names`               |
 | `BaseDataset`      | `download`, `is_downloaded`, `load`, `fetch`; a child sets `name`, `files`, `_read` |
 | `RemoteFile`       | file name, URL, SHA-256                                                             |
-| `get_data_dir`     | argument, `XAI_DATA_DIR`,   `.env`, `~/.cache/xainam/datasets`                     |
+| `get_data_dir`     | argument, `XAI_DATA_DIR`, `.env`, `~/.cache/xainam/datasets`                        |
 | `fetch_fico_heloc` | the only dataset; `download=False` forbids the network                              |
 | Download           | `torch.hub.download_url_to_file`: temporary file, hash check, then move             |
 

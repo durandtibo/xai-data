@@ -29,7 +29,7 @@ from xaidata.datasets.base import BaseDataset, RawData, RemoteFile
 from xaidata.datasets.metadata import ColumnRole, ColumnType, Metadata
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
     from pathlib import Path
 
 
@@ -183,6 +183,17 @@ IDENTIFIER_COLUMNS = (
     "vr_case_number",
 )
 TEXT_COLUMNS = ("c_charge_desc", "r_charge_desc", "vr_charge_desc")
+# ``map(str, ...)`` gives ``str`` keys to the type checkers, rather than the literal names.
+COLUMN_TYPES: Mapping[str, str] = (
+    dict.fromkeys(map(str, CATEGORICAL_COLUMNS), ColumnType.CATEGORICAL)
+    | dict.fromkeys(map(str, ORDINAL_COLUMNS), ColumnType.ORDINAL)
+    | dict.fromkeys(map(str, NUMERICAL_COLUMNS), ColumnType.NUMERICAL)
+)
+COLUMN_ROLES: Mapping[str, Sequence[str]] = (
+    dict.fromkeys(map(str, IDENTIFIER_COLUMNS), (ColumnRole.IDENTIFIER,))
+    | dict.fromkeys(map(str, TEXT_COLUMNS), (ColumnRole.TEXT,))
+    | dict.fromkeys(map(str, (*DATE_COLUMNS, *DATETIME_COLUMNS)), (ColumnRole.DATE,))
+)
 
 
 class CompasDataset(BaseDataset):
@@ -236,12 +247,8 @@ class CompasDataset(BaseDataset):
     schema = SCHEMA
     num_rows = 7214
     metadata = Metadata(
-        column_types=dict.fromkeys(CATEGORICAL_COLUMNS, ColumnType.CATEGORICAL)
-        | dict.fromkeys(ORDINAL_COLUMNS, ColumnType.ORDINAL)
-        | dict.fromkeys(NUMERICAL_COLUMNS, ColumnType.NUMERICAL),
-        column_roles=dict.fromkeys(IDENTIFIER_COLUMNS, (ColumnRole.IDENTIFIER,))
-        | dict.fromkeys(TEXT_COLUMNS, (ColumnRole.TEXT,))
-        | dict.fromkeys((*DATE_COLUMNS, *DATETIME_COLUMNS), (ColumnRole.DATE,)),
+        column_types=COLUMN_TYPES,
+        column_roles=COLUMN_ROLES,
         levels={TARGET_NAME: (0, 1)},
         positive_classes={TARGET_NAME: 1},
     )

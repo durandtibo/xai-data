@@ -1,12 +1,12 @@
 # Datasets
 
 `xaidata.datasets` downloads real-world datasets. A `fetch_*` function downloads a dataset the first
-time, saves it in a Parquet file, then reads that file. It returns a `RawData`: the source values
-in a [`polars`](https://pola.rs) DataFrame (`frame`), the names of the target columns
-(`target_names`), the license (`license`) and what is declared about the data (`metadata`), such as
-its `name`, `source` and `version`, to say which data a result used. It needs the `sklearn` extra. Two `RawData` are equal
-if their targets, licenses and frames are equal, and the representation of a `RawData` shows no
-value of the data.
+time, saves it in a Parquet file, then reads that file. It returns a `RawData`: the source values in
+a [`polars`](https://pola.rs) DataFrame (`frame`), the names of the target columns (`target_names`),
+the license (`license`) and what is declared about the data (`metadata`), such as its `name`,
+`source` and `version`, to say which data a result used. It needs the `sklearn` extra. Two `RawData`
+are equal if their targets, licenses and frames are equal, and the representation of a `RawData`
+shows no value of the data.
 
 The files are stored in `~/.cache/xaidata/datasets`. To use another directory, set the argument
 `data_dir`, the environment variable `XAI_DATA_DIR`, or this variable in a `.env` file of the
@@ -51,8 +51,8 @@ Each dataset also has a typed function, such as `fetch_fico_heloc`, and a class,
 `FicoHelocDataset`.
 
 `show_summary` prints a summary of a dataset: its size, targets, tasks and license and, for each
-column, its types, its numbers of nulls, of missing values (nulls and codes) and of distinct values, and
-the range of the numbers and dates:
+column, its types, its numbers of nulls, of missing values (nulls and codes) and of distinct values,
+and the range of the numbers and dates:
 
 ```pycon
 >>> raw = fetch_dataset("compas")  # doctest: +SKIP
@@ -217,7 +217,8 @@ Each dataset of `xaidata` declares its columns (`schema`) and its number of rows
 target, so a change of a source is reported instead of being loaded.
 
 To add a dataset, derive from `BaseDataset`, set `name`, `license`, `target_names` and `files`,
-optionally `schema` and `num_rows`, and implement `_read`, which builds the frame from the downloaded files:
+optionally `schema` and `num_rows`, and implement `_read`, which builds the frame from the
+downloaded files:
 
 ```pycon
 >>> from xaidata.datasets import BaseDataset, RemoteFile
