@@ -27,6 +27,7 @@ instead of by the discipline of each dataset.
 | Pinned                   | A downloaded file is checked against its SHA-256 digest before it is converted. A dataset that comes from a library is checked against its schema and number of rows.                                                                               | `download_file`, the check function     |
 | Offline after download   | A downloaded dataset is loaded without the network, and `download=False` never uses it.                                                                                                                                                             | `BaseDataset`                           |
 | No partial file          | The Parquet file is moved in place once complete and checked.                                                                                                                                                                                       | `BaseDataset`                           |
+| Visible downloads        | An interactive session shows the progress of a download on the standard error. Logs and redirected output get nothing, and `progress=False` turns it off.                                                                                           | `download_file`, `BaseDataset`          |
 | Parquet only             | The data directory holds one Parquet file per dataset. The files of the source are downloaded to a temporary directory and deleted once converted.                                                                                                  | `BaseDataset`                           |
 | Immutable declarations   | `DatasetInfo` and `Column` are frozen, and the columns are a read-only mapping. A user cannot change what a dataset declares for the rest of the process.                                                                                           | frozen dataclasses, `FrozenDict`        |
 | Light                    | Importing the package imports no optional library. A plain install loads every dataset whose source is a file.                                                                                                                                      | lazy imports, `tests/package/checks.py` |
@@ -201,9 +202,9 @@ class BaseDataset(ABC):
     @property
     def cache_path(self) -> Path: ...
     def is_downloaded(self) -> bool: ...
-    def download(self, *, force: bool = False) -> None: ...
+    def download(self, *, force: bool = False, progress: bool = True) -> None: ...
     def load(self) -> RawData: ...
-    def fetch(self, *, download: bool = True) -> RawData: ...
+    def fetch(self, *, download: bool = True, progress: bool = True) -> RawData: ...
 
     @abstractmethod
     def read(self, paths: Mapping[str, Path]) -> pl.DataFrame: ...
@@ -227,7 +228,7 @@ class BaseDataset(ABC):
 One registry, a `coola.registry.Registry[str, type[BaseDataset]]` with the four built-in classes:
 
 ```python
-fetch_dataset(name, *, data_dir=None, download=True) -> RawData
+fetch_dataset(name, *, data_dir=None, download=True, progress=True) -> RawData
 list_datasets() -> tuple[str, ...]
 get_dataset_class(name) -> type[BaseDataset]
 register_dataset(cls, *, exist_ok=False) -> None  # key: cls.info.name
@@ -324,7 +325,54 @@ Only `XAI_DATA_DIR` is read. A user who wants the other variables of the file in
 (proxies, ...) calls `dotenv.load_dotenv()` in their script; the environment
 variable then has its usual priority.
 
-### 4.7 Layout
+### 4.7 Progress bar
+
+`rich`, already a core dependency, shows one bar per downloaded file:
+
+```text
+creditcard.csv ━━━━━━━━━━━━━━━╸━━━━━━━━━━━━━━━━  73.4/150.8 MB  12.1 MB/s  0:00:06
+```
+
+```python
+def download_file(url, path, *, sha256, timeout=60.0, retries=2, delay=1.0,
+                  console: Console | None = None) -> None: ...  # None: no progress bar
+
+download(*, force=False, progress=True)
+fetch(*, download=True, progress=True)
+fetch_dataset(name, *, data_dir=None, download=True, progress=True)
+```
+
+`download_file` builds the bar, and `_copy_url` replaces `shutil.copyfileobj` with a loop that reads
+chunks and advances it:
+
+```python
+columns = (
+    TextColumn("{task.description}"),
+    BarColumn(),
+    DownloadColumn(),
+    TransferSpeedColumn(),
+    TimeRemainingColumn(),
+)
+disable = console is None or not console.is_interactive
+with Progress(*columns, console=console, disable=disable) as progress:
+    task = progress.add_task(path.name, total=None)
+    ...  # each attempt: progress.reset(task, total=content_length), then advance per chunk
+```
+
+- The datasets pass `Console(stderr=True)` when `progress` is `True`, so the standard output of a
+  script is unchanged.
+- The bar is disabled when the console is not interactive (a pipe, a file, CI): nothing is written
+  (**[verified]**, `rich` 15.0.0). `TTY_INTERACTIVE=0` also disables it.
+- Without a `Content-Length`, the bar pulses and shows the downloaded size (**[verified]**).
+- A retry restarts the same bar. The truncation and SHA-256 checks do not change.
+- A download inside a live display of the user does not raise (**[verified]**).
+- A dataset without `files` (California Housing) is downloaded by its library, which reports no
+  size: `BaseDataset` shows a spinner with the name of the dataset around `read`, with the same
+  rule to disable it.
+- In Jupyter, `rich` needs `ipywidgets` for a live display and warns without it (**[reading]** of
+  `rich/live.py`). It is not added as a dependency.
+
+### 4.8 Layout
 
 ```text
 src/xaidata/
@@ -345,23 +393,23 @@ src/xaidata/
 
 ## 5. Public API after the change
 
-| Today                                                    | Target                                       |
-| -------------------------------------------------------- | -------------------------------------------- |
-| `fetch_dataset(name, **kwargs)`                          | `fetch_dataset(name, *, data_dir, download)` |
-| `fetch_compas`, `fetch_fico_heloc`, ... (4)              | removed                                      |
-| `FicoHelocDataset(source=...)`                           | removed, one source                          |
-| `Metadata`                                               | `DatasetInfo`, `Column`                      |
-| `RawData(frame, target_names, license, metadata)`        | `RawData(frame, info)`                       |
-| `raw.metadata`                                           | `raw.info`                                   |
-| `raw.*_features`, `raw.*_types`, `raw.columns_with_role` | `raw.feature_names(...)`, `raw.columns`      |
-| `BaseDataset.name`, `.license`, `.schema`, ...           | `BaseDataset.info`                           |
-| `BaseDataset._read`                                      | `BaseDataset.read`                           |
-| none                                                     | `register_dataset`, `get_dataset_class`      |
+| Today                                                    | Target                                                 |
+| -------------------------------------------------------- | ------------------------------------------------------ |
+| `fetch_dataset(name, **kwargs)`                          | `fetch_dataset(name, *, data_dir, download, progress)` |
+| `fetch_compas`, `fetch_fico_heloc`, ... (4)              | removed                                                |
+| `FicoHelocDataset(source=...)`                           | removed, one source                                    |
+| `Metadata`                                               | `DatasetInfo`, `Column`                                |
+| `RawData(frame, target_names, license, metadata)`        | `RawData(frame, info)`                                 |
+| `raw.metadata`                                           | `raw.info`                                             |
+| `raw.*_features`, `raw.*_types`, `raw.columns_with_role` | `raw.feature_names(...)`, `raw.columns`                |
+| `BaseDataset.name`, `.license`, `.schema`, ...           | `BaseDataset.info`                                     |
+| `BaseDataset._read`                                      | `BaseDataset.read`                                     |
+| none                                                     | `register_dataset`, `get_dataset_class`                |
 
 Unchanged: `RemoteFile`, `get_data_dir` (same precedence, see section 4.6), `list_datasets`,
 `replace_missing_values`, `show_overview`, `raw.show_summary`, `download`, `load`, `fetch`,
 `is_downloaded`, `download_file`. With D6, `fetch(download=False)` no longer builds the Parquet
-file from local files.
+file from local files. `download`, `fetch` and `download_file` gain the argument of section 4.7.
 
 ## 6. Evidence: a prototype
 
@@ -399,6 +447,7 @@ Every step keeps the package releasable.
 | 6    | **`display.py`**: merge the summary and the overview, `make_summary(raw)`, `make_overview(infos)`.                                                                                                                     | D-H, D-I                   | yes      |
 | 7    | **`python-dotenv`** (section 4.6): add the `dotenv` extra, `is_dotenv_available` and `check_dotenv`; add it to `EXTRAS` in `tests/package/checks.py`; replace the parser; document the extra in the user guide.        | B7                         | yes      |
 | 8    | **Parquet only** (decision D6): download to a temporary directory, delete `_is_valid` and the local build of `fetch(download=False)`. Can be done before step 4.                                                       | D-J                        | yes      |
+| 9    | **Progress bar** (section 4.7): `console` in `download_file`, `progress` in `download`, `fetch` and `fetch_dataset`.                                                                                                   | none                       | no       |
 
 Each step updates the user guide, the reference pages and the docstrings of what it changes.
 Step 4 is the largest: it changes `base.py`, the four datasets and their tests at once, because
@@ -425,6 +474,10 @@ literal expected values, a regression test for every fix, 100% coverage, no loca
   `${VAR}` stays literal. The four cases without the extra, with `is_dotenv_available` patched; the
   tests of `is_dotenv_available` and `check_dotenv`; a `dotenv_available` marker in
   `tests/conftest.py`. One integration test with a real file and no patching.
+- **Progress bar**: with a `Console` on a `StringIO`, forced interactive, the file name and the size
+  are written; a console that is not interactive, and `console=None`, write nothing; a response
+  without `Content-Length`; a retry; `progress=False` reaches `download_file` as `None`. One
+  integration test downloads a `file://` URL with a real console.
 - **Declarations**: for every registered built-in class, one parametrised integration test each for:
   the license notice; no `unknown` feature; no `leakage` target; a task for every target;
   `info.num_rows` is set; `info` can be pickled.
@@ -472,6 +525,10 @@ less code. Costs: a new cache `version` or a damaged Parquet file needs the netw
 `download=False` cannot build from a CSV file that is on the disk, which reverses decision 7 of
 `raw_data_loading.md` (#29). A CSV file already on a disk is left there, unused.
 
+**D7. Show the progress bar by default?** _Recommended: yes._ It appears only in an interactive
+session, where a 150 MB download without any output looks stuck. Alternative: `progress=False` by
+default, which nobody discovers.
+
 ## 10. Not covered
 
 - **New datasets** (Adult, Bike Sharing, MIMIC-II, ...). The `README` names Bike Sharing and Adult,
@@ -481,5 +538,5 @@ less code. Costs: a new cache `version` or a damaged Parquet file needs the netw
 - **Several target choices** for one dataset (FICO as a regression on `ExternalRiskEstimate`): the
   roles depend on the chosen target, and `info.targets` holds one choice. A user can build another
   `RawData` with another `DatasetInfo`. Revisit with the first reproduction that needs it.
-- **A progress bar** for the 150 MB download, and several URLs per file.
-- **`download_file`**: no change.
+- **Several URLs per file.**
+- **A progress bar for the reading and the conversion** of a file: they are short.
