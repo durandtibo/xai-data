@@ -11,7 +11,7 @@ import polars as pl
 if TYPE_CHECKING:
     from collections.abc import Collection
 
-    from xaidata.datasets.raw import RawData
+    from xaidata.core.raw import RawData
 
 
 def find_missing_codes(series: pl.Series, codes: Collection[Any]) -> pl.Series:
@@ -29,7 +29,7 @@ def find_missing_codes(series: pl.Series, codes: Collection[Any]) -> pl.Series:
     Example:
         ```pycon
         >>> import polars as pl
-        >>> from xaidata.datasets.missing import find_missing_codes
+        >>> from xaidata.core.missing import find_missing_codes
         >>> find_missing_codes(pl.Series([3, -9, None]), (-9, -8)).to_list()
         [False, True, False]
 
@@ -64,7 +64,7 @@ def replace_missing_values(raw: RawData, *, include_targets: bool = False) -> pl
     Example:
         ```pycon
         >>> import polars as pl
-        >>> from xaidata.datasets import Column, DatasetInfo, RawData, replace_missing_values
+        >>> from xaidata.core import Column, DatasetInfo, RawData, replace_missing_values
         >>> info = DatasetInfo(license="CC0 1.0", columns={"age": Column(missing_codes=(-9,))})
         >>> raw = RawData(pl.DataFrame({"age": [30, -9]}), info)
         >>> replace_missing_values(raw)["age"].to_list()

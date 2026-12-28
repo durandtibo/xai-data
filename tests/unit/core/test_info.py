@@ -7,8 +7,8 @@ from typing import Any
 import polars as pl
 import pytest
 
-from xaidata.datasets import Column, ColumnRole, ColumnType, DatasetInfo, TaskType
-from xaidata.datasets.info import find_feature_names, find_levels, find_task, find_tasks
+from xaidata.core import Column, ColumnRole, ColumnType, DatasetInfo, TaskType
+from xaidata.core.info import find_feature_names, find_levels, find_task, find_tasks
 
 ############################
 #     Tests for Column     #

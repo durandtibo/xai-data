@@ -262,4 +262,4 @@ include_external_packages = false
 [[tool.importlinter.contracts]]
 name = "Package layering"
 type = "layers"
-layers = ["(xaidata.datasets)", "(xaidata.utils)"]
+layers = ["(xaidata.datasets)", "(xaidata.core)", "(xaidata.utils)"]

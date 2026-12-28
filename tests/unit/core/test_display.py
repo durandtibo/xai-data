@@ -8,20 +8,16 @@ import polars as pl
 import pytest
 from rich.console import Console, Group
 
-from xaidata.datasets import (
-    Column,
-    DatasetInfo,
-    RawData,
-    list_datasets,
-)
-from xaidata.datasets.display import (
+from xaidata.core import Column, DatasetInfo, RawData
+from xaidata.core.display import (
     _format_range,
     _format_task,
     _format_type,
     make_overview,
     make_summary,
 )
-from xaidata.datasets.info import TaskType
+from xaidata.core.info import TaskType
+from xaidata.datasets import list_datasets
 from xaidata.datasets.registry import get_dataset_class
 
 INFO = DatasetInfo(

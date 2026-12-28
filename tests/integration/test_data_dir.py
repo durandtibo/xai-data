@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from tests.conftest import dotenv_available
-from xaidata.datasets import get_data_dir
+from xaidata.core import get_data_dir
 
 if TYPE_CHECKING:
     from pathlib import Path

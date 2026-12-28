@@ -16,22 +16,22 @@ from rich.console import Group
 from rich.table import Table
 from rich.text import Text
 
-from xaidata.datasets.info import (
+from xaidata.core.info import (
     NON_FEATURE_ROLES,
     ColumnRole,
     ColumnType,
     find_feature_names,
     find_tasks,
 )
-from xaidata.datasets.missing import find_missing_codes
+from xaidata.core.missing import find_missing_codes
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
     import polars as pl
 
-    from xaidata.datasets.info import Column, DatasetInfo, TaskType
-    from xaidata.datasets.raw import RawData
+    from xaidata.core.info import Column, DatasetInfo, TaskType
+    from xaidata.core.raw import RawData
 
 
 def make_summary(raw: RawData) -> Group:
@@ -54,8 +54,8 @@ def make_summary(raw: RawData) -> Group:
     Example:
         ```pycon
         >>> import polars as pl
-        >>> from xaidata.datasets import DatasetInfo, RawData
-        >>> from xaidata.datasets.display import make_summary
+        >>> from xaidata.core import DatasetInfo, RawData
+        >>> from xaidata.core.display import make_summary
         >>> raw = RawData(pl.DataFrame({"age": [20]}), DatasetInfo(license="CC0 1.0"))
         >>> summary = make_summary(raw)
 
@@ -109,9 +109,9 @@ def make_overview(infos: Iterable[DatasetInfo]) -> Group:
 
     Example:
         ```pycon
-        >>> from xaidata.datasets import CompasDataset
-        >>> from xaidata.datasets.display import make_overview
-        >>> overview = make_overview([CompasDataset.info])
+        >>> from xaidata.core import DatasetInfo
+        >>> from xaidata.core.display import make_overview
+        >>> overview = make_overview([DatasetInfo(name="toy", license="CC0 1.0")])
 
         ```
     """
@@ -154,8 +154,8 @@ def _format_type(column: Column) -> str:
 
     Example:
         ```pycon
-        >>> from xaidata.datasets import Column
-        >>> from xaidata.datasets.display import _format_type
+        >>> from xaidata.core import Column
+        >>> from xaidata.core.display import _format_type
         >>> _format_type(Column(roles=("date",)))
         ''
 
@@ -180,8 +180,8 @@ def _format_task(series: pl.Series, task: TaskType) -> Text:
     Example:
         ```pycon
         >>> import polars as pl
-        >>> from xaidata.datasets.info import TaskType
-        >>> from xaidata.datasets.display import _format_task
+        >>> from xaidata.core.info import TaskType
+        >>> from xaidata.core.display import _format_task
         >>> _format_task(pl.Series("y", [1, 0, 1]), TaskType.BINARY_CLASSIFICATION).plain
         'task of y: binary_classification (0: 1, 1: 2)'
 
@@ -209,7 +209,7 @@ def _format_range(series: pl.Series) -> tuple[str, str]:
     Example:
         ```pycon
         >>> import polars as pl
-        >>> from xaidata.datasets.display import _format_range
+        >>> from xaidata.core.display import _format_range
         >>> _format_range(pl.Series([3, None, 1]))
         ('1', '3')
 

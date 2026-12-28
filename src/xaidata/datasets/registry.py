@@ -22,17 +22,17 @@ from coola.registry import Registry
 from coola.validation import validate_in
 from rich.console import Console
 
+from xaidata.core.display import make_overview
 from xaidata.datasets.california import CaliforniaHousingDataset
 from xaidata.datasets.compas import CompasDataset
 from xaidata.datasets.credit import CreditCardFraudDataset
-from xaidata.datasets.display import make_overview
 from xaidata.datasets.fico import FicoHelocDataset
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from xaidata.datasets.base import BaseDataset
-    from xaidata.datasets.raw import RawData
+    from xaidata.core.base import BaseDataset
+    from xaidata.core.raw import RawData
 
 # The name of each dataset and its class.
 _REGISTRY: Registry[str, type[BaseDataset]] = Registry(
@@ -70,7 +70,8 @@ def register_dataset(cls: type[BaseDataset], *, exist_ok: bool = False) -> None:
     Example:
         ```pycon
         >>> import polars as pl
-        >>> from xaidata.datasets import BaseDataset, Column, DatasetInfo, register_dataset
+        >>> from xaidata.core import BaseDataset, Column, DatasetInfo
+        >>> from xaidata.datasets import register_dataset
         >>> class ToyDataset(BaseDataset):
         ...     info = DatasetInfo(
         ...         name="toy",

@@ -11,11 +11,9 @@ from coola.registry import AlreadyRegisteredError, Registry
 from rich.console import Console
 
 import xaidata.datasets
+from xaidata.core import BaseDataset, Column, DatasetInfo
 from xaidata.datasets import (
-    BaseDataset,
-    Column,
     CompasDataset,
-    DatasetInfo,
     FicoHelocDataset,
     fetch_dataset,
     get_dataset_class,

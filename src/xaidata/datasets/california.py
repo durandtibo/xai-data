@@ -22,8 +22,8 @@ from typing import TYPE_CHECKING
 
 import polars as pl
 
-from xaidata.datasets.base import BaseDataset
-from xaidata.datasets.info import Column, ColumnType, DatasetInfo
+from xaidata.core.base import BaseDataset
+from xaidata.core.info import Column, ColumnType, DatasetInfo
 from xaidata.utils.imports import check_sklearn
 
 if TYPE_CHECKING:

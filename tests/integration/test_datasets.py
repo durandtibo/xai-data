@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import polars as pl
 import pytest
 
-from xaidata.datasets import (
+from xaidata.core import (
     BaseDataset,
     Column,
     ColumnRole,
@@ -18,10 +18,9 @@ from xaidata.datasets import (
     DatasetInfo,
     RawData,
     RemoteFile,
-    get_dataset_class,
-    list_datasets,
     replace_missing_values,
 )
+from xaidata.datasets import get_dataset_class, list_datasets
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

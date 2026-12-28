@@ -25,8 +25,8 @@ from typing import TYPE_CHECKING
 
 import polars as pl
 
-from xaidata.datasets.base import BaseDataset, RemoteFile
-from xaidata.datasets.info import Column, DatasetInfo
+from xaidata.core.base import BaseDataset, RemoteFile
+from xaidata.core.info import Column, DatasetInfo
 from xaidata.utils.csv import read_csv
 
 if TYPE_CHECKING:
