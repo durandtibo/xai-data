@@ -19,11 +19,12 @@ def read_csv(
 ) -> pl.DataFrame:
     r"""Read a CSV file with the types of its columns.
 
-    The types are given, not guessed. The integer and float columns are
-    parsed by the reader. The other ones are read as strings, then cast,
-    so identifiers keep their leading zeros. A date is written as
-    ``YYYY-MM-DD`` and a datetime as ``YYYY-MM-DD HH:MM:SS``. An empty
-    field is a null.
+    The types are given, not guessed. The integer, float and boolean
+    columns are parsed by the reader. The other ones are read as
+    strings, then cast, so identifiers keep their leading zeros. A
+    boolean is written as ``true`` or ``false``, a date as
+    ``YYYY-MM-DD``, a time as ``HH:MM:SS`` and a datetime as
+    ``YYYY-MM-DD HH:MM:SS``. An empty field is a null.
 
     Args:
         path: The path of the file, which has a header.
@@ -36,10 +37,11 @@ def read_csv(
     Raises:
         polars.exceptions.ColumnNotFoundError: if a column of the schema
             that is cast is not in the file.
-        polars.exceptions.ComputeError: if a number cannot be parsed.
+        polars.exceptions.ComputeError: if a number or a boolean cannot
+            be parsed.
         polars.exceptions.InvalidOperationError: if a value cannot be
-            cast, for example an unknown category or a date in another
-            format.
+            cast, for example an unknown category or a date or a time in
+            another format.
 
     Example:
         ```pycon
@@ -57,16 +59,20 @@ def read_csv(
 
         ```
     """
-    overrides = {
-        name: dtype if dtype.is_integer() or dtype.is_float() else pl.String
+    parsed = {
+        name
         for name, dtype in schema.items()
+        if dtype.is_integer() or dtype.is_float() or dtype == pl.Boolean
     }
+    overrides = {name: dtype if name in parsed else pl.String for name, dtype in schema.items()}
     expressions = []
     for name, dtype in schema.items():
-        if dtype.is_integer() or dtype.is_float() or dtype == pl.String:
+        if name in parsed or dtype == pl.String:
             continue
         if dtype == pl.Date:
             expression = pl.col(name).str.to_date("%Y-%m-%d")
+        elif dtype == pl.Time:
+            expression = pl.col(name).str.to_time("%H:%M:%S")
         elif dtype == pl.Datetime:
             expression = pl.col(name).str.to_datetime("%Y-%m-%d %H:%M:%S").cast(dtype)
         else:

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import TYPE_CHECKING, Any
 
 import polars as pl
@@ -34,6 +34,9 @@ def write(tmp_path: Path, content: str) -> Path:
         (pl.Enum(["a", "b"]), "b", "b"),
         (pl.Categorical, "b", "b"),
         (pl.Date, "2013-08-14", date(2013, 8, 14)),
+        (pl.Boolean, "true", True),
+        (pl.Boolean, "false", False),
+        (pl.Time, "06:03:42", time(6, 3, 42)),
         (pl.Datetime("us"), "2013-08-13 06:03:42", datetime.fromisoformat("2013-08-13 06:03:42")),
         (pl.Datetime("ms"), "2013-08-13 06:03:42", datetime.fromisoformat("2013-08-13 06:03:42")),
     ],
@@ -45,7 +48,17 @@ def test_read_csv_dtype(tmp_path: Path, dtype: Any, text: str, value: object) ->
 
 
 @pytest.mark.parametrize(
-    "dtype", [pl.Int64, pl.Float64, pl.String, pl.Enum(["a"]), pl.Date, pl.Datetime("us")]
+    "dtype",
+    [
+        pl.Int64,
+        pl.Float64,
+        pl.Boolean,
+        pl.String,
+        pl.Enum(["a"]),
+        pl.Date,
+        pl.Time,
+        pl.Datetime("us"),
+    ],
 )
 def test_read_csv_empty_field(tmp_path: Path, dtype: Any) -> None:
     frame = read_csv(write(tmp_path, "x,y\n,1\n"), {"x": dtype, "y": pl.Int64})
@@ -72,11 +85,17 @@ def test_read_csv_invalid_number(tmp_path: Path) -> None:
         read_csv(write(tmp_path, "x\n1.5\n"), {"x": pl.Int64})
 
 
+def test_read_csv_invalid_boolean(tmp_path: Path) -> None:
+    with pytest.raises(pl.exceptions.ComputeError, match=r"could not parse"):
+        read_csv(write(tmp_path, "x\nyes\n"), {"x": pl.Boolean})
+
+
 @pytest.mark.parametrize(
     ("dtype", "text"),
     [
         (pl.Enum(["a"]), "b"),
         (pl.Date, "14/08/2013"),
+        (pl.Time, "6h03"),
         (pl.Datetime("us"), "2013-08-13T06:03"),
     ],
 )
