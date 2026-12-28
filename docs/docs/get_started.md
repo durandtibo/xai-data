@@ -9,12 +9,6 @@ cd xai-tabular-data
 uv sync
 ```
 
-Some datasets need scikit-learn, which the `sklearn` extra installs:
-
-```shell
-uv sync --extra sklearn
-```
-
 To set the data directory in a `.env` file, add the `dotenv` extra:
 
 ```shell

@@ -2,13 +2,11 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import replace
-from io import StringIO
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 import polars as pl
 import pytest
-from rich.console import Console
 
 from xaidata.core import BaseDataset, Column, DatasetInfo, RemoteFile
 
@@ -137,6 +135,25 @@ def test_base_dataset_check_info_without_info() -> None:
         Invalid.check_info()
 
 
+def test_base_dataset_check_info_without_files() -> None:
+    class Invalid(BaseDataset):
+        info = INFO
+
+        def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
+            raise NotImplementedError
+
+    with pytest.raises(ValueError, match=r"'fake' has no file"):
+        Invalid.check_info()
+
+
+def test_base_dataset_check_info_empty_files() -> None:
+    class Invalid(FakeDataset):
+        files = ()
+
+    with pytest.raises(ValueError, match=r"'fake' has no file"):
+        Invalid.check_info()
+
+
 def test_base_dataset_check_info_repeated_filename() -> None:
     class Invalid(FakeDataset):
         files = (FILE, RemoteFile("data.csv", url="https://example.com/b.csv", sha256="0" * 64))
@@ -176,15 +193,6 @@ def test_base_dataset_load_source_several_files(tmp_path: Path) -> None:
     assert source == "https://example.com/data.csv, https://example.com/b.csv"
 
 
-def test_base_dataset_load_source_without_file(tmp_path: Path) -> None:
-    class LibraryDataset(FakeDataset):
-        files = ()
-
-    dataset = LibraryDataset(data_dir=tmp_path)
-    dataset.download()
-    assert dataset.load().info.source is None
-
-
 @pytest.mark.usefixtures("download")
 def test_base_dataset_load_declared_source(tmp_path: Path) -> None:
     class LibraryDataset(FakeDataset):
@@ -221,57 +229,6 @@ def test_base_dataset_download_without_progress(dataset: FakeDataset, download: 
 def test_base_dataset_fetch_without_progress(dataset: FakeDataset, download: Any) -> None:
     dataset.fetch(progress=False)
     assert download.call_args.kwargs["console"] is None
-
-
-class LibraryDataset(FakeDataset):
-    files = ()
-
-
-@pytest.mark.parametrize(("progress", "expected"), [(True, True), (False, False)])
-def test_base_dataset_download_spinner(tmp_path: Path, progress: bool, expected: bool) -> None:
-    dataset = LibraryDataset(data_dir=tmp_path)
-    with patch.object(dataset, "_show_spinner", wraps=dataset._show_spinner) as spinner:
-        dataset.download(progress=progress)
-    assert (spinner.call_args.args[0] is not None) == expected
-
-
-def test_base_dataset_download_no_spinner_with_files(dataset: FakeDataset, download: Any) -> None:
-    with patch.object(dataset, "_show_spinner") as spinner:
-        dataset.download()
-    spinner.assert_not_called()
-    download.assert_called_once()
-
-
-def test_base_dataset_show_spinner_interactive(dataset: FakeDataset) -> None:
-    stream = StringIO()
-    console = Console(file=stream, force_terminal=True, force_interactive=True, color_system=None)
-    with dataset._show_spinner(console):
-        pass
-    assert "downloading fake" in stream.getvalue()
-
-
-def test_base_dataset_show_spinner_not_interactive(dataset: FakeDataset) -> None:
-    stream = StringIO()
-    with dataset._show_spinner(Console(file=stream, force_interactive=False)):
-        pass
-    assert stream.getvalue() == ""
-
-
-def test_base_dataset_show_spinner_without_console(
-    dataset: FakeDataset, capsys: pytest.CaptureFixture[str]
-) -> None:
-    with dataset._show_spinner(None):
-        pass
-    assert capsys.readouterr() == ("", "")
-
-
-def test_base_dataset_show_spinner_keeps_stdout(
-    dataset: FakeDataset, capsys: pytest.CaptureFixture[str]
-) -> None:
-    console = Console(file=StringIO(), force_terminal=True, force_interactive=True)
-    with dataset._show_spinner(console):
-        print("out")  # noqa: T201
-    assert capsys.readouterr().out == "out\n"
 
 
 @pytest.mark.usefixtures("download")

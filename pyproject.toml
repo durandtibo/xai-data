@@ -55,7 +55,6 @@ dependencies = ["coola>=2.0,<3.0", "polars>=2.0,<3.0", "rich>=15.0,<16.0"]
 
 [project.optional-dependencies]
 dotenv = ["python-dotenv>=1.2,<2.0"]
-sklearn = ["scikit-learn>=1.8,<2.0"]
 
 [dependency-groups]
 

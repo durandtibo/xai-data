@@ -9,7 +9,7 @@ extras) are installed, so it does not import ``pytest``.
 Usage::
 
     python tests/package/checks.py                    # no extra
-    python tests/package/checks.py --extra sklearn    # scikit-learn is required
+    python tests/package/checks.py --extra dotenv     # python-dotenv is required
     python tests/package/checks.py --extra all        # every extra is required
 """
 
@@ -37,7 +37,6 @@ PACKAGE = "xaidata"
 # Extra name -> (distribution, module) that the extra installs.
 EXTRAS = {
     "dotenv": ("python-dotenv", "dotenv"),
-    "sklearn": ("scikit-learn", "sklearn"),
 }
 
 

@@ -8,8 +8,6 @@ data a result used. `raw.license` and `raw.target_names` are shortcuts. Two `Raw
 their declarations and frames are equal, and the representation of a `RawData` shows no value of the
 data.
 
-California Housing needs the `sklearn` extra.
-
 The files are stored in `~/.cache/xaidata/datasets`. To use another directory, set the argument
 `data_dir`, the environment variable `XAI_DATA_DIR`, or this variable in a `.env` file of the
 current working directory (the parent directories are not searched):
@@ -27,10 +25,9 @@ read: the environment is not changed. A file downloaded from a URL is
 checked against its SHA-256 digest, and `download=False` prevents any download. A download that
 fails for a temporary reason, such as a timeout or a server error, is tried again twice.
 
-An interactive session shows the progress of a download on the standard error, one bar per file, or
-a spinner for a dataset that a library downloads, such as California Housing. Nothing is written to
-a pipe, a file or in CI, and `progress=False` (in `fetch_dataset`, `fetch` and `download`) turns it
-off. In Jupyter, `rich` needs `ipywidgets` to show it.
+An interactive session shows the progress of a download on the standard error, one bar per file.
+Nothing is written to a pipe, a file or in CI, and `progress=False`
+(in `fetch_dataset`, `fetch` and `download`) turns it off. In Jupyter, `rich` needs `ipywidgets` to show it.
 
 The directory holds one Parquet file per dataset. The files of the source are downloaded in a
 temporary directory and deleted once converted, so a new version of the Parquet file of a dataset,
@@ -153,9 +150,11 @@ attribute.
 
 The block groups of the 1990 California census, used for example by the
 [NAM paper](https://arxiv.org/pdf/2004.13912). It has 20640 rows and 8 numerical features, and the
-target `MedHouseVal` is the median house value in units of 100,000 dollars. It is downloaded with
-[scikit-learn](https://scikit-learn.org/stable/datasets/real_world.html#california-housing-dataset),
-which derives some features from the census values.
+target `MedHouseVal` is the median house value in units of 100,000 dollars. It is downloaded from the
+[archive](https://ndownloader.figshare.com/files/5976036) that
+[scikit-learn](https://scikit-learn.org/stable/datasets/real_world.html#california-housing-dataset)
+uses, and some features are derived from the census values as scikit-learn does, so the frame is the
+one of `fetch_california_housing`.
 
 StatLib, the original host, declares no license, which does not mean that the data is free to use
 or to redistribute.
@@ -265,7 +264,7 @@ their number of rows (`info.num_rows`). `download` does not save data that does 
 has no row or that has a null in a target, so a change of a source is reported instead of being
 loaded. `load` runs the same checks on the Parquet file.
 
-To add a dataset, derive from `BaseDataset`, set `info` and `files`, and implement `read`, which
+To add a dataset, derive from `BaseDataset`, set `info` and `files` (at least one file), and implement `read`, which
 builds the frame from the downloaded files. `xaidata.utils.csv.read_csv` reads a CSV file with the
 types of a schema. `info` needs a `name` and `columns`, each with its
 `dtype`. The name has lowercase letters, digits and underscores, the `filename` of a `RemoteFile`

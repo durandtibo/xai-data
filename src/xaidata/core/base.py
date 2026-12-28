@@ -6,7 +6,6 @@ __all__ = ["BaseDataset", "RemoteFile"]
 
 import re
 from abc import ABC, abstractmethod
-from contextlib import nullcontext
 from dataclasses import dataclass, replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -14,7 +13,6 @@ from typing import TYPE_CHECKING, ClassVar
 
 import polars as pl
 from rich.console import Console
-from rich.progress import Progress, SpinnerColumn, TextColumn
 
 from xaidata.core.check import check_frame
 from xaidata.core.data_dir import get_data_dir
@@ -79,10 +77,8 @@ class BaseDataset(ABC):
 
     A child class sets the class attributes ``info``, the declaration
     of the dataset, and ``files``, the files to download, and
-    implements ``read``. A dataset that comes from a library has no
-    file: its ``read`` downloads the data, and its ``info`` gives the
-    ``source``. The options specific to a dataset are arguments of its
-    constructor.
+    implements ``read``. There is at least one file. The options
+    specific to a dataset are arguments of its constructor.
 
     The ``info`` needs a ``name``, the name of the directory of the
     dataset, and ``columns``, each with its ``dtype``. It also has the
@@ -106,13 +102,13 @@ class BaseDataset(ABC):
 
     Raises:
         ValueError: if the class has no ``info``, if ``info`` has no
-            name, no columns or a column without ``dtype``, or if two
-            files have the same name.
+            name, no columns or a column without ``dtype``, if the class has
+            no file or if two files have the same name.
 
     Example:
         ```pycon
         >>> import polars as pl
-        >>> from xaidata.core import BaseDataset, Column, DatasetInfo
+        >>> from xaidata.core import BaseDataset, Column, DatasetInfo, RemoteFile
         >>> class ToyDataset(BaseDataset):
         ...     info = DatasetInfo(
         ...         name="toy",
@@ -120,6 +116,7 @@ class BaseDataset(ABC):
         ...         targets=("y",),
         ...         columns={"x": Column(pl.Float64, "numerical"), "y": Column(pl.Int64)},
         ...     )
+        ...     files = (RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64),)
         ...     def read(self, paths):
         ...         return pl.DataFrame({"x": [1.0], "y": [0]})
         ...
@@ -130,7 +127,7 @@ class BaseDataset(ABC):
     """
 
     info: ClassVar[DatasetInfo]
-    files: ClassVar[tuple[RemoteFile, ...]] = ()
+    files: ClassVar[tuple[RemoteFile, ...]]
 
     def __init__(self, *, data_dir: Path | str | None = None) -> None:
         self.path = get_data_dir(data_dir) / self.check_info()
@@ -145,15 +142,16 @@ class BaseDataset(ABC):
 
         Raises:
             ValueError: if the class has no ``info``, if ``info`` has no
-                name, no columns or a column without ``dtype``, or if two
-                files have the same name.
+                name, no columns or a column without ``dtype``, if the class
+                has no file or if two files have the same name.
 
         Example:
             ```pycon
             >>> import polars as pl
-            >>> from xaidata.core import BaseDataset, Column, DatasetInfo
+            >>> from xaidata.core import BaseDataset, Column, DatasetInfo, RemoteFile
             >>> class ToyDataset(BaseDataset):
             ...     info = DatasetInfo(name="toy", license="CC0 1.0", columns={"x": Column(pl.Int64)})
+            ...     files = (RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64),)
             ...     def read(self, paths):
             ...         return pl.DataFrame({"x": [1]})
             ...
@@ -175,7 +173,11 @@ class BaseDataset(ABC):
             if column.dtype is None:
                 msg = f"The column {name!r} of {cls.info.name!r} has no dtype: set Column(dtype)"
                 raise ValueError(msg)
-        filenames = [file.filename for file in cls.files]
+        files = getattr(cls, "files", ())
+        if not files:
+            msg = f"The dataset {cls.info.name!r} has no file: set files = (RemoteFile(...),)"
+            raise ValueError(msg)
+        filenames = [file.filename for file in files]
         if len(set(filenames)) != len(filenames):
             msg = f"The files of {cls.info.name!r} have the same name: {filenames}"
             raise ValueError(msg)
@@ -191,9 +193,10 @@ class BaseDataset(ABC):
         Example:
             ```pycon
             >>> import polars as pl
-            >>> from xaidata.core import BaseDataset, Column, DatasetInfo
+            >>> from xaidata.core import BaseDataset, Column, DatasetInfo, RemoteFile
             >>> class ToyDataset(BaseDataset):
             ...     info = DatasetInfo(name="toy", license="CC0 1.0", columns={"x": Column(pl.Int64)})
+            ...     files = (RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64),)
             ...     def read(self, paths):
             ...         return pl.DataFrame({"x": [1]})
             ...
@@ -227,8 +230,6 @@ class BaseDataset(ABC):
                 progress of the download on the standard error.
 
         Raises:
-            MissingPackageError: if an optional package that is needed is
-                not installed.
             OSError: if the data cannot be downloaded.
             RuntimeError: if a downloaded file does not have the
                 expected SHA-256 digest (it is not saved), or if the data
@@ -244,49 +245,12 @@ class BaseDataset(ABC):
             paths = {file.filename: Path(directory) / file.filename for file in self.files}
             for file in self.files:
                 download_file(file.url, paths[file.filename], sha256=file.sha256, console=console)
-            # A dataset without file is downloaded by its ``read``, which reports no size.
-            with nullcontext() if self.files else self._show_spinner(console):
-                frame = self.read(paths)
+            frame = self.read(paths)
             check_frame(frame, self.info)
             # The file is moved in place once complete, so a partial one is never loaded.
             path = Path(directory) / self.cache_path.name
             frame.write_parquet(path)
             path.replace(self.cache_path)
-
-    def _show_spinner(self, console: Console | None) -> Progress:
-        r"""Make a spinner with the name of the dataset.
-
-        Args:
-            console: The console where the spinner is shown, if it is
-                interactive. ``None`` means no spinner.
-
-        Returns:
-            The display, shown while it is used as a context manager.
-
-        Example:
-            ```pycon
-            >>> import polars as pl
-            >>> from xaidata.core import BaseDataset, Column, DatasetInfo
-            >>> class ToyDataset(BaseDataset):
-            ...     info = DatasetInfo(name="toy", license="CC0 1.0", columns={"x": Column(pl.Int64)})
-            ...     def read(self, paths):
-            ...         return pl.DataFrame({"x": [1]})
-            ...
-            >>> with ToyDataset()._show_spinner(None):
-            ...     pass
-            ...
-
-            ```
-        """
-        spinner = Progress(
-            SpinnerColumn(),
-            TextColumn("{task.description}", markup=False),
-            console=console,
-            disable=console is None or not console.is_interactive,
-            redirect_stdout=False,
-        )
-        spinner.add_task(f"downloading {self.info.name}", total=None)
-        return spinner
 
     def load(self) -> RawData:
         r"""Load the dataset from the disk, without downloading it.
@@ -312,7 +276,7 @@ class BaseDataset(ABC):
         except RuntimeError as error:
             msg = f"{self.cache_path} is out of date: call download(force=True) to build it again"
             raise RuntimeError(msg) from error
-        source = self.info.source or ", ".join(file.url for file in self.files) or None
+        source = self.info.source or ", ".join(file.url for file in self.files)
         return RawData(frame, replace(self.info, source=source))
 
     def fetch(self, *, download: bool = True, progress: bool = True) -> RawData:
@@ -329,8 +293,6 @@ class BaseDataset(ABC):
             The dataset.
 
         Raises:
-            MissingPackageError: if an optional package that is needed is
-                not installed.
             OSError: if the data cannot be downloaded, or the Parquet
                 file cannot be written.
             RuntimeError: if a downloaded file does not have the

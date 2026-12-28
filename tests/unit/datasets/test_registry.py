@@ -11,7 +11,7 @@ from coola.registry import AlreadyRegisteredError, Registry
 from rich.console import Console
 
 import xaidata.datasets
-from xaidata.core import BaseDataset, Column, DatasetInfo
+from xaidata.core import BaseDataset, Column, DatasetInfo, RemoteFile
 from xaidata.datasets import (
     CompasDataset,
     FicoHelocDataset,
@@ -38,6 +38,7 @@ class ToyDataset(BaseDataset):
     info = DatasetInfo(
         name="toy", license="CC0 1.0", targets=("y",), columns={"y": Column(pl.Int64)}
     )
+    files = (RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64),)
 
     def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         raise NotImplementedError
