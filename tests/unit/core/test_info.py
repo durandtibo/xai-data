@@ -265,3 +265,16 @@ def test_find_tasks() -> None:
 
 def test_find_tasks_not_a_target() -> None:
     assert find_tasks({"a": Column(type="numerical")}, (), {}) == {}
+
+
+@pytest.mark.parametrize("name", ["a", "compas", "fico_heloc", "a1_", "2d"])
+def test_dataset_info_name(name: str) -> None:
+    assert DatasetInfo(license="CC0 1.0", name=name).name == name
+
+
+@pytest.mark.parametrize(
+    "name", ["", ".", "..", "../escape", "a/b", "/abs", "a\\b", "A", "_a", "a-b", "a b", "a\n"]
+)
+def test_dataset_info_name_invalid(name: str) -> None:
+    with pytest.raises(ValueError, match=r"Invalid dataset name"):
+        DatasetInfo(license="CC0 1.0", name=name)

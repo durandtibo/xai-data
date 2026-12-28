@@ -16,6 +16,7 @@ __all__ = [
     "find_tasks",
 ]
 
+import re
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
@@ -84,6 +85,10 @@ class ColumnRole(StrEnum):
 
 # The roles of the columns that are not features by themselves.
 NON_FEATURE_ROLES = frozenset({ColumnRole.IDENTIFIER, ColumnRole.DATE, ColumnRole.TEXT})
+
+
+# A name of a dataset is a directory name and a key of the registry.
+NAME_PATTERN = re.compile(r"[a-z0-9][a-z0-9_]*")
 
 
 class TaskType(StrEnum):
@@ -174,7 +179,9 @@ class DatasetInfo:
     Args:
         license: The license of the data, or what is known about it
             when none is declared.
-        name: The name of the dataset.
+        name: The name of the dataset, made of lowercase letters,
+            digits and underscores, and not starting with an underscore.
+            It is the name of its directory.
         targets: The names of the target columns, in a tuple.
         columns: The declared columns by name, in the order of the
             columns. They are copied in a read-only mapping.
@@ -186,9 +193,10 @@ class DatasetInfo:
 
     Raises:
         TypeError: if ``targets`` is not a tuple.
-        ValueError: if a target is repeated, if ``columns`` is not empty
-            and a target is not one of them, if a categorical target has
-            a single level, or if a target with a positive class does not
+        ValueError: if ``name`` has a character that is not allowed, if
+            a target is repeated, if ``columns`` is not empty and a
+            target is not one of them, if a categorical target has a
+            single level, or if a target with a positive class does not
             have two levels.
 
     Example:
@@ -217,6 +225,9 @@ class DatasetInfo:
     def __post_init__(self) -> None:
         validate_isinstance(self.targets, tuple, name="targets")
         object.__setattr__(self, "columns", FrozenDict(self.columns))
+        if self.name is not None and not NAME_PATTERN.fullmatch(self.name):
+            msg = f"Invalid dataset name {self.name!r}: it must match {NAME_PATTERN.pattern!r}"
+            raise ValueError(msg)
         if len(set(self.targets)) != len(self.targets):
             msg = f"targets has repeated names: {self.targets}"
             raise ValueError(msg)

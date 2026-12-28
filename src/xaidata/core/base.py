@@ -4,6 +4,7 @@ from __future__ import annotations
 
 __all__ = ["BaseDataset", "RemoteFile"]
 
+import re
 from abc import ABC, abstractmethod
 from contextlib import nullcontext
 from dataclasses import dataclass, replace
@@ -26,14 +27,22 @@ if TYPE_CHECKING:
     from xaidata.core.info import DatasetInfo
 
 
+_SHA256_PATTERN = re.compile(r"[0-9a-fA-F]{64}")
+
+
 @dataclass(frozen=True)
 class RemoteFile:
     r"""A file of a dataset that can be downloaded.
 
     Args:
-        filename: The name of the file in the directory of the dataset.
+        filename: The name of the file, without any directory.
         url: The URL of the file.
-        sha256: The SHA-256 digest of the file, in hexadecimal.
+        sha256: The SHA-256 digest of the file, 64 hexadecimal
+            characters. It is stored in lower case.
+
+    Raises:
+        ValueError: if ``filename`` is not a plain file name or
+            ``sha256`` is not a SHA-256 digest.
 
     Example:
         ```pycon
@@ -48,6 +57,16 @@ class RemoteFile:
     filename: str
     url: str
     sha256: str
+
+    def __post_init__(self) -> None:
+        # A path would write outside the temporary directory of the download.
+        if self.filename in ("", "..") or Path(self.filename).name != self.filename:
+            msg = f"Invalid filename {self.filename!r}: it must be a file name, not a path"
+            raise ValueError(msg)
+        if not _SHA256_PATTERN.fullmatch(self.sha256):
+            msg = f"Invalid sha256 of {self.filename!r}: expected 64 hexadecimal characters"
+            raise ValueError(msg)
+        object.__setattr__(self, "sha256", self.sha256.lower())
 
 
 class BaseDataset(ABC):
@@ -86,8 +105,9 @@ class BaseDataset(ABC):
             dataset.
 
     Raises:
-        ValueError: if ``info`` has no name, no columns or a column
-            without ``dtype``.
+        ValueError: if the class has no ``info``, if ``info`` has no
+            name, no columns or a column without ``dtype``, or if two
+            files have the same name.
 
     Example:
         ```pycon
@@ -117,14 +137,16 @@ class BaseDataset(ABC):
 
     @classmethod
     def check_info(cls) -> str:
-        r"""Check that ``info`` declares what a dataset needs.
+        r"""Check that ``info`` and ``files`` declare what a dataset
+        needs.
 
         Returns:
             The name of the dataset.
 
         Raises:
-            ValueError: if ``info`` has no name, no columns or a column
-                without ``dtype``.
+            ValueError: if the class has no ``info``, if ``info`` has no
+                name, no columns or a column without ``dtype``, or if two
+                files have the same name.
 
         Example:
             ```pycon
@@ -140,6 +162,9 @@ class BaseDataset(ABC):
 
             ```
         """
+        if not hasattr(cls, "info"):
+            msg = f"{cls.__qualname__} has no info: set info = DatasetInfo(...)"
+            raise ValueError(msg)
         if cls.info.name is None:
             msg = f"{cls.__qualname__}.info has no name: set DatasetInfo(name=...)"
             raise ValueError(msg)
@@ -150,6 +175,10 @@ class BaseDataset(ABC):
             if column.dtype is None:
                 msg = f"The column {name!r} of {cls.info.name!r} has no dtype: set Column(dtype)"
                 raise ValueError(msg)
+        filenames = [file.filename for file in cls.files]
+        if len(set(filenames)) != len(filenames):
+            msg = f"The files of {cls.info.name!r} have the same name: {filenames}"
+            raise ValueError(msg)
         return cls.info.name
 
     def __repr__(self) -> str:

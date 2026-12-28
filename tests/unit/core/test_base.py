@@ -75,6 +75,34 @@ def download() -> Iterator[Any]:
         yield mock
 
 
+################################
+#     Tests for RemoteFile     #
+################################
+
+
+@pytest.mark.parametrize("filename", ["data.csv", "a b.tgz", ".env"])
+def test_remote_file_filename(filename: str) -> None:
+    assert RemoteFile(filename, url="https://example.com", sha256="0" * 64).filename == filename
+
+
+@pytest.mark.parametrize(
+    "filename", ["", ".", "..", "../../out.csv", "a/b.csv", "/abs.csv", "data.csv/"]
+)
+def test_remote_file_filename_invalid(filename: str) -> None:
+    with pytest.raises(ValueError, match=r"Invalid filename"):
+        RemoteFile(filename, url="https://example.com", sha256="0" * 64)
+
+
+def test_remote_file_sha256_lower_case() -> None:
+    assert RemoteFile("a", url="https://example.com", sha256="AB" * 32).sha256 == "ab" * 32
+
+
+@pytest.mark.parametrize("sha256", ["", "0" * 63, "0" * 65, "g" * 64, "0" * 64 + "\n"])
+def test_remote_file_sha256_invalid(sha256: str) -> None:
+    with pytest.raises(ValueError, match=r"Invalid sha256 of 'data.csv'"):
+        RemoteFile("data.csv", url="https://example.com", sha256=sha256)
+
+
 #################################
 #     Tests for BaseDataset     #
 #################################
@@ -97,6 +125,23 @@ def test_base_dataset_check_info_invalid(changes: dict[str, Any], match: str) ->
         info = replace(INFO, **changes)
 
     with pytest.raises(ValueError, match=match):
+        Invalid.check_info()
+
+
+def test_base_dataset_check_info_without_info() -> None:
+    class Invalid(BaseDataset):
+        def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
+            raise NotImplementedError
+
+    with pytest.raises(ValueError, match=r"Invalid has no info"):
+        Invalid.check_info()
+
+
+def test_base_dataset_check_info_repeated_filename() -> None:
+    class Invalid(FakeDataset):
+        files = (FILE, RemoteFile("data.csv", url="https://example.com/b.csv", sha256="0" * 64))
+
+    with pytest.raises(ValueError, match=r"files of 'fake' have the same name"):
         Invalid.check_info()
 
 
