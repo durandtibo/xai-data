@@ -246,7 +246,7 @@ venvPath = "."
 venv = ".venv"
 
 [tool.ty.src]
-include = ["src"]
+include = ["src", "tests"]
 
 [tool.ty.environment]
 python-version = "3.11"
