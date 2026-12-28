@@ -20,8 +20,6 @@ from xaidata.core.info import (
     NON_FEATURE_ROLES,
     ColumnRole,
     ColumnType,
-    find_feature_names,
-    find_tasks,
 )
 from xaidata.core.missing import find_missing_codes
 
@@ -122,9 +120,9 @@ def make_overview(infos: Iterable[DatasetInfo]) -> Group:
     table.add_column("tasks", overflow="fold")
     licenses = []
     for info in infos:
-        features = find_feature_names(info.columns, info.targets)
-        kept = find_feature_names(info.columns, info.targets, exclude_roles=(ColumnRole.LEAKAGE,))
-        tasks = find_tasks(info.columns, info.targets, info.schema)
+        features = info.feature_names()
+        kept = info.feature_names(exclude_roles=(ColumnRole.LEAKAGE,))
+        tasks = info.tasks
         # ``Text`` is used so that brackets are not read as markup.
         table.add_row(
             Text(info.name or ""),

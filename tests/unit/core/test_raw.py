@@ -92,7 +92,10 @@ def test_raw_data_target_names() -> None:
 
 def test_raw_data_columns() -> None:
     raw = make_raw(make_info(columns={"y": Column(type="numerical")}))
-    assert list(raw.columns.items()) == [("x", Column()), ("y", Column(type="numerical"))]
+    assert list(raw.columns.items()) == [
+        ("x", Column(pl.Float64)),
+        ("y", Column(pl.Int64, "numerical")),
+    ]
 
 
 def make_typed_raw() -> RawData:
@@ -186,3 +189,66 @@ def test_raw_data_show_summary_console() -> None:
 def test_raw_data_show_summary_default_console(capsys: pytest.CaptureFixture[str]) -> None:
     make_raw().show_summary()
     assert "license: CC0 1.0" in capsys.readouterr().out
+
+
+def test_raw_data_columns_are_the_ones_of_info() -> None:
+    raw = make_raw()
+    assert raw.columns is raw.info.columns
+
+
+def test_raw_data_does_not_change_the_given_info() -> None:
+    info = make_info(columns={"y": Column(type="numerical")})
+    make_raw(info)
+    assert info == make_info(columns={"y": Column(type="numerical")})
+
+
+def test_raw_data_fills_the_levels_of_an_enum() -> None:
+    frame = pl.DataFrame({"y": ["a"]}, schema={"y": pl.Enum(["a", "b"])})
+    assert RawData(frame, make_info()).columns["y"].levels == ("a", "b")
+
+
+def test_raw_data_declared_dtype() -> None:
+    raw = make_raw(make_info(columns={"y": Column(pl.Int64)}))
+    assert raw.columns["y"] == Column(pl.Int64)
+
+
+def test_raw_data_wrong_dtype() -> None:
+    info = make_info(columns={"y": Column(pl.String)})
+    with pytest.raises(ValueError, match=r"'y' has the type Int64, but String is declared"):
+        make_raw(info)
+
+
+@pytest.mark.parametrize(
+    "column",
+    [Column(missing_codes=("-9",)), Column(levels=("a", "b")), Column(levels=(0.5, 1.5))],
+)
+def test_raw_data_declaration_that_contradicts_the_frame(column: Column) -> None:
+    info = make_info(columns={"y": column})
+    with pytest.raises(ValueError, match=r"column 'y' of the type Int64: .* not values of"):
+        make_raw(info)
+
+
+def test_raw_data_levels_that_contradict_an_enum() -> None:
+    frame = pl.DataFrame({"y": ["a"]}, schema={"y": pl.Enum(["a", "b"])})
+    info = make_info(columns={"y": Column(levels=("x", "y"))})
+    with pytest.raises(ValueError, match=r"column 'y' .* levels of a pl.Enum"):
+        RawData(frame, info)
+
+
+##############################################
+#     Tests for RawData._complete_column     #
+##############################################
+
+
+def test_complete_column_declared() -> None:
+    raw = make_raw(make_info(columns={"y": Column(type="numerical")}))
+    assert raw._complete_column("y", pl.Int64()) == Column(pl.Int64, "numerical")
+
+
+def test_complete_column_not_declared() -> None:
+    assert make_raw()._complete_column("z", pl.String()) == Column(pl.String)
+
+
+def test_complete_column_wrong_dtype() -> None:
+    with pytest.raises(ValueError, match=r"has the type String, but Int64 is declared"):
+        make_raw()._complete_column("y", pl.String())
