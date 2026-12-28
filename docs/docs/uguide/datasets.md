@@ -29,7 +29,10 @@ An interactive session shows the progress of a download on the standard error, o
 Nothing is written to a pipe, a file or in CI, and `progress=False`
 (in `fetch_dataset`, `fetch` and `download`) turns it off. In Jupyter, `rich` needs `ipywidgets` to show it.
 
-The directory holds one Parquet file per dataset. The files of the source are downloaded in a
+The directory holds one Parquet file per dataset, named `data-v{version}-{key}.parquet`, where the
+key comes from the SHA-256 digests of the files of the source, so a new file of the source is not
+answered by an old Parquet file. `xaidata` deletes no file that an earlier version wrote: the old
+Parquet files can be removed by hand. The files of the source are downloaded in a
 temporary directory and deleted once converted, so a new version of the Parquet file of a dataset,
 or a damaged one, needs the network again.
 

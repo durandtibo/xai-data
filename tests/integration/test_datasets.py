@@ -46,9 +46,10 @@ def make_dataset(
     *,
     y_dtype: type[pl.DataType] = pl.Int64,
     codes: tuple[int, ...] = (),
+    content: bytes = CONTENT,
 ) -> BaseDataset:
     source = tmp_path / "source.csv"
-    source.write_bytes(CONTENT)
+    source.write_bytes(content)
 
     class LocalDataset(BaseDataset):
         info = DatasetInfo(
@@ -86,10 +87,18 @@ def test_fetch_incorrect_digest(tmp_path: Path) -> None:
     assert list(dataset.path.iterdir()) == []
 
 
+def test_fetch_new_source_file(tmp_path: Path) -> None:
+    make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest()).fetch()
+    content = b"x,y\n2,1\n"
+    digest = hashlib.sha256(content).hexdigest()
+    raw = make_dataset(tmp_path, digest, content=content).fetch()
+    assert raw.frame.to_dicts() == [{"x": 2, "y": 1}]
+
+
 def test_download_keeps_only_the_parquet_file(tmp_path: Path) -> None:
     dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
     dataset.download()
-    assert [path.name for path in dataset.path.iterdir()] == ["data-v1.parquet"]
+    assert [path.name for path in dataset.path.iterdir()] == ["data-v1-31b1ab2d.parquet"]
 
 
 def test_fetch_no_download_does_not_rebuild(tmp_path: Path) -> None:
