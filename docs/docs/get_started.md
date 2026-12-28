@@ -15,6 +15,12 @@ Some datasets need scikit-learn, which the `sklearn` extra installs:
 uv sync --extra sklearn
 ```
 
+To set the data directory in a `.env` file, add the `dotenv` extra:
+
+```shell
+uv sync --extra dotenv
+```
+
 ```pycon
 >>> import xaidata
 >>> xaidata.__version__

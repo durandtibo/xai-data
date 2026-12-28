@@ -19,7 +19,11 @@ XAI_DATA_DIR=~/data/xaidata
 ```
 
 The argument has the priority over the environment variable, which has the priority over the
-`.env` file. A file downloaded from a URL is
+`.env` file. The `.env` file is read with [`python-dotenv`](https://pypi.org/project/python-dotenv/),
+which the `dotenv` extra installs (`xaidata[dotenv]`). Without it, a `.env` file that contains
+`XAI_DATA_DIR` raises an error, rather than being ignored, and the other `.env` files are not a
+problem. The variables in a value, such as `${HOME}`, are not expanded, and only `XAI_DATA_DIR` is
+read: the environment is not changed. A file downloaded from a URL is
 checked against its SHA-256 digest, and `download=False` prevents any download. A download that
 fails for a temporary reason, such as a timeout or a server error, is tried again twice.
 

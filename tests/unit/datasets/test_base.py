@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import hashlib
+import logging
+import os
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -8,7 +10,9 @@ from unittest.mock import patch
 
 import polars as pl
 import pytest
+from coola.utils.imports import MissingPackageError
 
+from tests.conftest import dotenv_available
 from xaidata.datasets import (
     BaseDataset,
     Column,
@@ -119,6 +123,7 @@ def test_get_data_dir_default(
     assert get_data_dir() == Path.home().joinpath(".cache", "xaidata", "datasets").resolve()
 
 
+@dotenv_available
 @pytest.mark.parametrize("value", [None, ""])
 def test_get_data_dir_env_file(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, value: str | None
@@ -153,6 +158,7 @@ def test_get_data_dir_argument_before_env_file(
 ##########################################
 
 
+@dotenv_available
 @pytest.mark.parametrize(
     ("content", "expected"),
     [
@@ -163,9 +169,11 @@ def test_get_data_dir_argument_before_env_file(
         ("NAME='/data' # comment", "/data"),
         ("NAME=/data # comment", "/data"),
         ("NAME=/data#1", "/data#1"),
-        ("NAME= # comment", ""),
+        ("NAME=#c", "#c"),
+        ('NAME="a\\tb"', "a\tb"),
+        ("NAME=C:\\temp", "C:\\temp"),
+        ("NAME=${HOME}/d", "${HOME}/d"),
         ("NAME=", ""),
-        ('NAME="/data', '"/data'),
         ("\ufeffNAME=/data", "/data"),
         ("NAME=/first\nNAME=/last", "/last"),
         ("OTHER=1\nNAME=/data\n", "/data"),
@@ -181,12 +189,96 @@ def test_read_env_file_value(tmp_path: Path, content: str, expected: str | None)
     assert _read_env_file_value(path, "NAME") == expected
 
 
+@dotenv_available
+def test_read_env_file_value_unclosed_quote(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    path = tmp_path / ".env"
+    path.write_text('NAME="/data')
+    with caplog.at_level(logging.WARNING):
+        assert _read_env_file_value(path, "NAME") is None
+    assert "could not parse" in caplog.text
+
+
 def test_read_env_file_value_missing_file(tmp_path: Path) -> None:
     assert _read_env_file_value(tmp_path / ".env", "NAME") is None
 
 
 def test_read_env_file_value_directory(tmp_path: Path) -> None:
     assert _read_env_file_value(tmp_path, "NAME") is None
+
+
+@pytest.fixture
+def without_dotenv() -> Iterator[None]:
+    with (
+        patch("xaidata.datasets.base.is_dotenv_available", return_value=False),
+        patch("xaidata.utils.imports.is_dotenv_available", return_value=False),
+    ):
+        yield
+
+
+@pytest.mark.usefixtures("without_dotenv")
+@pytest.mark.parametrize("content", ["NAME=/data", "# NAME=/data"])
+def test_read_env_file_value_without_dotenv_named(tmp_path: Path, content: str) -> None:
+    path = tmp_path / ".env"
+    path.write_text(content)
+    with pytest.raises(MissingPackageError, match=r"'dotenv' package is required"):
+        _read_env_file_value(path, "NAME")
+
+
+@pytest.mark.usefixtures("without_dotenv")
+def test_read_env_file_value_without_dotenv_not_named(tmp_path: Path) -> None:
+    path = tmp_path / ".env"
+    path.write_text("OTHER=1")
+    assert _read_env_file_value(path, "NAME") is None
+
+
+@pytest.mark.usefixtures("without_dotenv")
+def test_read_env_file_value_without_dotenv_missing_file(tmp_path: Path) -> None:
+    assert _read_env_file_value(tmp_path / ".env", "NAME") is None
+
+
+@pytest.mark.usefixtures("without_dotenv")
+def test_get_data_dir_without_dotenv_env_var_set(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("XAI_DATA_DIR", "from-env")
+    tmp_path.joinpath(".env").write_text("XAI_DATA_DIR=from-file\n")
+    assert get_data_dir() == tmp_path / "from-env"
+
+
+@dotenv_available
+def test_get_data_dir_empty_value_in_env_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("XAI_DATA_DIR", raising=False)
+    tmp_path.joinpath(".env").write_text("XAI_DATA_DIR=\n")
+    assert get_data_dir() == Path.home().joinpath(".cache", "xaidata", "datasets").resolve()
+
+
+@dotenv_available
+def test_get_data_dir_does_not_change_the_environment(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("XAI_DATA_DIR", raising=False)
+    tmp_path.joinpath(".env").write_text("XAI_DATA_DIR=from-file\nSECRET=1\n")
+    environ = dict(os.environ)
+    get_data_dir()
+    assert dict(os.environ) == environ
+
+
+def test_get_data_dir_ignores_parent_env_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    tmp_path.joinpath(".env").write_text("XAI_DATA_DIR=from-parent\n")
+    child = tmp_path / "child"
+    child.mkdir()
+    monkeypatch.chdir(child)
+    monkeypatch.delenv("XAI_DATA_DIR", raising=False)
+    assert get_data_dir() == Path.home().joinpath(".cache", "xaidata", "datasets").resolve()
 
 
 #################################

@@ -9,6 +9,7 @@ from coola.utils.imports import is_numpy_available, module_available
 pytest_plugins = ["coola.testing.fixtures"]
 
 numpy_available, numpy_not_available = requires(is_numpy_available(), "numpy")
+dotenv_available, dotenv_not_available = requires(module_available("dotenv"), "python-dotenv")
 sklearn_available, sklearn_not_available = requires(module_available("sklearn"), "scikit-learn")
 
 # The tests that download the real datasets, which need the network.
