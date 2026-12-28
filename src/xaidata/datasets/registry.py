@@ -1,5 +1,5 @@
-r"""Contain the registry of the datasets, the loading of a dataset by name
-and the overview of the datasets.
+r"""Contain the registry of the datasets, the loading of a dataset by
+name and the overview of the datasets.
 
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
