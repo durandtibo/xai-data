@@ -1,6 +1,6 @@
 # Datasets
 
-`xaidata.datasets` downloads real-world datasets. A `fetch_*` function downloads a dataset the first
+`xaidata.datasets` downloads real-world datasets. `fetch_dataset` downloads a dataset the first
 time, saves it in a Parquet file, then reads that file. It returns a `RawData`: the source values in
 a [`polars`](https://pola.rs) DataFrame (`frame`), the names of the target columns (`target_names`),
 the license (`license`) and what is declared about the data (`metadata`), such as its `name`,
@@ -57,8 +57,15 @@ rows and of features, its tasks and its license:
 
 ```
 
-Each dataset also has a typed function, such as `fetch_fico_heloc`, and a class, such as
-`FicoHelocDataset`.
+Each dataset also has a class, such as `FicoHelocDataset`, which `get_dataset_class` gives by its
+name:
+
+```pycon
+>>> from xaidata.datasets import get_dataset_class
+>>> get_dataset_class("fico_heloc").__name__
+'FicoHelocDataset'
+
+```
 
 `show_summary` prints a summary of a dataset: its size, targets, tasks and license and, for each
 column, its types, its numbers of nulls, of missing values (nulls and codes) and of distinct values,
@@ -142,8 +149,8 @@ StatLib, the original host, declares no license, which does not mean that the da
 or to redistribute.
 
 ```pycon
->>> from xaidata.datasets import fetch_california_housing
->>> raw = fetch_california_housing()  # doctest: +SKIP
+>>> from xaidata.datasets import fetch_dataset
+>>> raw = fetch_dataset("california_housing")  # doctest: +SKIP
 >>> raw.frame.shape  # doctest: +SKIP
 (20640, 9)
 
@@ -167,8 +174,8 @@ ProPublica declares no license, which does not mean that the data is free to use
 redistribute.
 
 ```pycon
->>> from xaidata.datasets import fetch_compas
->>> raw = fetch_compas()  # doctest: +SKIP
+>>> from xaidata.datasets import fetch_dataset
+>>> raw = fetch_dataset("compas")  # doctest: +SKIP
 >>> raw.frame.select("age", "sex", "priors_count", *raw.target_names).shape  # doctest: +SKIP
 (7214, 4)
 
@@ -188,8 +195,8 @@ and its contents under the
 [Database Contents License 1.0](https://opendatacommons.org/licenses/dbcl/1-0/).
 
 ```pycon
->>> from xaidata.datasets import fetch_credit_card_fraud
->>> raw = fetch_credit_card_fraud()  # doctest: +SKIP
+>>> from xaidata.datasets import fetch_dataset
+>>> raw = fetch_dataset("credit_card_fraud")  # doctest: +SKIP
 >>> raw.frame.shape  # doctest: +SKIP
 (284807, 31)
 
@@ -210,8 +217,8 @@ No license is declared by the authors, which does not mean that the data is free
 redistribute: check the terms of FICO.
 
 ```pycon
->>> from xaidata.datasets import fetch_fico_heloc
->>> raw = fetch_fico_heloc()  # doctest: +SKIP
+>>> from xaidata.datasets import fetch_dataset
+>>> raw = fetch_dataset("fico_heloc")  # doctest: +SKIP
 >>> raw.frame.shape  # doctest: +SKIP
 (10459, 24)
 
@@ -223,7 +230,7 @@ The features use the special values -7 (condition not met), -8 (no usable trade 
 
 ```pycon
 >>> from xaidata.datasets import replace_missing_values
->>> raw = fetch_fico_heloc()  # doctest: +SKIP
+>>> raw = fetch_dataset("fico_heloc")  # doctest: +SKIP
 >>> frame = replace_missing_values(raw)  # doctest: +SKIP
 
 ```
@@ -247,7 +254,7 @@ optionally `schema` and `num_rows`, and implement `_read`, which builds the fram
 downloaded files:
 
 ```pycon
->>> from xaidata.datasets import BaseDataset, RemoteFile
+>>> from xaidata.datasets import BaseDataset, RemoteFile, register_dataset
 >>> class MyDataset(BaseDataset):
 ...     name = "my_dataset"
 ...     license = "CC BY 4.0"
@@ -258,5 +265,9 @@ downloaded files:
 ...         import polars as pl
 ...
 ...         return pl.read_csv(paths["data.csv"])
+>>> register_dataset(MyDataset, exist_ok=True)
 
 ```
+
+Once registered, the dataset is used by its name with `fetch_dataset`, listed by `list_datasets` and
+shown by `show_overview`, for as long as the process runs.

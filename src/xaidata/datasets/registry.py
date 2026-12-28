@@ -1,31 +1,96 @@
-r"""Contain the loading of the datasets by name."""
+r"""Contain the registry of the datasets, and the loading of a dataset
+by name."""
 
 from __future__ import annotations
 
-__all__ = ["fetch_dataset", "list_datasets"]
+__all__ = ["fetch_dataset", "get_dataset_class", "list_datasets", "register_dataset"]
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
+from coola.registry import Registry
 from coola.validation import validate_in
 
-from xaidata.datasets.california import fetch_california_housing
-from xaidata.datasets.compas import fetch_compas
-from xaidata.datasets.credit import fetch_credit_card_fraud
-from xaidata.datasets.fico import fetch_fico_heloc
+from xaidata.datasets.california import CaliforniaHousingDataset
+from xaidata.datasets.compas import CompasDataset
+from xaidata.datasets.credit import CreditCardFraudDataset
+from xaidata.datasets.fico import FicoHelocDataset
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from pathlib import Path
 
-    from xaidata.datasets.base import RawData
+    from xaidata.datasets.base import BaseDataset, RawData
 
-# The name of each dataset and its ``fetch_*`` function.
-_FETCHERS: dict[str, Callable[..., RawData]] = {
-    "california_housing": fetch_california_housing,
-    "compas": fetch_compas,
-    "credit_card_fraud": fetch_credit_card_fraud,
-    "fico_heloc": fetch_fico_heloc,
-}
+# The name of each dataset and its class.
+_REGISTRY: Registry[str, type[BaseDataset]] = Registry(
+    {
+        cls.name: cls
+        for cls in (
+            CaliforniaHousingDataset,
+            CompasDataset,
+            CreditCardFraudDataset,
+            FicoHelocDataset,
+        )
+    }
+)
+
+
+def register_dataset(cls: type[BaseDataset], *, exist_ok: bool = False) -> None:
+    r"""Register a dataset, so it can be used by its name.
+
+    The dataset is then listed by ``list_datasets``, loaded by
+    ``fetch_dataset`` and shown by ``show_overview``. The registration
+    lasts as long as the process.
+
+    Args:
+        cls: The class of the dataset. It is registered under its
+            ``name``.
+        exist_ok: If ``True``, a dataset registered under the same name
+            is replaced.
+
+    Raises:
+        coola.registry.AlreadyRegisteredError: if a dataset is already
+            registered under the name and ``exist_ok`` is ``False``.
+
+    Example:
+        ```pycon
+        >>> import polars as pl
+        >>> from xaidata.datasets import BaseDataset, register_dataset
+        >>> class ToyDataset(BaseDataset):
+        ...     name = "toy"
+        ...     license = "CC0 1.0"
+        ...     target_names = ("y",)
+        ...     def _read(self, paths):
+        ...         return pl.DataFrame({"x": [1.0], "y": [0]})
+        ...
+        >>> register_dataset(ToyDataset, exist_ok=True)
+
+        ```
+    """
+    _REGISTRY.register(cls.name, cls, exist_ok=exist_ok)
+
+
+def get_dataset_class(name: str) -> type[BaseDataset]:
+    r"""Return the class of a dataset.
+
+    Args:
+        name: The name of the dataset, see ``list_datasets``.
+
+    Returns:
+        The class.
+
+    Raises:
+        ValueError: if the name is unknown.
+
+    Example:
+        ```pycon
+        >>> from xaidata.datasets import get_dataset_class
+        >>> get_dataset_class("compas").__name__
+        'CompasDataset'
+
+        ```
+    """
+    validate_in(name, list_datasets(), name="name")
+    return _REGISTRY[name]
 
 
 def list_datasets() -> tuple[str, ...]:
@@ -42,7 +107,7 @@ def list_datasets() -> tuple[str, ...]:
 
         ```
     """
-    return tuple(sorted(_FETCHERS))
+    return tuple(sorted(_REGISTRY.keys()))
 
 
 def fetch_dataset(
@@ -50,7 +115,6 @@ def fetch_dataset(
     *,
     data_dir: Path | str | None = None,
     download: bool = True,
-    **kwargs: Any,
 ) -> RawData:
     r"""Load a dataset by name, after downloading it if it is not
     available.
@@ -63,16 +127,12 @@ def fetch_dataset(
         name: The name of the dataset, see ``list_datasets``.
         data_dir: The directory of the datasets, see ``get_data_dir``.
         download: If ``False``, nothing is downloaded.
-        kwargs: The options of the dataset. See its ``fetch_*``
-            function.
 
     Returns:
         The dataset.
 
     Raises:
-        ValueError: if the name or the value of an option is unknown.
-        TypeError: if the dataset does not have an option of
-            ``kwargs``.
+        ValueError: if the name is unknown.
         MissingPackageError: if an optional package that is needed is
             not installed.
         OSError: if the data cannot be downloaded.
@@ -87,5 +147,4 @@ def fetch_dataset(
 
         ```
     """
-    validate_in(name, tuple(_FETCHERS), name="name")
-    return _FETCHERS[name](data_dir=data_dir, download=download, **kwargs)
+    return get_dataset_class(name)(data_dir=data_dir).fetch(download=download)

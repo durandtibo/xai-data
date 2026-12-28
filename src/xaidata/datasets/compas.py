@@ -19,13 +19,13 @@ use case.
 
 from __future__ import annotations
 
-__all__ = ["CompasDataset", "fetch_compas"]
+__all__ = ["CompasDataset"]
 
 from typing import TYPE_CHECKING
 
 import polars as pl
 
-from xaidata.datasets.base import BaseDataset, RawData, RemoteFile
+from xaidata.datasets.base import BaseDataset, RemoteFile
 from xaidata.datasets.metadata import ColumnRole, ColumnType, Metadata
 
 if TYPE_CHECKING:
@@ -340,43 +340,3 @@ class CompasDataset(BaseDataset):
             pl.col(DATE_COLUMNS).str.to_date("%Y-%m-%d"),
             pl.col(DATETIME_COLUMNS).str.to_datetime("%Y-%m-%d %H:%M:%S"),
         )
-
-
-def fetch_compas(
-    *,
-    data_dir: Path | str | None = None,
-    download: bool = True,
-) -> RawData:
-    r"""Load the COMPAS recidivism dataset, after downloading it if it is
-    not available.
-
-    See ``CompasDataset`` for the description of the data, in particular
-    its sensitive attributes and biases.
-
-    The license and the other information given here may be inaccurate
-    or out of date: check the original source, and that its terms allow
-    your use case.
-
-    Args:
-        data_dir: The directory of the datasets, see ``get_data_dir``.
-        download: If ``False``, nothing is downloaded.
-
-    Returns:
-        The dataset.
-
-    Raises:
-        OSError: if the file cannot be downloaded.
-        RuntimeError: if the downloaded file does not have the expected
-            content, or if ``download`` is ``False`` and the dataset is
-            not available.
-
-    Example:
-        ```pycon
-        >>> from xaidata.datasets import fetch_compas
-        >>> raw = fetch_compas()  # doctest: +SKIP
-        >>> raw.frame.shape  # doctest: +SKIP
-        (7214, 53)
-
-        ```
-    """
-    return CompasDataset(data_dir=data_dir).fetch(download=download)

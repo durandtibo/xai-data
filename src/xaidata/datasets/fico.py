@@ -15,13 +15,13 @@ use case.
 
 from __future__ import annotations
 
-__all__ = ["FicoHelocDataset", "fetch_fico_heloc"]
+__all__ = ["FicoHelocDataset"]
 
 from typing import TYPE_CHECKING
 
 import polars as pl
 
-from xaidata.datasets.base import BaseDataset, RawData, RemoteFile
+from xaidata.datasets.base import BaseDataset, RemoteFile
 from xaidata.datasets.metadata import ColumnType, Metadata
 
 if TYPE_CHECKING:
@@ -152,42 +152,3 @@ class FicoHelocDataset(BaseDataset):
         schema = dict.fromkeys(COLUMNS, pl.Int64) | {TARGET_NAME: pl.String}
         frame = pl.read_csv(paths[FILENAME], schema_overrides=schema)
         return frame.with_columns(pl.col(TARGET_NAME).cast(pl.Enum(CLASS_NAMES))).sort(COLUMNS)
-
-
-def fetch_fico_heloc(
-    *,
-    data_dir: Path | str | None = None,
-    download: bool = True,
-) -> RawData:
-    r"""Load the FICO HELOC credit score dataset, after downloading it if
-    it is not available.
-
-    See ``FicoHelocDataset`` for the description of the data.
-
-    The license and the other information given here may be inaccurate
-    or out of date: check the original source, and that its terms allow
-    your use case.
-
-    Args:
-        data_dir: The directory of the datasets, see ``get_data_dir``.
-        download: If ``False``, nothing is downloaded.
-
-    Returns:
-        The dataset.
-
-    Raises:
-        OSError: if the file cannot be downloaded.
-        RuntimeError: if the downloaded file does not have the expected
-            content, or if ``download`` is ``False`` and the dataset is
-            not available.
-
-    Example:
-        ```pycon
-        >>> from xaidata.datasets import fetch_fico_heloc
-        >>> raw = fetch_fico_heloc()  # doctest: +SKIP
-        >>> raw.frame.shape  # doctest: +SKIP
-        (10459, 24)
-
-        ```
-    """
-    return FicoHelocDataset(data_dir=data_dir).fetch(download=download)

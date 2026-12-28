@@ -3,14 +3,52 @@ disk."""
 
 from __future__ import annotations
 
+import hashlib
+from io import StringIO
 from typing import TYPE_CHECKING
 
 import polars as pl
+import pytest
+from rich.console import Console
 
-from xaidata.datasets import FicoHelocDataset, fetch_dataset
+from xaidata.datasets import (
+    BaseDataset,
+    FicoHelocDataset,
+    RemoteFile,
+    fetch_dataset,
+    list_datasets,
+    register_dataset,
+    show_overview,
+)
+from xaidata.datasets.registry import _REGISTRY
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping
     from pathlib import Path
+
+CONTENT = b"y\n0\n"
+
+
+@pytest.fixture
+def local_dataset(tmp_path: Path) -> Iterator[type[BaseDataset]]:
+    source = tmp_path / "source.csv"
+    source.write_bytes(CONTENT)
+
+    class LocalDataset(BaseDataset):
+        name = "local"
+        license = "CC0 1.0"
+        target_names = ("y",)
+        files = (
+            RemoteFile("data.csv", url=source.as_uri(), sha256=hashlib.sha256(CONTENT).hexdigest()),
+        )
+
+        def _read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
+            return pl.read_csv(paths["data.csv"])
+
+    register_dataset(LocalDataset)
+    yield LocalDataset
+    _REGISTRY.unregister("local")
+
 
 ###################################
 #     Tests for fetch_dataset     #
@@ -28,3 +66,26 @@ def test_fetch_dataset_from_the_disk(tmp_path: Path) -> None:
     frame.write_parquet(dataset.cache_path)
     raw = fetch_dataset("fico_heloc", data_dir=tmp_path, download=False)
     assert raw.frame.equals(frame)
+
+
+@pytest.mark.usefixtures("local_dataset")
+def test_fetch_dataset_registered(tmp_path: Path) -> None:
+    raw = fetch_dataset("local", data_dir=tmp_path / "data")
+    assert raw.frame.to_dicts() == [{"y": 0}]
+
+
+######################################
+#     Tests for register_dataset     #
+######################################
+
+
+@pytest.mark.usefixtures("local_dataset")
+def test_register_dataset_is_listed() -> None:
+    assert "local" in list_datasets()
+
+
+@pytest.mark.usefixtures("local_dataset")
+def test_register_dataset_is_in_the_overview() -> None:
+    stream = StringIO()
+    show_overview(console=Console(file=stream, width=200))
+    assert " local " in stream.getvalue()

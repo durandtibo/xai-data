@@ -16,13 +16,13 @@ use case.
 
 from __future__ import annotations
 
-__all__ = ["CreditCardFraudDataset", "fetch_credit_card_fraud"]
+__all__ = ["CreditCardFraudDataset"]
 
 from typing import TYPE_CHECKING
 
 import polars as pl
 
-from xaidata.datasets.base import BaseDataset, RawData, RemoteFile
+from xaidata.datasets.base import BaseDataset, RemoteFile
 from xaidata.datasets.metadata import ColumnType, Metadata
 
 if TYPE_CHECKING:
@@ -89,42 +89,3 @@ class CreditCardFraudDataset(BaseDataset):
         """
         # The types are given: some columns look like integers at the start of the file.
         return pl.read_csv(paths[FILENAME], schema_overrides=SCHEMA)
-
-
-def fetch_credit_card_fraud(
-    *,
-    data_dir: Path | str | None = None,
-    download: bool = True,
-) -> RawData:
-    r"""Load the Credit Card Fraud dataset, after downloading it if it is
-    not available.
-
-    See ``CreditCardFraudDataset`` for the description of the data.
-
-    The license and the other information given here may be inaccurate
-    or out of date: check the original source, and that its terms allow
-    your use case.
-
-    Args:
-        data_dir: The directory of the datasets, see ``get_data_dir``.
-        download: If ``False``, nothing is downloaded.
-
-    Returns:
-        The dataset.
-
-    Raises:
-        OSError: if the file cannot be downloaded.
-        RuntimeError: if the downloaded file does not have the expected
-            content, or if ``download`` is ``False`` and the dataset is
-            not available.
-
-    Example:
-        ```pycon
-        >>> from xaidata.datasets import fetch_credit_card_fraud
-        >>> raw = fetch_credit_card_fraud()  # doctest: +SKIP
-        >>> raw.frame.shape  # doctest: +SKIP
-        (284807, 31)
-
-        ```
-    """
-    return CreditCardFraudDataset(data_dir=data_dir).fetch(download=download)

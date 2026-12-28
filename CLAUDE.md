@@ -69,8 +69,8 @@ stage. The dependencies are `coola`, `polars` and `rich` (see `pyproject.toml`).
 The information about a dataset (license, source, terms of use, description) may be wrong or out of
 date, so every dataset tells the user to check it. When you add a dataset:
 
-- Add this paragraph, as it is, to the docstrings of its module, its class and its `fetch_*`
-  function (`tests/integration/test_datasets.py` checks it):
+- Add this paragraph, as it is, to the docstrings of its module and its class
+  (`tests/integration/test_datasets.py` checks it):
 
   ```text
   The license and the other information given here may be inaccurate or
