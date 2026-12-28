@@ -123,6 +123,8 @@ date, so every dataset tells the user to check it. When you add a dataset:
 - The property-based tests are in `tests/properties/` (they need the `property` dependency group),
   the tests of the scripts of `examples/` in `tests/examples/`, and the tests of the real downloads
   of the datasets in `tests/downloads/` (skipped unless `XAIDATA_TEST_DOWNLOADS=1`).
+- The tests of the real downloads of the datasets are in `tests/downloads/` (skipped unless
+  `XAIDATA_TEST_DOWNLOADS=1`).
 - Do not use local imports inside tests (for example `import numpy as np` in a test body). Import
   at the top of the module; define markers in `tests/conftest.py` for
   optional-dependency or version-dependent behaviour.
