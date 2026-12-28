@@ -12,6 +12,7 @@ from rich.console import Console
 
 from xaidata.datasets import (
     BaseDataset,
+    ColumnRole,
     ColumnType,
     Metadata,
     RawData,
@@ -289,6 +290,41 @@ def test_raw_data_column_types() -> None:
 def test_raw_data_column_types_typed_column_with_role() -> None:
     raw = make_raw(metadata=Metadata(column_types={"x": "numerical"}, column_roles={"x": ["date"]}))
     assert raw.column_types["x"] == ColumnType.NUMERICAL
+
+
+@pytest.mark.parametrize("role", ["sensitive", "leakage"])
+def test_raw_data_column_types_unknown_with_role(role: str) -> None:
+    raw = make_raw(metadata=Metadata(column_roles={"x": (role,)}))
+    assert raw.column_types["x"] == ColumnType.UNKNOWN
+
+
+@pytest.mark.parametrize("role", ["identifier", "date", "text"])
+def test_raw_data_column_types_no_type_for_role(role: str) -> None:
+    raw = make_raw(metadata=Metadata(column_roles={"x": (role, "sensitive")}))
+    assert "x" not in raw.column_types
+
+
+def test_raw_data_column_roles() -> None:
+    raw = make_raw(metadata=Metadata(column_roles={"y": ("leakage",), "x": ("date",)}))
+    assert list(raw.column_roles.items()) == [("x", ("date",)), ("y", ("leakage",))]
+
+
+def test_raw_data_column_roles_empty() -> None:
+    assert make_raw(metadata=Metadata(column_roles={"x": ()})).column_roles == {}
+
+
+@pytest.mark.parametrize(
+    ("role", "expected"),
+    [("sensitive", ("x", "y")), ("leakage", ("y",)), (ColumnRole.TEXT, ())],
+)
+def test_raw_data_columns_with_role(role: str, expected: tuple[str, ...]) -> None:
+    roles = {"y": ("sensitive", "leakage"), "x": ("sensitive",)}
+    assert make_raw(metadata=Metadata(column_roles=roles)).columns_with_role(role) == expected
+
+
+def test_raw_data_columns_with_role_unknown() -> None:
+    with pytest.raises(ValueError, match=r"'id' is not a valid ColumnRole"):
+        make_raw().columns_with_role("id")
 
 
 def test_raw_data_feature_types() -> None:
