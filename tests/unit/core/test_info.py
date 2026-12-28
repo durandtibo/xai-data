@@ -247,6 +247,29 @@ def test_dataset_info_positive_class_with_three_levels() -> None:
         DatasetInfo(license="CC0 1.0", targets=("y",), columns={"y": column})
 
 
+def test_dataset_info_empty_license() -> None:
+    with pytest.raises(ValueError, match=r"license must not be empty"):
+        DatasetInfo(license="")
+
+
+@pytest.mark.parametrize("num_rows", [0, -1])
+def test_dataset_info_num_rows_too_small(num_rows: int) -> None:
+    with pytest.raises(ValueError, match=r"num_rows"):
+        DatasetInfo(license="CC0 1.0", num_rows=num_rows)
+
+
+@pytest.mark.parametrize("version", [0, -1])
+def test_dataset_info_version_too_small(version: int) -> None:
+    with pytest.raises(ValueError, match=r"version"):
+        DatasetInfo(license="CC0 1.0", version=version)
+
+
+def test_dataset_info_smallest_num_rows_and_version() -> None:
+    info = DatasetInfo(license="CC0 1.0", num_rows=1, version=1)
+    assert info.num_rows == 1
+    assert info.version == 1
+
+
 def test_dataset_info_schema() -> None:
     info = DatasetInfo(license="CC0 1.0", columns={"b": Column(pl.Int64), "a": Column(pl.String)})
     assert list(info.schema.items()) == [("b", pl.Int64), ("a", pl.String)]

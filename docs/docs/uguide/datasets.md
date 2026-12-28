@@ -4,7 +4,7 @@
 time, saves it in a Parquet file, then reads that file. It returns a `RawData`: the source values in
 a [`polars`](https://pola.rs) DataFrame (`frame`) and what is declared about the data (`info`, a
 `DatasetInfo`): its `license`, `targets`, `columns`, `name`, `source` and `version`, to say which
-data a result used. `raw.license` and `raw.target_names` are shortcuts. Two `RawData` are equal if
+data a result used. `source` is the page of the original source, where to check the license. `raw.license` and `raw.target_names` are shortcuts. Two `RawData` are equal if
 their declarations and frames are equal, and the representation of a `RawData` shows no value of the
 data.
 
@@ -60,7 +60,7 @@ True
 ```
 
 `show_overview` prints what every dataset declares, without downloading anything: its number of
-rows and of features, its tasks and its license:
+rows and of features, its tasks, its license and its source:
 
 ```pycon
 >>> from xaidata.datasets import show_overview
@@ -78,7 +78,7 @@ name:
 
 ```
 
-`show_summary` prints a summary of a dataset: its size, targets, tasks and license and, for each
+`show_summary` prints a summary of a dataset: its size, targets, tasks, license and source and, for each
 column, its types, its numbers of nulls, of missing values (nulls and codes) and of distinct values,
 and the range of the numbers and dates:
 

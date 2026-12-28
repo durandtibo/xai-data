@@ -182,27 +182,6 @@ def test_base_dataset_cache_path(dataset: FakeDataset) -> None:
     assert dataset.cache_path == dataset.path / "data-v1-c9744479.parquet"
 
 
-@pytest.mark.usefixtures("download")
-def test_base_dataset_load_source_several_files(tmp_path: Path) -> None:
-    class TwoFiles(FakeDataset):
-        files = (FILE, RemoteFile("b.csv", url="https://example.com/b.csv", sha256="0" * 64))
-
-    dataset = TwoFiles(data_dir=tmp_path)
-    dataset.download()
-    source = dataset.load().info.source
-    assert source == "https://example.com/data.csv, https://example.com/b.csv"
-
-
-@pytest.mark.usefixtures("download")
-def test_base_dataset_load_declared_source(tmp_path: Path) -> None:
-    class LibraryDataset(FakeDataset):
-        info = replace(INFO, source="a library")
-
-    dataset = LibraryDataset(data_dir=tmp_path)
-    dataset.download()
-    assert dataset.load().info.source == "a library"
-
-
 def test_base_dataset_cache_path_new_digest(tmp_path: Path) -> None:
     class NewSource(FakeDataset):
         files = (RemoteFile("data.csv", url=FILE.url, sha256="0" * 64),)
@@ -291,8 +270,17 @@ def test_base_dataset_load(dataset: FakeDataset) -> None:
     raw = dataset.load()
     assert raw.frame.to_dicts() == [{"files": "data.csv", "y": "b"}]
     assert raw.frame.schema["y"] == pl.Enum(["a", "b"])
-    assert raw.info == replace(INFO, source=FILE.url)
-    assert dataset.info.source is None
+    assert raw.info == INFO
+
+
+@pytest.mark.usefixtures("download")
+def test_base_dataset_load_declared_source(tmp_path: Path) -> None:
+    class SourceDataset(FakeDataset):
+        info = replace(INFO, source="https://example.com")
+
+    dataset = SourceDataset(data_dir=tmp_path)
+    dataset.download()
+    assert dataset.load().info.source == "https://example.com"
 
 
 def test_base_dataset_load_not_downloaded(dataset: FakeDataset) -> None:

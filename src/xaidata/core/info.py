@@ -12,7 +12,13 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 import polars as pl
-from coola.validation import validate_ge, validate_in, validate_isinstance, validate_range
+from coola.validation import (
+    validate_ge,
+    validate_in,
+    validate_isinstance,
+    validate_not_empty,
+    validate_range,
+)
 
 from xaidata.utils.mapping import FrozenDict
 
@@ -239,23 +245,25 @@ class DatasetInfo:
 
     Args:
         license: The license of the data, or what is known about it
-            when none is declared.
+            when none is declared. It is not empty.
         name: The name of the dataset, made of lowercase letters,
             digits and underscores, and not starting with an underscore.
             It is the name of its directory.
         targets: The names of the target columns, in a tuple.
         columns: The declared columns by name, in the order of the
             columns. They are copied in a read-only mapping.
-        num_rows: The number of rows.
-        source: Where the data comes from, for example a URL. ``None``
-            means the URLs of the files of the dataset.
+        num_rows: The number of rows, at least 1.
+        source: The page of the original source, where the license is
+            checked. It is not the URL of a file, and it is not filled
+            when it is ``None``.
         version: The version of the frame that ``xaidata`` builds from
-            the source, not a version of the source.
+            the source, not a version of the source, at least 1.
 
     Raises:
         TypeError: if ``targets`` is not a tuple.
-        ValueError: if ``name`` has a character that is not allowed, if
-            a target is repeated, if ``columns`` is not empty and a
+        ValueError: if ``license`` is empty, if ``num_rows`` or
+            ``version`` is less than 1, if ``name`` has a character that
+            is not allowed, if a target is repeated, if ``columns`` is not empty and a
             target is not one of them, if a categorical target has a
             single level, or if a target with a positive class does not
             have two levels.
@@ -285,6 +293,10 @@ class DatasetInfo:
 
     def __post_init__(self) -> None:
         validate_isinstance(self.targets, tuple, name="targets")
+        validate_not_empty(self.license, name="license")
+        if self.num_rows is not None:
+            validate_ge(self.num_rows, 1, name="num_rows")
+        validate_ge(self.version, 1, name="version")
         object.__setattr__(self, "columns", FrozenDict(self.columns))
         if self.name is not None and not NAME_PATTERN.fullmatch(self.name):
             msg = f"Invalid dataset name {self.name!r}: it must match {NAME_PATTERN.pattern!r}"

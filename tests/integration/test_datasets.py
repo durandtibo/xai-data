@@ -98,7 +98,7 @@ def test_fetch_downloads_and_loads(tmp_path: Path) -> None:
     assert raw.frame.to_dicts() == [{"x": 1, "y": 0}]
     assert dataset.fetch(download=False) == raw
     assert raw.info.name == "local"
-    assert raw.info.source == tmp_path.joinpath("source.csv").as_uri()
+    assert raw.info.source is None
 
 
 def test_fetch_incorrect_digest(tmp_path: Path) -> None:
@@ -179,6 +179,12 @@ def test_dataset_class_info_is_valid(cls: type[BaseDataset]) -> None:
 @pytest.mark.parametrize("cls", DATASET_CLASSES)
 def test_dataset_class_declares_the_number_of_rows(cls: type[BaseDataset]) -> None:
     assert cls.info.num_rows
+
+
+@pytest.mark.parametrize("cls", DATASET_CLASSES)
+def test_dataset_class_declares_a_source(cls: type[BaseDataset]) -> None:
+    assert cls.info.source is not None
+    assert cls.info.source.startswith(("http://", "https://"))
 
 
 @pytest.mark.parametrize("cls", DATASET_CLASSES)

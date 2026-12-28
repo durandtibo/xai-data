@@ -206,3 +206,26 @@ def test_format_range(series: pl.Series, expected: tuple[str, str]) -> None:
 def test_format_task_target_named_count() -> None:
     line = _format_task(pl.Series("count", [1, 0, 1]), TaskType.BINARY_CLASSIFICATION)
     assert line.plain == "task of count: binary_classification (0: 1, 1: 2)"
+
+
+@pytest.mark.parametrize(("source", "expected"), [("https://example.com", True), (None, False)])
+def test_make_summary_source(source: str | None, expected: bool) -> None:
+    raw = RawData(pl.DataFrame({"x": [1]}), DatasetInfo(license="CC0 1.0", source=source))
+    stream = StringIO()
+    Console(file=stream, width=200).print(make_summary(raw))
+    assert ("source: https://example.com" in stream.getvalue()) == expected
+
+
+def test_make_overview_source() -> None:
+    info = DatasetInfo(name="toy", license="CC0 1.0", source="https://example.com/[a]")
+    stream = StringIO()
+    Console(file=stream, width=200).print(make_overview([info]))
+    assert "source of toy: https://example.com/[a]" in stream.getvalue()
+
+
+def test_make_overview_without_source() -> None:
+    stream = StringIO()
+    Console(file=stream, width=200).print(
+        make_overview([DatasetInfo(name="toy", license="CC0 1.0")])
+    )
+    assert "source of" not in stream.getvalue()

@@ -35,7 +35,8 @@ if TYPE_CHECKING:
 def make_summary(raw: RawData) -> Group:
     r"""Make the summary of a dataset.
 
-    It gives the number of rows and columns, the targets, the license
+    It gives the number of rows and columns, the targets, the license,
+    the source if it is declared
     and, for each column, its type in ``polars`` and its column type
     (``categorical``, ...), its numbers of nulls, of missing values
     (nulls and codes of ``missing_codes``) and of distinct values
@@ -85,6 +86,7 @@ def make_summary(raw: RawData) -> Group:
         Text(f"targets: {', '.join(raw.target_names)}"),
         *(_format_task(raw.frame[name], task) for name, task in raw.tasks.items()),
         Text(f"license: {raw.license}"),
+        *([] if raw.info.source is None else [Text(f"source: {raw.info.source}")]),
         Text("The license may be inaccurate or out of date: check the original source."),
         table,
     )
@@ -96,7 +98,7 @@ def make_overview(infos: Iterable[DatasetInfo]) -> Group:
     Nothing is downloaded or read. For each dataset, it gives its name,
     its numbers of rows, of features and of features with the
     ``leakage`` role and the task of each target, then, below the
-    table, its license. The features are the columns that are not
+    table, its license and the source if it is declared. The features are the columns that are not
     targets, identifiers, dates or free text.
 
     Args:
@@ -133,6 +135,8 @@ def make_overview(infos: Iterable[DatasetInfo]) -> Group:
         )
         # ``Text`` keeps the whole license, wrapped on the width of the console.
         licenses.append(Text(f"license of {info.name}: {info.license}"))
+        if info.source is not None:
+            licenses.append(Text(f"source of {info.name}: {info.source}"))
     return Group(
         Text("The licenses may be inaccurate or out of date: check the original sources."),
         table,
