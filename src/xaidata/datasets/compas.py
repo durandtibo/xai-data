@@ -29,7 +29,7 @@ from xaidata.datasets.base import BaseDataset, RawData, RemoteFile
 from xaidata.datasets.metadata import ColumnRole, ColumnType, Metadata
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
     from pathlib import Path
 
 
@@ -138,7 +138,7 @@ SCHEMA = {
     "two_year_recid": pl.Int64,
 }
 # The type of the columns that are not identifiers, dates or free text.
-CATEGORICAL_COLUMNS: tuple[str, ...] = (
+CATEGORICAL_COLUMNS = (
     "sex",
     "race",
     "c_charge_degree",
@@ -152,7 +152,7 @@ CATEGORICAL_COLUMNS: tuple[str, ...] = (
     "event",
     TARGET_NAME,
 )
-ORDINAL_COLUMNS: tuple[str, ...] = (
+ORDINAL_COLUMNS = (
     "age_cat",
     "decile_score",
     "decile_score_duplicated_0",
@@ -160,7 +160,7 @@ ORDINAL_COLUMNS: tuple[str, ...] = (
     "v_decile_score",
     "v_score_text",
 )
-NUMERICAL_COLUMNS: tuple[str, ...] = (
+NUMERICAL_COLUMNS = (
     "age",
     "juv_fel_count",
     "juv_misd_count",
@@ -173,7 +173,7 @@ NUMERICAL_COLUMNS: tuple[str, ...] = (
     "start",
     "end",
 )
-IDENTIFIER_COLUMNS: tuple[str, ...] = (
+IDENTIFIER_COLUMNS = (
     "id",
     "name",
     "first",
@@ -182,7 +182,18 @@ IDENTIFIER_COLUMNS: tuple[str, ...] = (
     "r_case_number",
     "vr_case_number",
 )
-TEXT_COLUMNS: tuple[str, ...] = ("c_charge_desc", "r_charge_desc", "vr_charge_desc")
+TEXT_COLUMNS = ("c_charge_desc", "r_charge_desc", "vr_charge_desc")
+# ``map(str, ...)`` gives ``str`` keys to the type checkers, rather than the literal names.
+COLUMN_TYPES: Mapping[str, str] = (
+    dict.fromkeys(map(str, CATEGORICAL_COLUMNS), ColumnType.CATEGORICAL)
+    | dict.fromkeys(map(str, ORDINAL_COLUMNS), ColumnType.ORDINAL)
+    | dict.fromkeys(map(str, NUMERICAL_COLUMNS), ColumnType.NUMERICAL)
+)
+COLUMN_ROLES: Mapping[str, Sequence[str]] = (
+    dict.fromkeys(map(str, IDENTIFIER_COLUMNS), (ColumnRole.IDENTIFIER,))
+    | dict.fromkeys(map(str, TEXT_COLUMNS), (ColumnRole.TEXT,))
+    | dict.fromkeys(map(str, (*DATE_COLUMNS, *DATETIME_COLUMNS)), (ColumnRole.DATE,))
+)
 
 
 class CompasDataset(BaseDataset):
@@ -236,12 +247,8 @@ class CompasDataset(BaseDataset):
     schema = SCHEMA
     num_rows = 7214
     metadata = Metadata(
-        column_types=dict.fromkeys(CATEGORICAL_COLUMNS, ColumnType.CATEGORICAL)
-        | dict.fromkeys(ORDINAL_COLUMNS, ColumnType.ORDINAL)
-        | dict.fromkeys(NUMERICAL_COLUMNS, ColumnType.NUMERICAL),
-        column_roles=dict.fromkeys(IDENTIFIER_COLUMNS, (ColumnRole.IDENTIFIER,))
-        | dict.fromkeys(TEXT_COLUMNS, (ColumnRole.TEXT,))
-        | dict.fromkeys((*DATE_COLUMNS, *DATETIME_COLUMNS), (ColumnRole.DATE,)),
+        column_types=COLUMN_TYPES,
+        column_roles=COLUMN_ROLES,
         levels={TARGET_NAME: (0, 1)},
         positive_classes={TARGET_NAME: 1},
     )
