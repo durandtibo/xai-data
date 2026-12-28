@@ -179,7 +179,7 @@ def test_base_dataset_repr(dataset: FakeDataset) -> None:
 
 
 def test_base_dataset_cache_path(dataset: FakeDataset) -> None:
-    assert dataset.cache_path == dataset.path / "data-v1.parquet"
+    assert dataset.cache_path == dataset.path / "data-v1-c9744479.parquet"
 
 
 @pytest.mark.usefixtures("download")
@@ -201,6 +201,28 @@ def test_base_dataset_load_declared_source(tmp_path: Path) -> None:
     dataset = LibraryDataset(data_dir=tmp_path)
     dataset.download()
     assert dataset.load().info.source == "a library"
+
+
+def test_base_dataset_cache_path_new_digest(tmp_path: Path) -> None:
+    class NewSource(FakeDataset):
+        files = (RemoteFile("data.csv", url=FILE.url, sha256="0" * 64),)
+
+    assert NewSource(data_dir=tmp_path).cache_path.name == "data-v1-60e05bd1.parquet"
+
+
+def test_base_dataset_cache_path_new_version(tmp_path: Path) -> None:
+    class NewVersion(FakeDataset):
+        info = replace(INFO, version=2)
+
+    assert NewVersion(data_dir=tmp_path).cache_path.name == "data-v2-c9744479.parquet"
+
+
+def test_base_dataset_cache_path_several_files(tmp_path: Path) -> None:
+    class TwoFiles(FakeDataset):
+        files = (FILE, RemoteFile("b.csv", url="https://example.com/b.csv", sha256="0" * 64))
+
+    # The first 8 characters of the digest of the two digests, in the order of the files.
+    assert TwoFiles(data_dir=tmp_path).cache_path.name == "data-v1-dff67961.parquet"
 
 
 def test_base_dataset_is_downloaded_true(downloaded: FakeDataset) -> None:
@@ -240,7 +262,7 @@ def test_base_dataset_download_writes_the_frame(dataset: FakeDataset) -> None:
 @pytest.mark.usefixtures("download")
 def test_base_dataset_download_keeps_only_the_parquet_file(dataset: FakeDataset) -> None:
     dataset.download()
-    assert [path.name for path in dataset.path.iterdir()] == ["data-v1.parquet"]
+    assert [path.name for path in dataset.path.iterdir()] == ["data-v1-c9744479.parquet"]
 
 
 def test_base_dataset_download_available(downloaded: FakeDataset, download: Any) -> None:
@@ -282,7 +304,9 @@ def test_base_dataset_load_not_downloaded(dataset: FakeDataset) -> None:
 def test_base_dataset_load_unreadable(dataset: FakeDataset, content: bytes) -> None:
     dataset.path.mkdir(parents=True)
     dataset.cache_path.write_bytes(content)
-    with pytest.raises(RuntimeError, match=r"Cannot read .*data-v1\.parquet: call download"):
+    with pytest.raises(
+        RuntimeError, match=r"Cannot read .*data-v1-c9744479\.parquet: call download"
+    ):
         dataset.load()
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 __all__ = ["BaseDataset", "RemoteFile"]
 
+import hashlib
 import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, replace
@@ -87,8 +88,10 @@ class BaseDataset(ABC):
 
     The files that ``read`` receives are deleted after it returns.
 
-    A child class increments ``info.version`` when the frame it builds
-    changes, so that an old Parquet file is not used.
+    The name of the Parquet file has ``info.version`` and a key of the
+    digests of ``files``, so a new file of the source is not answered
+    by an old Parquet file. A child class increments ``info.version``
+    when the frame it builds from the same files changes.
 
     ``download`` does not save, and ``load`` rejects, a frame that does
     not have the columns and types of ``info.columns``, has no row, has
@@ -121,7 +124,7 @@ class BaseDataset(ABC):
         ...         return pl.DataFrame({"x": [1.0], "y": [0]})
         ...
         >>> ToyDataset(data_dir="/tmp/datasets").cache_path.name
-        'data-v1.parquet'
+        'data-v1-60e05bd1.parquet'
 
         ```
     """
@@ -190,6 +193,10 @@ class BaseDataset(ABC):
     def cache_path(self) -> Path:
         r"""The path of the Parquet file of the dataset.
 
+        Its name is ``data-v{version}-{key}.parquet``, where ``key`` is
+        the first 8 characters of the SHA-256 digest of the digests of
+        ``files``.
+
         Example:
             ```pycon
             >>> import polars as pl
@@ -201,11 +208,13 @@ class BaseDataset(ABC):
             ...         return pl.DataFrame({"x": [1]})
             ...
             >>> ToyDataset().cache_path.name
-            'data-v1.parquet'
+            'data-v1-60e05bd1.parquet'
 
             ```
         """
-        return self.path / f"data-v{self.info.version}.parquet"
+        digests = "".join(file.sha256 for file in self.files)
+        key = hashlib.sha256(digests.encode()).hexdigest()[:8]
+        return self.path / f"data-v{self.info.version}-{key}.parquet"
 
     def is_downloaded(self) -> bool:
         r"""Indicate if the dataset is on the disk.
