@@ -4,8 +4,9 @@ This document lists ways to improve how `xaidata.datasets` loads the raw data, w
 cons and the edge cases they must handle.
 
 **The design is final since 2026-12-28:** every decision of section 13 is accepted as proposed.
-Section 0 says what is already on `main`, and section 12 gives the order of the work. One fact is
-still to check before classifying two columns of FICO HELOC (section 10.4).
+Section 0 lists the changes made, with their pull requests, and section 12 gives the order of the
+work. The fact that was still to check, on two columns of FICO HELOC, is settled in section 10.4:
+they are `mixed`.
 
 _Probe_ marks a statement that was run on 2026-12-28 at commit `a536c05`, with polars 2.2.0 and
 scikit-learn 1.10.0, on the real downloads or on a small example. Sections 0, 7 and 8 were updated
@@ -320,6 +321,10 @@ A proposal, to check against the documentation of each source:
 | Credit Card Fraud  | none                                                                           | none                                                              | the 30 features    |
 | COMPAS             | `sex`, `race`, `c_charge_degree`, the flags (`is_recid`, `is_violent_recid`)   | `age_cat`, `score_text`, `v_score_text`, the two decile scores    | the counts, `age`  |
 | FICO HELOC         | to decide for `MaxDelq2PublicRecLast12M` and `MaxDelqEver`                     | the same two, if their codes are ordered                          | the 21 others      |
+
+**Checked:** the data dictionary of the public copy of the challenge data
+(`heloc_data_dictionary-2.xlsx`) gives codes "unknown delinquency" and "all other" for both
+columns, and "no such value" for `MaxDelqEver`. They are `mixed` (section 10.5).
 
 Edge cases:
 

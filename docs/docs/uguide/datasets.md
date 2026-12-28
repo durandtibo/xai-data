@@ -47,6 +47,15 @@ True
 
 ```
 
+`show_overview` prints what every dataset declares, without downloading anything: its number of
+rows and of features, its tasks and its license:
+
+```pycon
+>>> from xaidata.datasets import show_overview
+>>> show_overview()  # doctest: +SKIP
+
+```
+
 Each dataset also has a typed function, such as `fetch_fico_heloc`, and a class, such as
 `FicoHelocDataset`.
 
