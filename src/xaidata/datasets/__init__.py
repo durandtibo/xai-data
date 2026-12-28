@@ -13,10 +13,14 @@ from __future__ import annotations
 __all__ = [
     "BaseDataset",
     "CaliforniaHousingDataset",
+    "CompasDataset",
+    "CreditCardFraudDataset",
     "FicoHelocDataset",
     "RawData",
     "RemoteFile",
     "fetch_california_housing",
+    "fetch_compas",
+    "fetch_credit_card_fraud",
     "fetch_fico_heloc",
     "get_data_dir",
 ]
@@ -26,4 +30,6 @@ from xaidata.datasets.california import (
     CaliforniaHousingDataset,
     fetch_california_housing,
 )
+from xaidata.datasets.compas import CompasDataset, fetch_compas
+from xaidata.datasets.credit import CreditCardFraudDataset, fetch_credit_card_fraud
 from xaidata.datasets.fico import FicoHelocDataset, fetch_fico_heloc
