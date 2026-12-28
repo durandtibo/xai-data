@@ -23,6 +23,7 @@ import polars as pl
 
 from xaidata.datasets.base import BaseDataset, RemoteFile
 from xaidata.datasets.info import Column, ColumnType, DatasetInfo
+from xaidata.utils.csv import read_csv
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -153,7 +154,4 @@ class FicoHelocDataset(BaseDataset):
             polars.exceptions.InvalidOperationError: if a value of the
                 target is unknown.
         """
-        # The types are given, so a value that is not an integer is an error.
-        schema = dict.fromkeys(COLUMNS, pl.Int64) | {TARGET_NAME: pl.String}
-        frame = pl.read_csv(paths[FILENAME], schema_overrides=schema)
-        return frame.with_columns(pl.col(TARGET_NAME).cast(pl.Enum(CLASS_NAMES))).sort(COLUMNS)
+        return read_csv(paths[FILENAME], self.info.schema).sort(COLUMNS)
