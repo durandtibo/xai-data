@@ -123,7 +123,8 @@ date, so every dataset tells the user to check it. When you add a dataset:
 - Unit tests mirror the source tree (`tests/unit/<package>/test_<module>.py`). Tests that
   combine several modules (for example a dataset and the shared utilities) go in `tests/integration/`.
 - The tests of the real downloads of the datasets are in `tests/downloads/` (skipped unless
-  `XAIDATA_TEST_DOWNLOADS=1`).
+  `XAIDATA_TEST_DOWNLOADS=1`;
+  `inv test.downloads` runs them).
 - Do not use local imports inside tests (for example `import numpy as np` in a test body). Import
   at the top of the module; define markers in `tests/conftest.py` for
   optional-dependency or version-dependent behaviour.

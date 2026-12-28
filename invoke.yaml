@@ -2,5 +2,5 @@ tasklib:
   package:
     name: xaidata
   groups:
-    install: dev,docs,property
+    install: dev,docs
     update: dev,docs,property
