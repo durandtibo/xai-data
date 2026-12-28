@@ -379,8 +379,19 @@ The current targets are `MedHouseVal` (numerical), and `two_year_recid`, `Class`
 `RiskPerformance` (categorical, 2 levels). `ExternalRiskEstimate` is numerical, so using it as the
 target of FICO gives a regression with no other declaration.
 
+**Decided: binary and multiclass classification are two separate tasks.** The task is readable
+directly, one per target, as values of a `StrEnum`, `TaskType`:
+
+```python
+raw.tasks  # {"two_year_recid": "binary_classification"}
+```
+
+The other values are `multiclass_classification`, `regression` and `ordinal_regression`. None of the
+four current datasets is multiclass, so a unit test must cover it.
+
 Edge cases:
 
+- **One level** is not a classification task, and is an error in a declaration.
 - **Levels come from the declaration, not the data:** a subset with no fraud is still a binary
   task. Integer targets have no `pl.Enum`, so their levels are declared too.
 - **Positive class:** `1` for `Class` and `two_year_recid`, `Bad` for `RiskPerformance`. It should
@@ -481,6 +492,7 @@ The fixes of `RawData` (R1 to R3, section 11) are independent, and can be done w
 
 Decided on 2026-12-28:
 
+- Binary and multiclass classification are separate tasks (section 10.6).
 - 11. Each dataset declares its feature types (F2, section 10.1).
 - 12. A binary column is `categorical`, with no fourth type.
 
