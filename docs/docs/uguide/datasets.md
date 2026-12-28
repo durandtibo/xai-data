@@ -305,40 +305,91 @@ hexadecimal characters:
 Once registered, the dataset is used by its name with `fetch_dataset`, listed by `list_datasets` and
 shown by `show_overview`, for as long as the process runs.
 
+## Checking a dataset
+
+`check` says whether the data is the one that the dataset declares. It reads the Parquet file, so the
+dataset has to be downloaded, and it downloads and writes nothing. `show` prints one line per check,
+with a `✓` if it passed and a `✗` otherwise:
+
+```pycon
+>>> from xaidata.datasets import get_dataset_class
+>>> report = get_dataset_class("fico_heloc")().check()  # doctest: +SKIP
+>>> report.show()  # doctest: +SKIP
+>>> report.passed  # doctest: +SKIP
+True
+
+```
+
+A dataset that is not downloaded raises a `RuntimeError`, but data that does not pass raises
+nothing: the report says what failed. A damaged file gives a report with the failed check
+`readable file` only. `report.results` has the `name`, `passed` and `detail` of each check, and
+`report.raise_if_failed()` raises an error that names every failed check.
+
+| Check                  | Passes if                                                                              |
+| ---------------------- | -------------------------------------------------------------------------------------- |
+| readable file          | the Parquet file can be read (only for the `check` of a dataset)                       |
+| rows                   | there is at least one row, and `info.num_rows` rows if it is declared                  |
+| number of columns      | the frame has as many columns as `info.columns`                                        |
+| column names and order | the names are the ones of `info.columns`, in their order                               |
+| column types           | each declared column is present with its `dtype`                                       |
+| targets                | each target is present, without null and without `NaN`                                 |
+| levels                 | each column with `levels` is present, with no value outside them and the missing codes |
+
+`raw.check()` runs the same checks, except `readable file`, on a frame that is already in memory,
+for example after a change in place. For a `RawData` that you build, the `info` is completed from
+the frame, so only what you declared is really verified:
+
+```pycon
+>>> import polars as pl
+>>> from xaidata.core import Column, DatasetInfo, RawData
+>>> info = DatasetInfo(license="CC0 1.0", columns={"label": Column(levels=(0, 1))})
+>>> raw = RawData(pl.DataFrame({"label": [0, 2]}), info)
+>>> report = raw.check()
+>>> report.passed
+False
+>>> [result.detail for result in report.results if not result.passed]
+['label: 1 values outside the levels (0, 1)']
+
+```
+
 ## Properties
 
 `xaidata` downloads popular tabular datasets used in explainable AI papers, and returns each one as
 its source gives it, with what is declared about its columns. These are the properties that the
 package is designed to keep:
 
-| Property                 | Statement                                                                                                                                                                             | Enforced by                        |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| Raw                      | The values **and the order of the rows** are the ones of the source. The loader only names and types the columns. A derived column exists only if it is what the dataset is known as. | `read`, the pinned fingerprints    |
-| One name, one frame      | A dataset name and version give one frame. Sources that give different frames are different datasets.                                                                                 | cache name, review                 |
-| Pinned                   | **Every** downloaded file is checked against a SHA-256 digest written in `xaidata` or in the user's class.                                                                            | `RemoteFile`, `download_file`      |
-| Contained                | Nothing is written outside the data directory, whatever the name of a dataset or of a file.                                                                                           | `DatasetInfo`, `RemoteFile`        |
-| Declared, not guessed    | Types, roles, levels, positive classes and missing codes are written in the code. A column that declares nothing is `unknown`.                                                        | `Column`                           |
-| Declared once            | Everything about a column is in its `Column`, and everything derived from it (features, tasks, levels) is computed by one implementation.                                             | `Column`, `DatasetInfo`            |
-| Consistent declarations  | A declaration that contradicts itself or its frame raises when it is created, not later and never silently.                                                                           | `Column`, `DatasetInfo`, `RawData` |
-| Same checks on both ways | A frame that `download` refuses to save is also refused by `load`: columns, types, rows, no null or `NaN` in a target, values within the declared levels.                             | one check function                 |
-| Offline after download   | A downloaded dataset is loaded without the network, and `download=False` never uses it.                                                                                               | `BaseDataset`                      |
-| No partial file          | The Parquet file is moved in place once complete and checked.                                                                                                                         | `BaseDataset`                      |
-| Parquet only             | The data directory holds Parquet files. The files of the source are deleted once converted.                                                                                           | `BaseDataset`                      |
-| Visible downloads        | An interactive session shows the progress on the standard error. Logs and pipes get nothing, and `progress=False` turns it off.                                                       | `download_file`                    |
-| Immutable declarations   | `DatasetInfo` and `Column` are frozen and the columns are a read-only mapping.                                                                                                        | dataclasses, `FrozenDict`          |
-| Light                    | Importing the package imports no optional library, and a plain install loads **every** dataset.                                                                                       | lazy imports, package checks       |
-| Extensible               | A new dataset is one class with `info`, `files` and `read`. Once registered it works with `fetch_dataset`, `list_datasets` and `show_overview`.                                       | the registry                       |
-| Separated                | What builds a dataset is in `core`, the datasets are in `datasets`, and `core` never imports `datasets`.                                                                              | import-linter                      |
-| Early, clear errors      | A wrong class or object fails before any download. An error names the dataset, the column and what to do.                                                                             | constructors                       |
-| Documented configuration | The data directory comes from the argument, else `XAI_DATA_DIR`, else the `.env` file of the current directory, else the default. Reading the file changes nothing in `os.environ`.   | `get_data_dir`                     |
-| Honest about licenses    | `license` states only what the source declares, and the user is **given the page of the original source** to check it.                                                                | `DatasetInfo`, integration tests   |
+| Property                 | Statement                                                                                                                                                                           | Enforced by                        |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| Raw                      | The values **and the order of the rows** are the ones of the source. A derived column exists only if it is what the dataset is known as.                                            | `read`, the pinned fingerprints    |
+| One name, one frame      | A dataset name and version give one frame. Sources that give different frames are different datasets.                                                                               | cache name, review                 |
+| Pinned                   | **Every** downloaded file is checked against a SHA-256 digest written in `xaidata` or in the user's class.                                                                          | `RemoteFile`, `download_file`      |
+| Contained                | Nothing is written outside the data directory, whatever the name of a dataset or of a file.                                                                                         | `DatasetInfo`, `RemoteFile`        |
+| Declared, not guessed    | Types, roles, levels, positive classes and missing codes are written in the code. A column that declares nothing is `unknown`.                                                      | `Column`                           |
+| Declared once            | Everything about a column is in its `Column`, and everything derived from it (features, tasks, levels) is computed by one implementation.                                           | `Column`, `DatasetInfo`            |
+| Consistent declarations  | A declaration that contradicts itself or its frame raises when it is created, not later and never silently.                                                                         | `Column`, `DatasetInfo`, `RawData` |
+| One set of checks        | What `download` and `load` refuse is exactly what `check` reports as failed.                                                                                                        | `check_frame`                      |
+| Verifiable               | A user can ask at any time whether the data passes the checks, and gets one line per check, passed or failed. Asking changes nothing and raises nothing for bad data.               | `check`                            |
+| Complete report          | A failure does not hide another one: every check runs, and a check that cannot run fails.                                                                                           | `check_frame`                      |
+| No value shown           | A check report, its error and a `repr` give names, types and counts, never a value of the data.                                                                                     | review, tests                      |
+| Offline after download   | A downloaded dataset is loaded and checked without the network, and `download=False` never uses it.                                                                                 | `BaseDataset`                      |
+| No partial file          | The Parquet file is moved in place once complete and checked.                                                                                                                       | `BaseDataset`                      |
+| Parquet only             | The data directory holds Parquet files. The files of the source are deleted once converted.                                                                                         | `BaseDataset`                      |
+| Visible downloads        | An interactive session shows the progress on the standard error. Logs and pipes get nothing, and `progress=False` turns it off.                                                     | `download_file`                    |
+| Immutable declarations   | `DatasetInfo`, `Column` and the check reports are frozen, and the columns are a read-only mapping.                                                                                  | dataclasses, `FrozenDict`          |
+| Light                    | Importing the package imports no optional library, and a plain install loads **every** dataset.                                                                                     | lazy imports, package checks       |
+| Extensible               | A new dataset is one class with `info`, `files` and `read`. It gets `check` for free, and once registered it works with `fetch_dataset`, `list_datasets` and `show_overview`.       | `BaseDataset`, the registry        |
+| Separated                | What builds a dataset is in `core`, the datasets are in `datasets`, and `core` never imports `datasets`.                                                                            | import-linter                      |
+| Early, clear errors      | A wrong class or object fails before any download. An error names the dataset, the column and what to do.                                                                           | constructors                       |
+| Documented configuration | The data directory comes from the argument, else `XAI_DATA_DIR`, else the `.env` file of the current directory, else the default. Reading the file changes nothing in `os.environ`. | `get_data_dir`                     |
+| Honest about licenses    | `license` states only what the source declares, and the user is **given the page of the original source** to check it.                                                              | `DatasetInfo`, integration tests   |
 
 Not guaranteed:
 
 - **The correctness of the declarations.** Types and roles are a judgement.
-- **The integrity of a file on the disk.** `load` checks the schema and the rules above, not every
-  value. Anyone who can write in the data directory (or in a `.env` file that points to it) chooses
-  what is loaded.
+- **The values of a file on the disk.** `load` and `check` verify the shape, the columns, the types,
+  the targets and the levels. A changed value that keeps them is not seen; `download(force=True)`
+  builds the file again from the pinned source. Anyone who can write in the data directory (or in a
+  `.env` file that points to it) chooses what is loaded.
 - **The availability of a source.** A file that moves or changes makes the download fail.
 - **The immutability of the frame.** `RawData` does not copy it.
 - **Splits, encodings and tensors.** They depend on the model and the experiment.

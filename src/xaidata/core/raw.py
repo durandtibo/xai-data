@@ -11,6 +11,7 @@ from coola.equality import objects_are_equal
 from coola.validation import validate_in
 from rich.console import Console
 
+from xaidata.core.check import check_frame
 from xaidata.core.display import make_summary
 from xaidata.core.info import Column
 
@@ -19,6 +20,7 @@ if TYPE_CHECKING:
 
     import polars as pl
 
+    from xaidata.core.check import CheckReport
     from xaidata.core.info import ColumnRole, ColumnType, DatasetInfo, TaskType
 
 
@@ -218,6 +220,28 @@ class RawData:
             ```
         """
         return self.info.feature_names(types=types, exclude_roles=exclude_roles)
+
+    def check(self) -> CheckReport:
+        r"""Check the frame as it is now, see ``check_frame``.
+
+        It is useful after a change of the frame in place. The ``info``
+        of a ``RawData`` built by hand is completed from its frame, so
+        only what the caller declared is really verified.
+
+        Returns:
+            The report.
+
+        Example:
+            ```pycon
+            >>> import polars as pl
+            >>> from xaidata.core import DatasetInfo, RawData
+            >>> raw = RawData(pl.DataFrame({"age": [20]}), DatasetInfo(license="CC0 1.0"))
+            >>> raw.check().passed
+            True
+
+            ```
+        """
+        return check_frame(self.frame, self.info)
 
     def show_summary(self, *, console: Console | None = None) -> None:
         r"""Print a summary of the dataset, see ``make_summary``.

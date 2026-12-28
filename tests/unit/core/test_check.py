@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 from dataclasses import FrozenInstanceError
+from io import StringIO
 
 import polars as pl
 import pytest
+from rich.console import Console
 
 from xaidata.core import CheckReport, CheckResult, Column, DatasetInfo
 from xaidata.core.check import (
@@ -82,6 +84,17 @@ def test_check_report_raise_if_failed_every_failure() -> None:
 def test_check_report_raise_if_failed_without_name() -> None:
     with pytest.raises(RuntimeError, match=r"^The data does not pass the checks"):
         CheckReport(None, (FAILED_ROWS,)).raise_if_failed()
+
+
+def test_check_report_show() -> None:
+    output = StringIO()
+    CheckReport("fake", (PASSED, FAILED_TARGETS)).show(console=Console(file=output, width=80))
+    assert "fake: 1 of 2 checks passed" in output.getvalue()
+
+
+def test_check_report_show_default_console(capsys: pytest.CaptureFixture[str]) -> None:
+    CheckReport("fake", (PASSED,)).show()
+    assert "fake: 1 of 1 checks passed" in capsys.readouterr().out
 
 
 #################################

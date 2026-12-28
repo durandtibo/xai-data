@@ -8,11 +8,12 @@ import polars as pl
 import pytest
 from rich.console import Console, Group
 
-from xaidata.core import Column, DatasetInfo, RawData
+from xaidata.core import CheckReport, CheckResult, Column, DatasetInfo, RawData
 from xaidata.core.display import (
     _format_range,
     _format_task,
     _format_type,
+    make_check_report,
     make_overview,
     make_summary,
 )
@@ -229,3 +230,45 @@ def test_make_overview_without_source() -> None:
         make_overview([DatasetInfo(name="toy", license="CC0 1.0")])
     )
     assert "source of" not in stream.getvalue()
+
+
+#######################################
+#     Tests for make_check_report     #
+#######################################
+
+
+def render_check_report(*results: CheckResult, dataset: str | None = "toy") -> str:
+    output = StringIO()
+    Console(file=output, width=80).print(make_check_report(CheckReport(dataset, results)))
+    return output.getvalue()
+
+
+def test_make_check_report_passed_check() -> None:
+    output = render_check_report(CheckResult("rows", passed=True, detail="1"))
+    assert "│ ✓ │ rows  │ 1      │" in output
+
+
+def test_make_check_report_failed_check() -> None:
+    output = render_check_report(CheckResult("rows", passed=False, detail="1, expected 2"))
+    assert "│ ✗ │ rows  │ 1, expected 2 │" in output
+
+
+def test_make_check_report_title() -> None:
+    output = render_check_report(
+        CheckResult("rows", passed=True), CheckResult("levels", passed=False)
+    )
+    assert output.startswith("toy: 1 of 2 checks passed\n")
+
+
+def test_make_check_report_without_dataset() -> None:
+    output = render_check_report(CheckResult("rows", passed=True), dataset=None)
+    assert output.startswith("1 of 1 checks passed\n")
+
+
+def test_make_check_report_brackets() -> None:
+    output = render_check_report(CheckResult("[bold]", passed=False, detail="[red]x[/red]"))
+    assert "│ ✗ │ [bold] │ [red]x[/red] │" in output
+
+
+def test_make_check_report_no_result() -> None:
+    assert render_check_report().startswith("toy: 0 of 0 checks passed\n")

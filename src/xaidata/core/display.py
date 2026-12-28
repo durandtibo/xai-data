@@ -1,5 +1,5 @@
-r"""Contain the summary of a dataset and the overview of the datasets,
-shown with ``rich``.
+r"""Contain the summary of a dataset, the overview of the datasets and
+the report of the checks, shown with ``rich``.
 
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
@@ -8,7 +8,7 @@ use case.
 
 from __future__ import annotations
 
-__all__ = ["make_overview", "make_summary"]
+__all__ = ["make_check_report", "make_overview", "make_summary"]
 
 from typing import TYPE_CHECKING
 
@@ -28,6 +28,7 @@ if TYPE_CHECKING:
 
     import polars as pl
 
+    from xaidata.core.check import CheckReport
     from xaidata.core.info import Column, DatasetInfo, TaskType
     from xaidata.core.raw import RawData
 
@@ -142,6 +143,43 @@ def make_overview(infos: Iterable[DatasetInfo]) -> Group:
         table,
         *licenses,
     )
+
+
+def make_check_report(report: CheckReport) -> Group:
+    r"""Make the display of the report of the checks of a dataset.
+
+    It gives the number of passed checks and, for each check, a green
+    ``✓`` if it passed and a red ``✗`` otherwise, its name and its
+    detail.
+
+    Args:
+        report: The report.
+
+    Returns:
+        The display, to print with a ``rich`` console.
+
+    Example:
+        ```pycon
+        >>> from xaidata.core import CheckReport, CheckResult
+        >>> from xaidata.core.display import make_check_report
+        >>> report = CheckReport("toy", (CheckResult("rows", passed=True, detail="1"),))
+        >>> display = make_check_report(report)
+
+        ```
+    """
+    table = Table()
+    table.add_column("")
+    table.add_column("check")
+    table.add_column("detail", overflow="fold")
+    for result in report.results:
+        mark = Text("✓", style="green") if result.passed else Text("✗", style="red")
+        # ``Text`` is used so that brackets are not read as markup.
+        table.add_row(mark, Text(result.name), Text(result.detail))
+    passed = sum(result.passed for result in report.results)
+    title = f"{passed} of {len(report.results)} checks passed"
+    if report.dataset is not None:
+        title = f"{report.dataset}: {title}"
+    return Group(Text(title), table)
 
 
 def _format_type(column: Column) -> str:
