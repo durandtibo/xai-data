@@ -74,17 +74,21 @@ def test_fetch_incorrect_digest(tmp_path: Path) -> None:
     dataset = make_dataset(tmp_path, "0" * 64)
     with pytest.raises(RuntimeError, match=r"invalid hash value"):
         dataset.fetch()
-    assert not dataset.is_downloaded()
+    assert list(dataset.path.iterdir()) == []
 
 
-def test_fetch_builds_from_local_file(tmp_path: Path) -> None:
+def test_download_keeps_only_the_parquet_file(tmp_path: Path) -> None:
     dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
-    dataset.fetch()
+    dataset.download()
+    assert [path.name for path in dataset.path.iterdir()] == ["data-v1.parquet"]
+
+
+def test_fetch_no_download_does_not_rebuild(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
+    dataset.download()
     dataset.cache_path.unlink()
-    # Without the source, any download would fail.
-    tmp_path.joinpath("source.csv").unlink()
-    assert dataset.fetch(download=False).frame.to_dicts() == [{"x": 1, "y": 0}]
-    assert dataset.is_downloaded()
+    with pytest.raises(RuntimeError, match=r"call download first"):
+        dataset.fetch(download=False)
 
 
 def test_replace_missing_values_of_a_loaded_dataset(tmp_path: Path) -> None:
