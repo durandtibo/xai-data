@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 
 def make_rows() -> list[dict[str, object]]:
-    # The three rows are in the reverse of the sorted order.
+    # The three rows are not sorted.
     return [
         dict.fromkeys(COLUMNS, value) | {"RiskPerformance": label}
         for label, value in [("Bad", 2), ("Good", 5), ("Good", -9)]
@@ -41,10 +41,14 @@ def test_fico_heloc_dataset_path(tmp_path: Path) -> None:
 def test_fico_heloc_dataset_read(path: Path) -> None:
     frame = FicoHelocDataset().read({FILENAME: path})
     assert frame.columns == list(COLUMNS)
-    assert frame["RiskPerformance"].to_list() == ["Good", "Good", "Bad"]
-    assert frame["ExternalRiskEstimate"].to_list() == [-9, 5, 2]
+    assert frame["RiskPerformance"].to_list() == ["Bad", "Good", "Good"]
+    assert frame["ExternalRiskEstimate"].to_list() == [2, 5, -9]
     assert frame.schema["RiskPerformance"] == pl.Enum(["Good", "Bad"])
     assert frame.schema["ExternalRiskEstimate"] == pl.Int64
+
+
+def test_fico_heloc_dataset_cache_path(tmp_path: Path) -> None:
+    assert FicoHelocDataset(data_dir=tmp_path).cache_path.name == "data-v2.parquet"
 
 
 def test_fico_heloc_dataset_read_not_an_integer(path: Path) -> None:
