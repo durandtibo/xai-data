@@ -244,6 +244,14 @@ def _make_column_roles(
     return result
 
 
+# ``map(str, ...)`` gives ``str`` keys to the type checkers, rather than the literal names.
+COLUMN_TYPES: Mapping[str, str] = (
+    dict.fromkeys(map(str, CATEGORICAL_COLUMNS), ColumnType.CATEGORICAL)
+    | dict.fromkeys(map(str, ORDINAL_COLUMNS), ColumnType.ORDINAL)
+    | dict.fromkeys(map(str, NUMERICAL_COLUMNS), ColumnType.NUMERICAL)
+)
+
+
 class CompasDataset(BaseDataset):
     r"""The COMPAS recidivism dataset of ProPublica.
 
@@ -301,9 +309,7 @@ class CompasDataset(BaseDataset):
     schema = SCHEMA
     num_rows = 7214
     metadata = Metadata(
-        column_types=dict.fromkeys(CATEGORICAL_COLUMNS, ColumnType.CATEGORICAL)
-        | dict.fromkeys(ORDINAL_COLUMNS, ColumnType.ORDINAL)
-        | dict.fromkeys(NUMERICAL_COLUMNS, ColumnType.NUMERICAL),
+        column_types=COLUMN_TYPES,
         column_roles=_make_column_roles(ROLE_COLUMNS),
         levels={TARGET_NAME: (0, 1)},
         positive_classes={TARGET_NAME: 1},
