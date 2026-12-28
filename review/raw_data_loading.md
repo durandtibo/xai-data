@@ -1,13 +1,30 @@
 # Brainstorming: improving the loading of the raw data
 
 This document lists ways to improve how `xaidata.datasets` loads the raw data, with their pros and
-cons and the edge cases they must handle. Nothing here is implemented or decided.
+cons and the edge cases they must handle.
+
+**The design is final since 2026-12-28:** every decision of section 13 is accepted as proposed.
+Section 0 says what is already on `main`, and section 12 gives the order of the work. One fact is
+still to check before classifying two columns of FICO HELOC (section 10.4).
 
 _Probe_ marks a statement that was run on 2026-12-28 at commit `a536c05`, with polars 2.2.0 and
-scikit-learn 1.10.0, on the real downloads or on a small example.
+scikit-learn 1.10.0, on the real downloads or on a small example. Sections 0, 7 and 8 were updated
+at commit `ff61ec8`.
 
 The constraint of [`datasets.md`](datasets.md) stays: **a loader returns the raw data**. The ideas
 below describe, check or protect the values. None of them imputes, scales or filters by default.
+
+## 0. Where we are
+
+| Change                                                        | Pull request |
+| ------------------------------------------------------------- | ------------ |
+| `XAI_DATA_DIR` sets the data directory                        | #20          |
+| COMPAS dates and datetimes are parsed, cache `version` 2      | #21          |
+| The CSV file of FICO HELOC is read with declared integer types | #21          |
+| `RawData.show_summary` prints the columns with `rich`         | #22          |
+
+On the branch of #21, the tests of the real downloads passed, including the equality of the two
+sources of FICO HELOC (_probe_).
 
 ## 1. Missing values
 
@@ -97,13 +114,14 @@ the real downloads check its shape.
 Edge cases:
 
 - **Casting floats to integers truncates silently.** `[1.5, -7.9]` cast to `Int64` gives `[1, -7]`
-  (_probe_). The FICO loader casts every feature this way, for both sources. The current data gives
-  the same frame from both, but a changed OpenML copy with fractions would not raise. The cast
-  should check that no value changes.
+  (_probe_). The CSV file of FICO is now read with integer types, so a fraction raises. The OpenML
+  copy is still cast this way: a changed copy with fractions would not raise. The cast should check
+  that no value changes.
 - **Unknown category.** Casting to a `pl.Enum` raises `InvalidOperationError` (_probe_). This is the
   wanted behaviour, but the error names no column. A schema check can give a clearer message.
 - **Late type changes.** A column that looks like an integer at the start of a file and has a float
-  later raises with the default type inference (_probe_). A declared schema removes the inference.
+  later raises with the default type inference (_probe_). Credit Card Fraud and FICO declare their
+  types; COMPAS still infers them from the whole file.
 - **Empty frame.** A source that returns no row should be an error, not a saved Parquet file.
 - **Null in a target.** No current target has one. A check should reject it, or the dataset should
   say that it can happen.
@@ -129,6 +147,8 @@ Other edge cases:
 
 - **`version` is not incremented** after a change of `_read`: old caches stay in use. A test can
   compare the schema of section 2 with the loaded frame.
+- **`version` is incremented**, as for COMPAS in #21: with `download=False`, the dataset is reported
+  as not available, although the valid CSV file is on the disk (see "Offline" below).
 - **A schema or target that changes** without a new `version`: `load` should report a stale cache,
   not a missing column.
 - **Two processes** download the same dataset: each writes in its own temporary directory and moves
@@ -179,20 +199,306 @@ Credit Card Fraud takes about 67 MB in memory (_probe_). The current datasets do
 `load`. A `pl.scan_parquet` variant, to select columns before reading, can wait for a larger
 dataset.
 
-## 8. Proposed order
+## 8. Column types
+
+The types of the four datasets now come from three places: declared (Credit Card Fraud, the CSV
+file of FICO), inferred then cast (COMPAS), and given by a library (California Housing, the OpenML
+copy of FICO).
+
+COMPAS has 53 columns: 20 integer, 13 string, 12 date, 2 datetime and 6 enum (_probe_). The string
+columns are of four kinds:
+
+| Columns                                        | Distinct values | Possible type         |
+| ---------------------------------------------- | --------------- | --------------------- |
+| `name`, `first`, `last`, the case numbers      | 819 to 7192     | string (identifiers)  |
+| `c_charge_desc`, `r_charge_desc`, `vr_charge_desc` | 83 to 437   | string (free text)    |
+| `r_charge_degree`, `vr_charge_degree`          | 9 or 10         | enum                  |
+| `type_of_assessment`, `v_type_of_assessment`   | 1               | string, or enum       |
+
+| Idea                                                       | Pros                                   | Cons                                          |
+| ---------------------------------------------------------- | -------------------------------------- | --------------------------------------------- |
+| T1. Casts in each `_read` (current)                        | Flexible                               | Types are spread in the code, partly inferred |
+| T2. A declared `schema` per dataset, for all sources       | One place; also the check of V2        | Long for COMPAS                               |
+| T3. Infer, then check against a schema saved in the tests  | Little code in `src`                   | Users are not protected                       |
+
+**Proposal: T2.** `_read` gives the schema to the reader, or casts to it with a check that no value
+changes. Enums for `r_charge_degree` and `vr_charge_degree` are part of it.
+
+Edge cases:
+
+- **Dates** are read from one fixed format, and another one raises. A new source with another
+  format declares its own.
+- **Time zones:** the COMPAS datetimes have none in the file, and none is assumed.
+- **Inconsistent values:** in 206 rows, `c_jail_out` is before `c_jail_in` (_probe_). They are
+  values of the source, so the loader keeps them. The user guide could mention it.
+- **Empty columns:** `violent_recid` has no value. Its `Int64` type is a choice, not something read
+  from the file.
+- **Booleans written as 0 and 1** (`is_recid`, `event`) stay integers, as in the source.
+- **Identifiers that look like numbers** must be declared as strings, or leading zeros are lost.
+
+## 9. Summaries
+
+`show_summary` (#22) summarizes one loaded dataset. It counts nulls only, so FICO HELOC shows 0
+missing values: the codes are only visible as a minimum of -9 (_probe_).
+
+| Idea                                                           | Pros                                 | Cons                                                   |
+| -------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------ |
+| S1. A `missing` column that counts nulls and codes (needs M2)  | Shows what a user needs to know      | Depends on the metadata being right                    |
+| S2. An overview of all datasets, from class attributes         | No download                          | Sizes and tasks must be declared, and can get outdated |
+| S3. An overview from the datasets on the disk                  | Real values                          | Loads each file; says nothing about the others         |
+| S4. Show the number of duplicated rows                         | Warns about leakage between splits   | Costly on a large frame                                |
+
+**Proposal: S1, then S2** once the schema and the number of rows are declared (V3), since the
+overview can use them and `download` checks them.
+
+Edge cases: a column of lists or structs, a very wide frame (a table of hundreds of rows), and a
+narrow terminal, where long column names fold.
+
+## 10. Feature types
+
+**Requirement:** each feature is `categorical`, `ordinal` or `numerical`, and these types are easy
+to find.
+
+| Type          | Values                        | Examples                                     |
+| ------------- | ----------------------------- | -------------------------------------------- |
+| `categorical` | Levels with no order          | `sex`, `race`                                |
+| `ordinal`     | Levels with an order          | `age_cat`, `score_text`                      |
+| `numerical`   | Quantities, where gaps matter | `age`, `priors_count`, `Amount`, `MedInc`    |
+
+### 10.1 Where the types come from
+
+The column type of polars is not enough: a `pl.Enum` has an order whether or not it means
+something, and an integer can be a quantity, a level or a flag.
+
+| Idea                                                   | Pros                              | Cons                                              |
+| ------------------------------------------------------ | --------------------------------- | ------------------------------------------------- |
+| F1. Infer from the polars type                         | Nothing to declare                | Cannot tell `ordinal` from `categorical`          |
+| F2. Declared by each dataset                           | Explicit and checked              | One entry per feature, a judgement to document    |
+| F3. F2, and F1 as a default for data built by the user | Works on any frame                | A wrong default can go unnoticed                  |
+
+**Decided: F2.** The type of a column is part of the declared schema (T2), so a feature cannot be
+added without one. A user who builds a `RawData` gives the types or gets none: no guess.
+
+### 10.2 How to find them
+
+```python
+raw.feature_types  # {"sex": "categorical", "age_cat": "ordinal", "age": "numerical", ...}
+raw.categorical_features  # ("sex", "race", ...)
+raw.ordinal_features  # ("age_cat", "score_text", ...)
+raw.numerical_features  # ("age", "priors_count", ...)
+raw.frame.select(raw.ordinal_features)
+```
+
+- The names follow the order of the columns of the frame.
+- The values are a `StrEnum`, `FeatureType`, so `"ordinal"` also works.
+- `show_summary` gets a column with the type of each feature.
+- The levels of an ordinal column are, from the lowest, the categories of its `pl.Enum` for strings,
+  and its sorted values for integers.
+
+### 10.3 Columns that are not features
+
+Targets, identifiers (`id`, `name`), dates and free text are none of the three types. They are left
+out of `feature_types`, and listed with their role (I2), so that a test can check that every column
+has either a feature type or a role. A date becomes a feature only after a transformation, such as
+a duration.
+
+### 10.4 First classification
+
+A proposal, to check against the documentation of each source:
+
+| Dataset            | `categorical`                                                                  | `ordinal`                                                         | `numerical`        |
+| ------------------ | ------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ------------------ |
+| California Housing | none                                                                           | none                                                              | the 8 features     |
+| Credit Card Fraud  | none                                                                           | none                                                              | the 30 features    |
+| COMPAS             | `sex`, `race`, `c_charge_degree`, the flags (`is_recid`, `is_violent_recid`)   | `age_cat`, `score_text`, `v_score_text`, the two decile scores    | the counts, `age`  |
+| FICO HELOC         | to decide for `MaxDelq2PublicRecLast12M` and `MaxDelqEver`                     | the same two, if their codes are ordered                          | the 21 others      |
+
+Edge cases:
+
+- **FICO delinquency codes.** The catalog describes them as ordinal. From memory, some codes mean
+  "unknown delinquency" or "all other", which have no place in the order: check the data dictionary.
+  If so, they must be treated as missing or the column as categorical.
+- **Missing-value codes** (-7, -8, -9) are not levels, and not quantities. An ordinal or numerical
+  column can hold them until `replace_missing_values` is used (section 1).
+- **Binary columns** are `categorical` (decided). There is no fourth type, `binary`.
+- **A level absent from the data** stays in the enum, so two subsets have the same levels.
+- **Some COMPAS flags and scores leak the target** (`is_recid`): a type does not make a column a
+  safe feature.
+
+### 10.5 Two more types: `unknown` and `mixed`
+
+| Type      | Meaning                                                  | Example                                |
+| --------- | -------------------------------------------------------- | -------------------------------------- |
+| `unknown` | The type has not been established                        | A column of a `RawData` built by a user |
+| `mixed`   | The values of the column are of more than one type       | Ordered levels, plus "other" codes     |
+
+**`unknown`** gives every column a type, so `column_types` is complete and a missing declaration can
+be seen. It fits decision 11: it is declared, or it is the default of a user's data, and nothing is
+guessed. `raw.unknown_features` lists these columns, and no other list includes them. A test
+requires that the built-in datasets have none, unless the source really does not say, with the
+reason in the docstring.
+
+**`mixed`** describes a column that no single type fits, such as the FICO delinquency columns if
+their data dictionary confirms the "unknown delinquency" and "all other" codes.
+
+| Idea                                                       | Pros                                   | Cons                                                |
+| ---------------------------------------------------------- | -------------------------------------- | --------------------------------------------------- |
+| X1. `mixed` as a label only                                | Honest and simple                      | A program cannot tell what to do with the column    |
+| X2. `mixed` with its parts: which values are of which type | A program can split the column         | More metadata, which no current paper needs yet     |
+| X3. No `mixed`: missing codes, then the remaining type     | Fewer types                            | Does not work when a value is neither               |
+
+**Proposal: X1**, with the parts written in the docstring, and X2 when code needs them.
+
+A numerical column with missing-value codes is **not** `mixed`: the codes are listed in
+`missing_values` (section 1). Otherwise most FICO features would be `mixed`.
+
+Edge case: code that treats every feature by its type must handle `mixed` and `unknown`, and should
+raise rather than skip the column silently.
+
+### 10.6 Targets
+
+A target needs a type too: it decides the loss and the metric.
+
+| Idea                                                             | Pros                                   | Cons                                        |
+| ---------------------------------------------------------------- | -------------------------------------- | ------------------------------------------- |
+| G1. The same types for every column, and a task derived from them | One concept; a column can change role  | The task needs the levels to be declared    |
+| G2. A separate `TargetType` (`binary`, `multiclass`, ...)        | Says directly what a user looks for    | Two sets of types to keep consistent        |
+| G3. No type for targets                                          | Nothing to do                          | Each user finds the task by hand            |
+
+**Proposal: G1.** The types become `ColumnType` and `raw.column_types` covers every typed column.
+`raw.feature_types` is the same without the targets, and `raw.target_types` has only them. The task
+follows:
+
+| Target type   | Levels | Task                    |
+| ------------- | ------ | ----------------------- |
+| `numerical`   |        | regression              |
+| `categorical` | 2      | binary classification   |
+| `categorical` | 3 or more | multiclass classification |
+| `ordinal`     |        | ordinal regression      |
+
+The current targets are `MedHouseVal` (numerical), and `two_year_recid`, `Class` and
+`RiskPerformance` (categorical, 2 levels). `ExternalRiskEstimate` is numerical, so using it as the
+target of FICO gives a regression with no other declaration.
+
+**Decided: binary and multiclass classification are two separate tasks.** The task is readable
+directly, one per target, as values of a `StrEnum`, `TaskType`:
+
+```python
+raw.tasks  # {"two_year_recid": "binary_classification"}
+```
+
+The other values are `multiclass_classification`, `regression` and `ordinal_regression`. None of the
+four current datasets is multiclass, so a unit test must cover it.
+
+Edge cases:
+
+- **One level** is not a classification task, and is an error in a declaration.
+- **Levels come from the declaration, not the data:** a subset with no fraud is still a binary
+  task. Integer targets have no `pl.Enum`, so their levels are declared too.
+- **Positive class:** `1` for `Class` and `two_year_recid`, `Bad` for `RiskPerformance`. It should
+  be declared, not taken from the order of the levels.
+- **Imbalance:** 492 frauds in 284807 transactions. `show_summary` could show the count of each
+  level of a categorical target.
+- **Several targets** can have different types, so the task is per target.
+- **`unknown` or `mixed` target:** no task, and asking for it raises.
+
+## 11. `RawData`
+
+### 11.1 What it is
+
+`RawData` is what every loader returns: `fetch_dataset`, the `fetch_*` functions, and the `load`
+and `fetch` methods of the classes. It is a frozen dataclass, in `xaidata.datasets.base`:
+
+| Member         | Type              | Content                                                       |
+| -------------- | ----------------- | ------------------------------------------------------------- |
+| `frame`        | `pl.DataFrame`    | The source values, one row per example, targets included      |
+| `target_names` | `tuple[str, ...]` | The names of the target columns                               |
+| `license`      | `str`             | The license, or what is known about it                        |
+| `show_summary` | method            | Prints the size, targets, license and columns with `rich`     |
+
+It checks one thing when it is built: each target is a column of the frame. It does not split the
+features from the targets, and nothing in it is encoded or imputed.
+
+### 11.2 Limits (_probe_)
+
+- **`==` raises.** Comparing two `RawData`, even built from the same frame object, raises
+  `TypeError: the truth value of a DataFrame is ambiguous`.
+- **`hash` raises**, since a DataFrame is not hashable.
+- **Frozen, but the frame is not.** `raw.frame.drop_in_place("y")` works, and `target_names` then
+  names a missing column. The attributes cannot be replaced, but the frame can be changed in place.
+- **The type of `target_names` is not checked.** The string `"y"`, a list, `("y", "y")` and `()` are
+  accepted. A string with a longer name fails with a message about its first letter.
+- **The repr prints the frame**, so rows of real people show up in logs for COMPAS.
+- **It does not say where the data comes from:** no dataset name, source or `version`.
+
+### 11.3 Ideas
+
+| Idea                                                               | Pros                                                  | Cons                                                   |
+| ------------------------------------------------------------------ | ----------------------------------------------------- | ------------------------------------------------------ |
+| R1. Equality with `coola.equality.objects_are_equal`               | Fixes `==`; useful in tests                           | A second method to register, for `coola` itself        |
+| R2. A short repr: name, shape, targets                             | Readable; no personal data in logs                    | The frame is one attribute away                        |
+| R3. Validate `target_names`: a tuple, no repeated name             | Clear errors                                          | Stricter: a list is rejected or converted              |
+| R4. `features()` and `targets()`, returning two frames             | The most common next step                             | `features` would include identifiers and leaks (I2)    |
+| R5. Provenance: `name`, `source`, `version`                        | Results can say which data they used                  | More arguments for a user who builds one               |
+| R6. Metadata: `missing_values`, column roles, task                 | One place for sections 1 and 5                        | Many fields; better grouped in a `metadata` object     |
+| R7. `replace_frame(frame)`, a new `RawData` with the same metadata | Keeps the license and targets through preprocessing   | It is then no longer "raw"                             |
+| R8. Return a clone of the frame, or document that it is shared     | A change cannot break another user of the object      | `clone` is cheap, but does not stop a change in place  |
+
+**Proposal:** R1, R2 and R3 first, as they fix what is broken or surprising. Then R5, and R6 when
+`missing_values` is added. R4 waits for the column roles, so that it can leave out leaks. For R8,
+document only: each call of `load` already reads a new frame.
+
+Edge cases:
+
+- **Equality:** `NaN` values and nulls must compare equal to themselves, and the order of rows and
+  the types count.
+- **New fields** need a default, so that `RawData(frame=..., target_names=..., license=...)` still
+  works.
+- **No target:** `()` is accepted today. It can be kept for unsupervised data; the summary then
+  shows an empty list of targets.
+- **Several targets:** FICO has two possible ones (section 1.1), while `target_names` holds the one
+  of the dataset.
+
+## 12. Proposed order
 
 One pull request each:
 
-1. Check the casts of FICO, and give a clear error for an unreadable Parquet file (bug fixes).
-2. Declare the schema and number of rows of each dataset, checked in `download` (V3).
-3. `RawData.missing_values` and `replace_missing_values` (M2, M4), and correct the FICO recipe of
-   the user guide.
-4. Retries (W1).
-5. Column roles (I2).
+1. Check the cast of the OpenML copy of FICO, and give a clear error for an unreadable Parquet file
+   (bug fixes).
+2. Declare the schema and number of rows of each dataset, checked in `download` (T2, V3).
+3. Build the Parquet file from a valid local file when `download=False`.
+4. `RawData.missing_values` and `replace_missing_values` (M2, M4), count the codes in the summary
+   (S1), and correct the FICO recipe of the user guide.
+5. Retries (W1).
+6. Column roles (I2), then an overview of the datasets (S2).
 
-## 9. Open questions
+The column types, the tasks and the positive class (section 10) come with the schema of step 2, and
+the provenance and the metadata object (R5, R6) with step 4.
 
-1. Should `replace_missing_values` be in `xaidata.datasets` or in `xaidata.utils`?
-2. Are nulls that are structural, as in the `r_*` columns of COMPAS, listed in the metadata?
-3. Should a changed number of rows be an error or a warning?
-4. Is a source without a pinned content (scikit-learn, OpenML) acceptable once V3 exists?
+The fixes of `RawData` (R1 to R3, section 11) are independent, and can be done with step 1.
+
+## 13. Decisions
+
+| Question                                                                    | Decision                    |
+| --------------------------------------------------------------------------- | --------------------------- |
+| 1. How are missing-value codes exposed?                                     | M2 and M4                   |
+| 2. Does `replace_missing_values` go in `xaidata.datasets` or `xaidata.utils`? | `datasets`: it takes `RawData` |
+| 3. Are the structural nulls of COMPAS listed in the metadata?               | No: they are already nulls  |
+| 4. Is the schema declared for every dataset?                                | Yes (T2)                    |
+| 5. Is a changed number of rows an error or a warning?                       | Error                       |
+| 6. Is a source without pinned content (scikit-learn, OpenML) acceptable?    | Yes, once V3 exists         |
+| 7. Does `download=False` allow building the Parquet file from local files?  | Yes                         |
+| 8. Is an overview of all the datasets wanted?                               | Yes, after V3 (S2)          |
+| 9. Are `==`, the repr and the checks of `RawData` fixed (R1 to R3)?          | Yes                         |
+| 10. Does `RawData` get provenance, and metadata in one object (R5, R6)?     | Yes                         |
+
+Added later:
+
+| Question                                                                     | Decision |
+| ---------------------------------------------------------------------------- | -------- |
+| 13. Are `unknown` and `mixed` column types added, with `mixed` as a label only (X1)? | Yes |
+| 14. Do targets use the same types, with a derived task (G1)?                 | Yes      |
+| 15. Is the positive class of a binary target declared?                       | Yes      |
+
+All of them were accepted on 2026-12-28, together with the separation of binary and multiclass
+classification (section 10.6).
