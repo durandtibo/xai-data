@@ -268,7 +268,9 @@ loaded. `load` runs the same checks on the Parquet file.
 To add a dataset, derive from `BaseDataset`, set `info` and `files`, and implement `read`, which
 builds the frame from the downloaded files. `xaidata.utils.csv.read_csv` reads a CSV file with the
 types of a schema. `info` needs a `name` and `columns`, each with its
-`dtype`:
+`dtype`. The name has lowercase letters, digits and underscores, the `filename` of a `RemoteFile`
+is a file name without directory, the files of a dataset have different names and `sha256` is 64
+hexadecimal characters:
 
 ```pycon
 >>> from xaidata.core import BaseDataset, Column, DatasetInfo, RemoteFile

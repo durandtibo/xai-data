@@ -64,8 +64,8 @@ def register_dataset(cls: type[BaseDataset], *, exist_ok: bool = False) -> None:
     Raises:
         coola.registry.AlreadyRegisteredError: if a dataset is already
             registered under the name and ``exist_ok`` is ``False``.
-        ValueError: if ``cls.info`` has no name, no columns or a column
-            without ``dtype``.
+        ValueError: if ``cls`` does not declare what a dataset needs,
+            see ``BaseDataset.check_info``.
 
     Example:
         ```pycon
