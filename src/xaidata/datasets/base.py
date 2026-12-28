@@ -4,8 +4,8 @@ from __future__ import annotations
 
 __all__ = ["BaseDataset", "RemoteFile", "get_data_dir"]
 
+import importlib
 import os
-import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -17,6 +17,7 @@ from coola.utils.path import sanitize_path
 
 from xaidata.datasets.raw import RawData
 from xaidata.utils.download import download_file
+from xaidata.utils.imports import check_dotenv, is_dotenv_available
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -30,11 +31,9 @@ ENV_FILE = ".env"
 def _read_env_file_value(path: Path, name: str) -> str | None:
     r"""Read the value of a variable in a ``.env`` file.
 
-    The lines are ``NAME=value``, optionally preceded by ``export``. The
-    value can be quoted with ``'`` or ``"``. A ``#`` at the start of an
-    unquoted value or after a space starts a comment. The variables in a
-    value (for example ``$HOME``) are not expanded. The file is not
-    loaded in the environment.
+    The file is parsed by ``python-dotenv``, without expanding the
+    variables of the values (for example ``$HOME``). It is not loaded in
+    the environment.
 
     Args:
         path: The path of the file.
@@ -43,18 +42,20 @@ def _read_env_file_value(path: Path, name: str) -> str | None:
     Returns:
         The value of the last assignment of the variable, or ``None``
             if the file does not exist or does not assign it.
+
+    Raises:
+        MissingPackageError: if ``python-dotenv`` is not installed and
+            the file contains ``name``, so its value is not ignored
+            without a word.
     """
     if not path.is_file():
         return None
-    result = None
-    for line in path.read_text(encoding="utf-8-sig").splitlines():
-        key, separator, value = line.strip().removeprefix("export ").partition("=")
-        if not separator or key.strip() != name:
-            continue
-        value = value.strip()
-        quoted = re.match(r"""(["'])(.*?)\1""", value)
-        result = quoted[2] if quoted else re.split(r"(?:^|\s)#", value)[0].rstrip()
-    return result
+    if not is_dotenv_available():
+        if name.encode() in path.read_bytes():
+            check_dotenv()
+        return None
+    dotenv = importlib.import_module("dotenv")
+    return dotenv.dotenv_values(path, interpolate=False, encoding="utf-8-sig").get(name)
 
 
 def get_data_dir(data_dir: Path | str | None = None) -> Path:
@@ -65,13 +66,17 @@ def get_data_dir(data_dir: Path | str | None = None) -> Path:
             is set and not empty among the environment variable
             ``XAI_DATA_DIR`` and ``XAI_DATA_DIR`` in the ``.env``
             file of the current working directory, otherwise
-            ``~/.cache/xaidata/datasets``.
+            ``~/.cache/xaidata/datasets``. Reading the ``.env`` file
+            needs the ``dotenv`` extra.
 
     Returns:
         The absolute path of the directory, with ``~`` expanded and the
             symbolic links resolved. It is not created.
 
     Raises:
+        MissingPackageError: if ``python-dotenv`` is not installed and
+            the ``.env`` file that would be read contains
+            ``XAI_DATA_DIR``.
         ValueError: if the directory is a ``file://`` URI with a remote
             host, or if the home directory of ``~user`` cannot be found.
 

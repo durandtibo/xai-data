@@ -4,7 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from tests.conftest import sklearn_available
+from tests.conftest import dotenv_available, sklearn_available
 
 ROOT = Path(__file__).parents[2]
 
@@ -26,6 +26,7 @@ def test_package_checks() -> None:
     assert result.returncode == 0, result.stderr
 
 
+@dotenv_available
 @sklearn_available
 def test_package_checks_all_extras() -> None:
     result = subprocess.run(

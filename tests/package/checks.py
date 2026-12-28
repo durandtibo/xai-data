@@ -35,7 +35,10 @@ logger: logging.Logger = logging.getLogger(__name__)
 PACKAGE = "xaidata"
 
 # Extra name -> (distribution, module) that the extra installs.
-EXTRAS = {"sklearn": ("scikit-learn", "sklearn")}
+EXTRAS = {
+    "dotenv": ("python-dotenv", "dotenv"),
+    "sklearn": ("scikit-learn", "sklearn"),
+}
 
 
 def check_version() -> None:
