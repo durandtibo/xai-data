@@ -11,12 +11,9 @@ import polars as pl
 import pytest
 from rich.console import Console
 
+from xaidata.core import BaseDataset, Column, DatasetInfo, RemoteFile
 from xaidata.datasets import (
-    BaseDataset,
-    Column,
-    DatasetInfo,
     FicoHelocDataset,
-    RemoteFile,
     fetch_dataset,
     list_datasets,
     register_dataset,

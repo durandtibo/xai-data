@@ -9,7 +9,8 @@ import polars as pl
 import pytest
 
 from tests.conftest import downloads_enabled
-from xaidata.datasets import RawData, fetch_dataset, replace_missing_values
+from xaidata.core import RawData, replace_missing_values
+from xaidata.datasets import fetch_dataset
 from xaidata.datasets.fico import COLUMNS
 
 

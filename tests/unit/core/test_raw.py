@@ -8,7 +8,7 @@ import polars as pl
 import pytest
 from rich.console import Console
 
-from xaidata.datasets import Column, ColumnRole, ColumnType, DatasetInfo, RawData
+from xaidata.core import Column, ColumnRole, ColumnType, DatasetInfo, RawData
 
 #############################
 #     Tests for RawData     #

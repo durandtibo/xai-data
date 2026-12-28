@@ -42,7 +42,7 @@ class ColumnType(StrEnum):
 
     Example:
         ```pycon
-        >>> from xaidata.datasets import ColumnType
+        >>> from xaidata.core import ColumnType
         >>> ColumnType.ORDINAL == "ordinal"
         True
 
@@ -68,7 +68,7 @@ class ColumnRole(StrEnum):
 
     Example:
         ```pycon
-        >>> from xaidata.datasets import ColumnRole
+        >>> from xaidata.core import ColumnRole
         >>> ColumnRole.IDENTIFIER == "identifier"
         True
 
@@ -91,7 +91,7 @@ class TaskType(StrEnum):
 
     Example:
         ```pycon
-        >>> from xaidata.datasets import TaskType
+        >>> from xaidata.core import TaskType
         >>> TaskType.REGRESSION == "regression"
         True
 
@@ -132,7 +132,7 @@ class Column:
 
     Example:
         ```pycon
-        >>> from xaidata.datasets import Column
+        >>> from xaidata.core import Column
         >>> column = Column(type="categorical", levels=(0, 1), positive_class=1)
         >>> str(column.type)
         'categorical'
@@ -194,7 +194,7 @@ class DatasetInfo:
     Example:
         ```pycon
         >>> import polars as pl
-        >>> from xaidata.datasets import Column, DatasetInfo
+        >>> from xaidata.core import Column, DatasetInfo
         >>> info = DatasetInfo(
         ...     license="CC0 1.0",
         ...     targets=("y",),
@@ -239,7 +239,7 @@ class DatasetInfo:
         Example:
             ```pycon
             >>> import polars as pl
-            >>> from xaidata.datasets import Column, DatasetInfo
+            >>> from xaidata.core import Column, DatasetInfo
             >>> info = DatasetInfo(license="CC0 1.0", columns={"y": Column(pl.Int64)})
             >>> info.schema
             {'y': Int64}
@@ -266,7 +266,7 @@ def find_levels(column: Column, dtype: object) -> tuple[Any, ...] | None:
     Example:
         ```pycon
         >>> import polars as pl
-        >>> from xaidata.datasets.info import Column, find_levels
+        >>> from xaidata.core.info import Column, find_levels
         >>> find_levels(Column(), pl.Enum(["a", "b"]))
         ('a', 'b')
 
@@ -293,7 +293,7 @@ def find_task(column_type: str, levels: tuple[Any, ...] | None) -> TaskType | No
 
     Example:
         ```pycon
-        >>> from xaidata.datasets.info import find_task
+        >>> from xaidata.core.info import find_task
         >>> str(find_task("categorical", (0, 1)))
         'binary_classification'
 
@@ -338,7 +338,7 @@ def find_feature_names(
 
     Example:
         ```pycon
-        >>> from xaidata.datasets.info import Column, find_feature_names
+        >>> from xaidata.core.info import Column, find_feature_names
         >>> find_feature_names({"x": Column(), "y": Column()}, ("y",))
         ('x',)
 
@@ -374,7 +374,7 @@ def find_tasks(
 
     Example:
         ```pycon
-        >>> from xaidata.datasets.info import Column, find_tasks
+        >>> from xaidata.core.info import Column, find_tasks
         >>> tasks = find_tasks({"y": Column(type="numerical")}, ("y",), {})
         >>> {name: str(task) for name, task in tasks.items()}
         {'y': 'regression'}

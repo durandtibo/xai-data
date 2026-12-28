@@ -11,15 +11,15 @@ from coola.equality import objects_are_equal
 from coola.validation import validate_in
 from rich.console import Console
 
-from xaidata.datasets.display import make_summary
-from xaidata.datasets.info import Column, find_feature_names, find_tasks
+from xaidata.core.display import make_summary
+from xaidata.core.info import Column, find_feature_names, find_tasks
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
     import polars as pl
 
-    from xaidata.datasets.info import ColumnRole, ColumnType, DatasetInfo, TaskType
+    from xaidata.core.info import ColumnRole, ColumnType, DatasetInfo, TaskType
 
 
 @dataclass(frozen=True)
@@ -45,7 +45,7 @@ class RawData:
     Example:
         ```pycon
         >>> import polars as pl
-        >>> from xaidata.datasets import DatasetInfo, RawData
+        >>> from xaidata.core import DatasetInfo, RawData
         >>> raw = RawData(
         ...     pl.DataFrame({"age": [20], "label": [1]}),
         ...     DatasetInfo(license="CC0 1.0", targets=("label",)),
@@ -106,7 +106,7 @@ class RawData:
         Example:
             ```pycon
             >>> import polars as pl
-            >>> from xaidata.datasets import DatasetInfo, RawData
+            >>> from xaidata.core import DatasetInfo, RawData
             >>> raw = RawData(pl.DataFrame({"age": [20]}), DatasetInfo(license="CC0 1.0"))
             >>> str(raw.columns["age"].type)
             'unknown'
@@ -127,7 +127,7 @@ class RawData:
         Example:
             ```pycon
             >>> import polars as pl
-            >>> from xaidata.datasets import Column, DatasetInfo, RawData
+            >>> from xaidata.core import Column, DatasetInfo, RawData
             >>> info = DatasetInfo(
             ...     license="CC0 1.0", targets=("y",), columns={"y": Column(type="numerical")}
             ... )
@@ -165,7 +165,7 @@ class RawData:
         Example:
             ```pycon
             >>> import polars as pl
-            >>> from xaidata.datasets import Column, DatasetInfo, RawData
+            >>> from xaidata.core import Column, DatasetInfo, RawData
             >>> info = DatasetInfo(
             ...     license="CC0 1.0", columns={"sex": Column(roles=("sensitive",))}
             ... )
@@ -191,7 +191,7 @@ class RawData:
             >>> from io import StringIO
             >>> import polars as pl
             >>> from rich.console import Console
-            >>> from xaidata.datasets import DatasetInfo, RawData
+            >>> from xaidata.core import DatasetInfo, RawData
             >>> raw = RawData(pl.DataFrame({"age": [20]}), DatasetInfo(license="CC0 1.0"))
             >>> raw.show_summary(console=Console(file=StringIO()))
 

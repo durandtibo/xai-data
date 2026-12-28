@@ -2,10 +2,8 @@ r"""Contain the common interface of the datasets."""
 
 from __future__ import annotations
 
-__all__ = ["BaseDataset", "RemoteFile", "get_data_dir"]
+__all__ = ["BaseDataset", "RemoteFile"]
 
-import importlib
-import os
 from abc import ABC, abstractmethod
 from contextlib import nullcontext
 from dataclasses import dataclass, replace
@@ -14,90 +12,18 @@ from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, ClassVar
 
 import polars as pl
-from coola.utils.path import sanitize_path
 from rich.console import Console
 from rich.progress import Progress, SpinnerColumn, TextColumn
 
-from xaidata.datasets.raw import RawData
+from xaidata.core.check import check_frame
+from xaidata.core.data_dir import get_data_dir
+from xaidata.core.raw import RawData
 from xaidata.utils.download import download_file
-from xaidata.utils.imports import check_dotenv, is_dotenv_available
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from xaidata.datasets.info import DatasetInfo
-
-DATA_DIR_ENV_VAR = "XAI_DATA_DIR"
-ENV_FILE = ".env"
-
-
-def _read_env_file_value(path: Path, name: str) -> str | None:
-    r"""Read the value of a variable in a ``.env`` file.
-
-    The file is parsed by ``python-dotenv``, without expanding the
-    variables of the values (for example ``$HOME``). It is not loaded in
-    the environment.
-
-    Args:
-        path: The path of the file.
-        name: The name of the variable.
-
-    Returns:
-        The value of the last assignment of the variable, or ``None``
-            if the file does not exist or does not assign it.
-
-    Raises:
-        MissingPackageError: if ``python-dotenv`` is not installed and
-            the file contains ``name``, so its value is not ignored
-            without a word.
-    """
-    if not path.is_file():
-        return None
-    if not is_dotenv_available():
-        if name.encode() in path.read_bytes():
-            check_dotenv()
-        return None
-    dotenv = importlib.import_module("dotenv")
-    return dotenv.dotenv_values(path, interpolate=False, encoding="utf-8-sig").get(name)
-
-
-def get_data_dir(data_dir: Path | str | None = None) -> Path:
-    r"""Return the directory where the datasets are stored.
-
-    Args:
-        data_dir: The directory. ``None`` means the first value that
-            is set and not empty among the environment variable
-            ``XAI_DATA_DIR`` and ``XAI_DATA_DIR`` in the ``.env``
-            file of the current working directory, otherwise
-            ``~/.cache/xaidata/datasets``. Reading the ``.env`` file
-            needs the ``dotenv`` extra.
-
-    Returns:
-        The absolute path of the directory, with ``~`` expanded and the
-            symbolic links resolved. It is not created.
-
-    Raises:
-        MissingPackageError: if ``python-dotenv`` is not installed and
-            the ``.env`` file that would be read contains
-            ``XAI_DATA_DIR``.
-        ValueError: if the directory is a ``file://`` URI with a remote
-            host, or if the home directory of ``~user`` cannot be found.
-
-    Example:
-        ```pycon
-        >>> from xaidata.datasets import get_data_dir
-        >>> get_data_dir("/tmp/datasets").name
-        'datasets'
-
-        ```
-    """
-    if data_dir is None:
-        data_dir = (
-            os.environ.get(DATA_DIR_ENV_VAR)
-            or _read_env_file_value(Path(ENV_FILE), DATA_DIR_ENV_VAR)
-            or "~/.cache/xaidata/datasets"
-        )
-    return sanitize_path(data_dir)
+    from xaidata.core.info import DatasetInfo
 
 
 @dataclass(frozen=True)
@@ -111,7 +37,7 @@ class RemoteFile:
 
     Example:
         ```pycon
-        >>> from xaidata.datasets import RemoteFile
+        >>> from xaidata.core import RemoteFile
         >>> file = RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64)
         >>> file.filename
         'data.csv'
@@ -166,7 +92,7 @@ class BaseDataset(ABC):
     Example:
         ```pycon
         >>> import polars as pl
-        >>> from xaidata.datasets import BaseDataset, Column, DatasetInfo
+        >>> from xaidata.core import BaseDataset, Column, DatasetInfo
         >>> class ToyDataset(BaseDataset):
         ...     info = DatasetInfo(
         ...         name="toy",
@@ -202,9 +128,15 @@ class BaseDataset(ABC):
 
         Example:
             ```pycon
-            >>> from xaidata.datasets import CompasDataset
-            >>> CompasDataset.check_info()
-            'compas'
+            >>> import polars as pl
+            >>> from xaidata.core import BaseDataset, Column, DatasetInfo
+            >>> class ToyDataset(BaseDataset):
+            ...     info = DatasetInfo(name="toy", license="CC0 1.0", columns={"x": Column(pl.Int64)})
+            ...     def read(self, paths):
+            ...         return pl.DataFrame({"x": [1]})
+            ...
+            >>> ToyDataset.check_info()
+            'toy'
 
             ```
         """
@@ -229,9 +161,15 @@ class BaseDataset(ABC):
 
         Example:
             ```pycon
-            >>> from xaidata.datasets import CompasDataset
-            >>> CompasDataset().cache_path.name
-            'data-v3.parquet'
+            >>> import polars as pl
+            >>> from xaidata.core import BaseDataset, Column, DatasetInfo
+            >>> class ToyDataset(BaseDataset):
+            ...     info = DatasetInfo(name="toy", license="CC0 1.0", columns={"x": Column(pl.Int64)})
+            ...     def read(self, paths):
+            ...         return pl.DataFrame({"x": [1]})
+            ...
+            >>> ToyDataset().cache_path.name
+            'data-v1.parquet'
 
             ```
         """
@@ -280,7 +218,7 @@ class BaseDataset(ABC):
             # A dataset without file is downloaded by its ``read``, which reports no size.
             with nullcontext() if self.files else self._show_spinner(console):
                 frame = self.read(paths)
-            self._check_data(frame)
+            check_frame(frame, self.info)
             # The file is moved in place once complete, so a partial one is never loaded.
             path = Path(directory) / self.cache_path.name
             frame.write_parquet(path)
@@ -298,8 +236,14 @@ class BaseDataset(ABC):
 
         Example:
             ```pycon
-            >>> from xaidata.datasets import CaliforniaHousingDataset
-            >>> with CaliforniaHousingDataset()._show_spinner(None):
+            >>> import polars as pl
+            >>> from xaidata.core import BaseDataset, Column, DatasetInfo
+            >>> class ToyDataset(BaseDataset):
+            ...     info = DatasetInfo(name="toy", license="CC0 1.0", columns={"x": Column(pl.Int64)})
+            ...     def read(self, paths):
+            ...         return pl.DataFrame({"x": [1]})
+            ...
+            >>> with ToyDataset()._show_spinner(None):
             ...     pass
             ...
 
@@ -335,7 +279,7 @@ class BaseDataset(ABC):
             msg = f"Cannot read {self.cache_path}: call download(force=True) to build it again"
             raise RuntimeError(msg) from error
         try:
-            self._check_data(frame)
+            check_frame(frame, self.info)
         except RuntimeError as error:
             msg = f"{self.cache_path} is out of date: call download(force=True) to build it again"
             raise RuntimeError(msg) from error
@@ -369,56 +313,6 @@ class BaseDataset(ABC):
         if download:
             self.download(progress=progress)
         return self.load()
-
-    def _check_data(self, frame: pl.DataFrame) -> None:
-        r"""Check a frame, before it is saved and after it is loaded.
-
-        Args:
-            frame: The frame to check.
-
-        Raises:
-            RuntimeError: if the frame has no row, does not have
-                ``info.num_rows`` rows, does not match ``info.columns``,
-                or has a null in a target.
-        """
-        name, num_rows = self.info.name, self.info.num_rows
-        if frame.height == 0:
-            msg = f"The data of {name!r} has no row"
-            raise RuntimeError(msg)
-        if num_rows is not None and frame.height != num_rows:
-            msg = f"The data of {name!r} has {frame.height} rows, expected {num_rows}"
-            raise RuntimeError(msg)
-        self._check_schema(frame)
-        for target in self.info.targets:
-            if frame[target].null_count():
-                msg = f"The target {target!r} of {name!r} has null values"
-                raise RuntimeError(msg)
-
-    def _check_schema(self, frame: pl.DataFrame) -> None:
-        r"""Check the names, the order and the types of the columns.
-
-        Args:
-            frame: The frame to check.
-
-        Raises:
-            RuntimeError: if the frame does not match ``info.columns``.
-        """
-        expected = self.info.columns
-        if frame.columns != list(expected):
-            missing = [column for column in expected if column not in frame.columns]
-            unexpected = [column for column in frame.columns if column not in expected]
-            msg = (
-                f"The columns of {self.info.name!r} are not the expected ones (missing: "
-                f"{missing}, unexpected: {unexpected}, or in another order)"
-            )
-            raise RuntimeError(msg)
-        for column, declared in expected.items():
-            if frame.schema[column] != declared.dtype:
-                msg = (
-                    f"The column {column!r} has the type {frame.schema[column]}, "
-                    f"expected {declared.dtype}"
-                )
-                raise RuntimeError(msg)
 
     @abstractmethod
     def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:

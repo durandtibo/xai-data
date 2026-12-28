@@ -115,7 +115,7 @@ A `RawData` that you build declares only what its `DatasetInfo` says, so the oth
 
 ```pycon
 >>> import polars as pl
->>> from xaidata.datasets import Column, DatasetInfo, RawData
+>>> from xaidata.core import Column, DatasetInfo, RawData
 >>> info = DatasetInfo(
 ...     license="CC0 1.0",
 ...     targets=("label",),
@@ -241,7 +241,7 @@ The features use the special values -7 (condition not met), -8 (no usable trade 
 `replace_missing_values` replaces them by nulls in a new frame:
 
 ```pycon
->>> from xaidata.datasets import replace_missing_values
+>>> from xaidata.core import replace_missing_values
 >>> raw = fetch_dataset("fico_heloc")  # doctest: +SKIP
 >>> frame = replace_missing_values(raw)  # doctest: +SKIP
 
@@ -251,6 +251,10 @@ The three codes become the same null, so the reason is lost. `ExternalRiskEstima
 if you use it as a regression target, drop the rows where it is null.
 
 ## Common interface
+
+`xaidata.datasets` has the datasets and the functions to load them by name. What is needed to define
+a dataset or to handle a `RawData`, such as `BaseDataset`, `Column` or `replace_missing_values`, is
+in `xaidata.core`.
 
 Each dataset is a `BaseDataset` with the methods `download`, `is_downloaded`, `load` (from the
 disk only) and `fetch` (download if needed, then load), which return a `RawData`. If the Parquet
@@ -267,13 +271,8 @@ types of a schema. `info` needs a `name` and `columns`, each with its
 `dtype`:
 
 ```pycon
->>> from xaidata.datasets import (
-...     BaseDataset,
-...     Column,
-...     DatasetInfo,
-...     RemoteFile,
-...     register_dataset,
-... )
+>>> from xaidata.core import BaseDataset, Column, DatasetInfo, RemoteFile
+>>> from xaidata.datasets import register_dataset
 >>> from xaidata.utils.csv import read_csv
 >>> class MyDataset(BaseDataset):
 ...     info = DatasetInfo(

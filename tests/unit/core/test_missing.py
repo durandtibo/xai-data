@@ -6,8 +6,8 @@ import polars as pl
 import pytest
 from coola.equality import objects_are_equal
 
-from xaidata.datasets import Column, DatasetInfo, RawData, replace_missing_values
-from xaidata.datasets.missing import find_missing_codes
+from xaidata.core import Column, DatasetInfo, RawData, replace_missing_values
+from xaidata.core.missing import find_missing_codes
 
 
 def make_raw(frame: pl.DataFrame, codes: dict[str, tuple[Any, ...]]) -> RawData:
