@@ -562,6 +562,46 @@ def test_base_dataset_fetch_no_download(dataset: FakeDataset, download: Any) -> 
     download.assert_not_called()
 
 
+def test_base_dataset_fetch_no_download_local_file(dataset: FakeDataset, download: Any) -> None:
+    dataset.path.mkdir()
+    dataset.path.joinpath("data.csv").write_bytes(CONTENT)
+    assert dataset.fetch(download=False).frame["files"].to_list() == ["data.csv"]
+    download.assert_not_called()
+
+
+def test_base_dataset_fetch_no_download_corrupted_file(dataset: FakeDataset) -> None:
+    dataset.path.mkdir()
+    dataset.path.joinpath("data.csv").write_bytes(b"corrupted")
+    with pytest.raises(RuntimeError, match=r"call download first"):
+        dataset.fetch(download=False)
+    assert not dataset.is_downloaded()
+
+
+def test_base_dataset_fetch_no_download_without_file(tmp_path: Path) -> None:
+    class LibraryDataset(FakeDataset):
+        files = ()
+
+    dataset = LibraryDataset(data_dir=tmp_path)
+    with pytest.raises(RuntimeError, match=r"call download first"):
+        dataset.fetch(download=False)
+    assert not dataset.path.exists()
+
+
+def test_base_dataset_write_cache(dataset: FakeDataset) -> None:
+    dataset.path.mkdir()
+    dataset._write_cache((FILE,))
+    assert pl.read_parquet(dataset.cache_path)["files"].to_list() == ["data.csv"]
+    assert [path.name for path in dataset.path.iterdir()] == ["data-v1.parquet"]
+
+
+def test_base_dataset_write_cache_invalid_data(tmp_path: Path) -> None:
+    dataset = SchemaDataset(data_dir=tmp_path)
+    dataset.path.mkdir()
+    with pytest.raises(RuntimeError, match=r"has 1 rows, expected 2"):
+        dataset._write_cache((FILE,))
+    assert not dataset.is_downloaded()
+
+
 def test_raw_data_show_summary_console() -> None:
     stream = StringIO()
     raw = RawData(frame=pl.DataFrame({"age": [20]}), target_names=(), license="CC0 1.0")
