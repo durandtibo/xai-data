@@ -4,12 +4,11 @@ from __future__ import annotations
 
 __all__ = ["BaseDataset", "RawData", "RemoteFile", "get_data_dir"]
 
-import copy
 import hashlib
 import os
 import re
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, Any, ClassVar
@@ -129,7 +128,8 @@ class RawData:
     values in the same order; a null or ``NaN`` is equal to itself. The
     object is not hashable, and its frame is not copied: a change of
     the frame in place changes the object. The representation gives only
-    the shape and the targets, so no value of the data is shown.
+    the name, if any, the shape and the targets, so no value of the data
+    is shown.
 
     Args:
         frame: The source values, one row per example.
@@ -139,9 +139,10 @@ class RawData:
             when none is declared. It may be inaccurate or out of
             date: check the original source, and that its terms allow
             your use case.
-        metadata: What is declared about the columns: their types,
-            roles, levels and positive classes. Nothing is declared by
-            default, so every column is ``unknown``.
+        metadata: What is declared about the dataset: its name, source
+            and version, and the types, roles, levels and positive
+            classes of the columns. Nothing is declared by default, so
+            every column is ``unknown``.
 
     Raises:
         TypeError: if ``target_names`` is not a tuple.
@@ -204,8 +205,10 @@ class RawData:
         )
 
     def __repr__(self) -> str:
+        name = "" if self.metadata.name is None else f"name={self.metadata.name!r}, "
         return (
-            f"{type(self).__qualname__}(shape={self.frame.shape}, target_names={self.target_names})"
+            f"{type(self).__qualname__}({name}shape={self.frame.shape}, "
+            f"target_names={self.target_names})"
         )
 
     @property
@@ -399,7 +402,8 @@ class BaseDataset(ABC):
 
     A child class can declare the class attribute ``metadata``, the
     types, roles, levels and positive classes of the columns, which
-    ``load`` copies in the ``RawData``.
+    ``load`` copies in the ``RawData`` with the ``name``, the
+    ``version`` and the source of the data.
 
     Args:
         data_dir: The directory of the datasets, see ``get_data_dir``.
@@ -522,7 +526,9 @@ class BaseDataset(ABC):
             frame=frame,
             target_names=self.target_names,
             license=self.license,
-            metadata=copy.deepcopy(self.metadata),
+            metadata=replace(
+                self.metadata, name=self.name, source=self._data_source(), version=self.version
+            ),
         )
 
     def fetch(self, *, download: bool = True) -> RawData:
@@ -650,6 +656,18 @@ class BaseDataset(ABC):
             The files.
         """
         return self.files
+
+    def _data_source(self) -> str | None:
+        r"""Describe where the data comes from.
+
+        A child class without file, or with several sources, overrides
+        it.
+
+        Returns:
+            The URLs of the files, separated by commas, or ``None`` if
+                the dataset has no file.
+        """
+        return ", ".join(file.url for file in self._remote_files()) or None
 
     def _is_valid(self, file: RemoteFile) -> bool:
         r"""Indicate if a file is on the disk and has the expected

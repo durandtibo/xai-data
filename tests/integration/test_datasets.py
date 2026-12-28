@@ -59,7 +59,9 @@ def test_fetch_downloads_and_loads(tmp_path: Path) -> None:
     dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
     raw = dataset.fetch()
     assert raw.frame.to_dicts() == [{"x": 1, "y": 0}]
-    assert dataset.fetch(download=False).frame.equals(raw.frame)
+    assert dataset.fetch(download=False) == raw
+    assert raw.metadata.name == "local"
+    assert raw.metadata.source == tmp_path.joinpath("source.csv").as_uri()
 
 
 def test_fetch_incorrect_digest(tmp_path: Path) -> None:

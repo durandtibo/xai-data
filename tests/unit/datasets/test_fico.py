@@ -7,7 +7,7 @@ import polars as pl
 import pytest
 
 from xaidata.datasets import FicoHelocDataset, fetch_fico_heloc
-from xaidata.datasets.fico import COLUMNS, FILENAME, _check_integers
+from xaidata.datasets.fico import COLUMNS, FILENAME, URL, _check_integers
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -77,6 +77,14 @@ def test_fico_heloc_dataset_remote_files_openml() -> None:
 def test_fico_heloc_dataset_remote_files_github() -> None:
     files = FicoHelocDataset(source="github")._remote_files()
     assert [file.filename for file in files] == [FILENAME]
+
+
+def test_fico_heloc_dataset_data_source_openml() -> None:
+    assert FicoHelocDataset()._data_source() == "https://www.openml.org/d/46932"
+
+
+def test_fico_heloc_dataset_data_source_github() -> None:
+    assert FicoHelocDataset(source="github")._data_source() == URL
 
 
 def test_fico_heloc_dataset_read_github(path: Path) -> None:

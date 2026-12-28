@@ -37,6 +37,11 @@ def test_california_housing_dataset_path(tmp_path: Path) -> None:
     assert CaliforniaHousingDataset(data_dir=tmp_path).path == tmp_path / "california_housing"
 
 
+def test_california_housing_dataset_data_source() -> None:
+    source = CaliforniaHousingDataset()._data_source()
+    assert source == "sklearn.datasets.fetch_california_housing"
+
+
 @sklearn_available
 def test_california_housing_dataset_read(tmp_path: Path) -> None:
     dataset = CaliforniaHousingDataset(data_dir=tmp_path)
