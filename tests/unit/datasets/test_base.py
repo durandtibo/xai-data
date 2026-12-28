@@ -80,7 +80,7 @@ def test_get_data_dir_file_uri_remote_host() -> None:
 
 
 def test_get_data_dir_env_var(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setenv("XAIDATA_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("XAI_DATA_DIR", str(tmp_path))
     assert get_data_dir() == tmp_path
 
 
@@ -89,9 +89,9 @@ def test_get_data_dir_default(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, value: str | None
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.delenv("XAIDATA_DATA_DIR", raising=False)
+    monkeypatch.delenv("XAI_DATA_DIR", raising=False)
     if value is not None:
-        monkeypatch.setenv("XAIDATA_DATA_DIR", value)
+        monkeypatch.setenv("XAI_DATA_DIR", value)
     assert get_data_dir() == Path.home().joinpath(".cache", "xaidata", "datasets").resolve()
 
 
@@ -100,10 +100,10 @@ def test_get_data_dir_env_file(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, value: str | None
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.delenv("XAIDATA_DATA_DIR", raising=False)
+    monkeypatch.delenv("XAI_DATA_DIR", raising=False)
     if value is not None:
-        monkeypatch.setenv("XAIDATA_DATA_DIR", value)
-    tmp_path.joinpath(".env").write_text("XAIDATA_DATA_DIR=~/from-file\n")
+        monkeypatch.setenv("XAI_DATA_DIR", value)
+    tmp_path.joinpath(".env").write_text("XAI_DATA_DIR=~/from-file\n")
     assert get_data_dir() == Path.home().resolve() / "from-file"
 
 
@@ -111,8 +111,8 @@ def test_get_data_dir_env_var_before_env_file(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("XAIDATA_DATA_DIR", "from-env")
-    tmp_path.joinpath(".env").write_text("XAIDATA_DATA_DIR=from-file\n")
+    monkeypatch.setenv("XAI_DATA_DIR", "from-env")
+    tmp_path.joinpath(".env").write_text("XAI_DATA_DIR=from-file\n")
     assert get_data_dir() == tmp_path / "from-env"
 
 
@@ -120,7 +120,7 @@ def test_get_data_dir_argument_before_env_file(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    tmp_path.joinpath(".env").write_text("XAIDATA_DATA_DIR=from-file\n")
+    tmp_path.joinpath(".env").write_text("XAI_DATA_DIR=from-file\n")
     assert get_data_dir("argument") == tmp_path / "argument"
 
 
