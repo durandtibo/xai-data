@@ -280,7 +280,6 @@ types of a schema. `info` needs a `name` and `columns`, each with its
 ...
 ...     def read(self, paths):
 ...         return read_csv(paths["data.csv"], self.info.schema)
-...
 >>> register_dataset(MyDataset, exist_ok=True)
 
 ```

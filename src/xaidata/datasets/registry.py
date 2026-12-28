@@ -1,5 +1,5 @@
-r"""Contain the registry of the datasets, and the loading of a dataset by
-name."""
+r"""Contain the registry of the datasets, and the loading of a dataset
+by name."""
 
 from __future__ import annotations
 
