@@ -25,6 +25,7 @@ below describe, check or protect the values. None of them imputes, scales or fil
 | `RawData` equality, short repr and checks of the targets       | #26          |
 | Declared columns and number of rows, checked in `download`     | #27          |
 | Column types, tasks and positive classes, in `raw.metadata`    | #28          |
+| `fetch(download=False)` builds from the local files            | #29          |
 
 On the branch of #21, the tests of the real downloads passed, including the equality of the two
 sources of FICO HELOC (_probe_).

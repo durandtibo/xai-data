@@ -17,7 +17,9 @@ XAI_DATA_DIR=~/data/xaidata
 
 The argument has the priority over the environment variable, which has the priority over the
 `.env` file. A file downloaded from a URL is
-checked against its SHA-256 digest, and `download=False` prevents any download.
+checked against its SHA-256 digest, and `download=False` prevents any download. With
+`download=False`, the Parquet file is still built from the files of the dataset if they are on the
+disk with the expected content, for example after an update of `xaidata`.
 
 ## Licenses and terms of use
 

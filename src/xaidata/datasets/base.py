@@ -386,6 +386,10 @@ class BaseDataset(ABC):
     class states what is known about it, and the user checks the
     original source.
 
+    ``_read`` of a dataset with ``files`` must not use the network:
+    ``fetch(download=False)`` calls it to build the Parquet file from
+    the files that are on the disk.
+
     A child class increments the class attribute ``version`` when the
     frame it builds changes, so that an old Parquet file is not used.
 
@@ -492,13 +496,7 @@ class BaseDataset(ABC):
         for file in files:
             if force or not self._is_valid(file):
                 download_file(file.url, self.path / file.filename, sha256=file.sha256)
-        frame = self._read({file.filename: self.path / file.filename for file in files})
-        self._check_data(frame)
-        # The file is moved in place once complete, so a partial one is never loaded.
-        with TemporaryDirectory(dir=self.path) as directory:
-            path = Path(directory) / self._cache_filename()
-            frame.write_parquet(path)
-            path.replace(self.cache_path)
+        self._write_cache(files)
 
     def load(self) -> RawData:
         r"""Load the dataset from the disk, without downloading it.
@@ -535,7 +533,10 @@ class BaseDataset(ABC):
         available.
 
         Args:
-            download: If ``False``, nothing is downloaded.
+            download: If ``False``, nothing is downloaded. The Parquet
+                file is still built if it does not exist and all the
+                files of the dataset are on the disk with the expected
+                content.
 
         Returns:
             The dataset.
@@ -543,7 +544,8 @@ class BaseDataset(ABC):
         Raises:
             MissingPackageError: if an optional package that is needed is
                 not installed.
-            OSError: if the data cannot be downloaded.
+            OSError: if the data cannot be downloaded, or the Parquet
+                file cannot be written.
             RuntimeError: if a downloaded file does not have the
                 expected SHA-256 digest, if ``download`` is ``False``
                 and the dataset is not available, if the data does not
@@ -553,7 +555,32 @@ class BaseDataset(ABC):
         """
         if download:
             self.download()
+        elif not self.is_downloaded():
+            files = self._remote_files()
+            # A dataset without file comes from a library, which needs the network.
+            if files and all(self._is_valid(file) for file in files):
+                self._write_cache(files)
         return self.load()
+
+    def _write_cache(self, files: tuple[RemoteFile, ...]) -> None:
+        r"""Build the frame from the files on the disk, check it and save
+        it in the Parquet file.
+
+        Args:
+            files: The files of the dataset, which are on the disk.
+
+        Raises:
+            RuntimeError: if the frame does not pass ``_check_data``.
+            ValueError: if a target is not a column of the frame.
+            OSError: if the file cannot be written.
+        """
+        frame = self._read({file.filename: self.path / file.filename for file in files})
+        self._check_data(frame)
+        # The file is moved in place once complete, so a partial one is never loaded.
+        with TemporaryDirectory(dir=self.path) as directory:
+            path = Path(directory) / self._cache_filename()
+            frame.write_parquet(path)
+            path.replace(self.cache_path)
 
     def _check_data(self, frame: pl.DataFrame) -> None:
         r"""Check the frame built from the source, before it is saved.

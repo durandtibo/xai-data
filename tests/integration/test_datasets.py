@@ -69,6 +69,16 @@ def test_fetch_incorrect_digest(tmp_path: Path) -> None:
     assert not dataset.is_downloaded()
 
 
+def test_fetch_builds_from_local_file(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
+    dataset.fetch()
+    dataset.cache_path.unlink()
+    # Without the source, any download would fail.
+    tmp_path.joinpath("source.csv").unlink()
+    assert dataset.fetch(download=False).frame.to_dicts() == [{"x": 1, "y": 0}]
+    assert dataset.is_downloaded()
+
+
 def test_fetch_unexpected_data(tmp_path: Path) -> None:
     dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
     type(dataset).schema = {"x": pl.Int64, "y": pl.String}
