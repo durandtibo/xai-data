@@ -46,11 +46,11 @@ from xaidata.datasets.info import (
     TaskType,
 )
 from xaidata.datasets.missing import replace_missing_values
-from xaidata.datasets.overview import show_overview
 from xaidata.datasets.raw import RawData
 from xaidata.datasets.registry import (
     fetch_dataset,
     get_dataset_class,
     list_datasets,
     register_dataset,
+    show_overview,
 )

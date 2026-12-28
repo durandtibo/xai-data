@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import inspect
+from io import StringIO
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import polars as pl
 import pytest
 from coola.registry import AlreadyRegisteredError, Registry
+from rich.console import Console
 
 import xaidata.datasets
 from xaidata.datasets import (
@@ -19,6 +21,7 @@ from xaidata.datasets import (
     get_dataset_class,
     list_datasets,
     register_dataset,
+    show_overview,
 )
 
 if TYPE_CHECKING:
@@ -133,3 +136,27 @@ def test_fetch_dataset_calls_fetch(tmp_path: Path, download: bool) -> None:
 def test_fetch_dataset_unknown_name() -> None:
     with pytest.raises(ValueError, match=r"name"):
         fetch_dataset("iris")
+
+
+###################################
+#     Tests for show_overview     #
+###################################
+
+
+@pytest.mark.usefixtures("registry")
+def test_show_overview_registered_dataset() -> None:
+    register_dataset(ToyDataset)
+    stream = StringIO()
+    show_overview(console=Console(file=stream, width=200))
+    assert " toy " in stream.getvalue()
+
+
+def test_show_overview_console() -> None:
+    stream = StringIO()
+    show_overview(console=Console(file=stream, width=200))
+    assert " compas " in stream.getvalue()
+
+
+def test_show_overview_default_console(capsys: pytest.CaptureFixture[str]) -> None:
+    show_overview()
+    assert "compas" in capsys.readouterr().out
