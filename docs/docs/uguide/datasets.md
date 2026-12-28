@@ -268,8 +268,9 @@ file of a dataset is damaged, or does not pass the checks below, loading it rais
 
 Each dataset declares its columns and their types (`info.columns`), and the datasets of `xaidata`
 their number of rows (`info.num_rows`). `download` does not save data that does not match them, that
-has no row or that has a null in a target, so a change of a source is reported instead of being
-loaded. `load` runs the same checks on the Parquet file.
+has no row, that has a null or a `NaN` in a target or that has, in a column with `levels`, a value
+that is not a level, a null or a code of a missing value, so a change of a source is reported
+instead of being loaded. `load` runs the same checks on the Parquet file.
 
 To add a dataset, derive from `BaseDataset`, set `info` and `files` (at least one file), and implement `read`, which
 builds the frame from the downloaded files. `xaidata.utils.csv.read_csv` reads a CSV file with the

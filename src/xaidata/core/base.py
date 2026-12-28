@@ -94,8 +94,10 @@ class BaseDataset(ABC):
     when the frame it builds from the same files changes.
 
     ``download`` does not save, and ``load`` rejects, a frame that does
-    not have the columns and types of ``info.columns``, has no row, has
-    a null in a target or does not have ``info.num_rows`` rows, if it is
+    not pass ``xaidata.core.check.check_frame``: it does not have the
+    columns and types of ``info.columns``, has no row, has a null or a
+    ``NaN`` in a target, has a value that is not one of the levels of
+    its column or does not have ``info.num_rows`` rows, if it is
     declared.
 
     Args:
@@ -228,9 +230,8 @@ class BaseDataset(ABC):
         r"""Download the dataset and save it in its Parquet file, if it
         does not exist.
 
-        The data is checked before it is saved: it matches the columns of
-        ``info``, has at least one row, no null in a target and
-        ``info.num_rows`` rows if it is declared.
+        The data is checked before it is saved, see
+        ``xaidata.core.check.check_frame``.
 
         Args:
             force: If ``True``, the data is downloaded and the Parquet
