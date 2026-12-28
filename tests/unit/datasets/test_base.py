@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import hashlib
+from io import StringIO
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 import polars as pl
 import pytest
+from rich.console import Console
 
 from xaidata.datasets import BaseDataset, RawData, RemoteFile, get_data_dir
 from xaidata.datasets.base import _read_env_file_value
@@ -292,3 +294,16 @@ def test_base_dataset_fetch_no_download(dataset: FakeDataset, download: Any) -> 
     with pytest.raises(RuntimeError, match=r"call download first"):
         dataset.fetch(download=False)
     download.assert_not_called()
+
+
+def test_raw_data_show_summary_console() -> None:
+    stream = StringIO()
+    raw = RawData(frame=pl.DataFrame({"age": [20]}), target_names=(), license="CC0 1.0")
+    raw.show_summary(console=Console(file=stream, width=100))
+    assert "1 rows, 1 columns" in stream.getvalue()
+
+
+def test_raw_data_show_summary_default_console(capsys: pytest.CaptureFixture[str]) -> None:
+    raw = RawData(frame=pl.DataFrame({"age": [20]}), target_names=(), license="CC0 1.0")
+    raw.show_summary()
+    assert "license: CC0 1.0" in capsys.readouterr().out

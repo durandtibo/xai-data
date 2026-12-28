@@ -15,3 +15,5 @@
 ::: xaidata.datasets.credit
 
 ::: xaidata.datasets.registry
+
+::: xaidata.datasets.summary

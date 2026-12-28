@@ -44,6 +44,15 @@ True
 Each dataset also has a typed function, such as `fetch_fico_heloc`, and a class, such as
 `FicoHelocDataset`.
 
+`show_summary` prints a summary of a dataset: its size, targets and license and, for each column,
+its type, its numbers of nulls and of distinct values, and the range of the numbers and dates:
+
+```pycon
+>>> raw = fetch_dataset("compas")  # doctest: +SKIP
+>>> raw.show_summary()  # doctest: +SKIP
+
+```
+
 ## California Housing
 
 The block groups of the 1990 California census, used for example by the
