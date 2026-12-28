@@ -22,7 +22,7 @@ from xaidata.utils.download import download_file
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-DATA_DIR_ENV_VAR = "XAIDATA_DATA_DIR"
+DATA_DIR_ENV_VAR = "XAI_DATA_DIR"
 ENV_FILE = ".env"
 
 
@@ -62,7 +62,7 @@ def get_data_dir(data_dir: Path | str | None = None) -> Path:
     Args:
         data_dir: The directory. ``None`` means the first value that
             is set and not empty among the environment variable
-            ``XAIDATA_DATA_DIR`` and ``XAIDATA_DATA_DIR`` in the ``.env``
+            ``XAI_DATA_DIR`` and ``XAI_DATA_DIR`` in the ``.env``
             file of the current working directory, otherwise
             ``~/.cache/xaidata/datasets``.
 

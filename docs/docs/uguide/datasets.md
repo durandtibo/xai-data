@@ -6,11 +6,11 @@ in a [`polars`](https://pola.rs) DataFrame (`frame`), the names of the target co
 (`target_names`) and the license (`license`). It needs the `sklearn` extra.
 
 The files are stored in `~/.cache/xaidata/datasets`. To use another directory, set the argument
-`data_dir`, the environment variable `XAIDATA_DATA_DIR`, or this variable in a `.env` file of the
+`data_dir`, the environment variable `XAI_DATA_DIR`, or this variable in a `.env` file of the
 current working directory (the parent directories are not searched):
 
 ```text
-XAIDATA_DATA_DIR=~/data/xaidata
+XAI_DATA_DIR=~/data/xaidata
 ```
 
 The argument has the priority over the environment variable, which has the priority over the
