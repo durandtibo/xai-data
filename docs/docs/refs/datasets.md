@@ -6,6 +6,8 @@
 
 ::: xaidata.datasets.metadata
 
+::: xaidata.datasets.missing
+
 ::: xaidata.datasets.california
 
 ::: xaidata.datasets.fico

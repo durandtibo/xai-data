@@ -10,7 +10,15 @@ import polars as pl
 import pytest
 
 from xaidata import datasets
-from xaidata.datasets import BaseDataset, ColumnType, RawData, RemoteFile, list_datasets
+from xaidata.datasets import (
+    BaseDataset,
+    ColumnType,
+    Metadata,
+    RawData,
+    RemoteFile,
+    list_datasets,
+    replace_missing_values,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -79,6 +87,12 @@ def test_fetch_builds_from_local_file(tmp_path: Path) -> None:
     tmp_path.joinpath("source.csv").unlink()
     assert dataset.fetch(download=False).frame.to_dicts() == [{"x": 1, "y": 0}]
     assert dataset.is_downloaded()
+
+
+def test_replace_missing_values_of_a_loaded_dataset(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
+    type(dataset).metadata = Metadata(missing_values={"x": (1,)})
+    assert replace_missing_values(dataset.fetch())["x"].to_list() == [None]
 
 
 def test_fetch_unexpected_data(tmp_path: Path) -> None:

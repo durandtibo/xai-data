@@ -50,8 +50,8 @@ Each dataset also has a typed function, such as `fetch_fico_heloc`, and a class,
 `FicoHelocDataset`.
 
 `show_summary` prints a summary of a dataset: its size, targets, tasks and license and, for each
-column, its types, its numbers of nulls and of distinct values, and the range of the numbers and
-dates:
+column, its types, its numbers of nulls, of missing values (nulls and codes) and of distinct values, and
+the range of the numbers and dates:
 
 ```pycon
 >>> raw = fetch_dataset("compas")  # doctest: +SKIP
@@ -190,14 +190,19 @@ redistribute: check the terms of FICO.
 
 ```
 
-The features use the special values -7, -8 and -9 to say why a value is not available. To treat
-them as missing, replace them by nulls:
+The features use the special values -7 (condition not met), -8 (no usable trade or inquiry) and -9
+(no bureau record) to say why a value is not available. They are listed in `raw.missing_values`, and
+`replace_missing_values` replaces them by nulls in a new frame:
 
 ```pycon
->>> import polars.selectors as cs  # doctest: +SKIP
->>> frame = raw.frame.with_columns(cs.integer().replace([-9, -8, -7], None))  # doctest: +SKIP
+>>> from xaidata.datasets import replace_missing_values
+>>> raw = fetch_fico_heloc()  # doctest: +SKIP
+>>> frame = replace_missing_values(raw)  # doctest: +SKIP
 
 ```
+
+The three codes become the same null, so the reason is lost. `ExternalRiskEstimate` also has codes:
+if you use it as a regression target, drop the rows where it is null.
 
 ## Common interface
 

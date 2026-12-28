@@ -33,6 +33,10 @@ def test_metadata_copies_the_mappings() -> None:
     assert metadata.levels == {"y": (0, 1)}
 
 
+def test_metadata_converts_the_codes() -> None:
+    assert Metadata(missing_values={"x": [-9]}).missing_values == {"x": (-9,)}
+
+
 def test_metadata_unknown_type() -> None:
     with pytest.raises(ValueError, match=r"'binary' is not a valid ColumnType"):
         Metadata(column_types={"x": "binary"})
@@ -55,8 +59,9 @@ def test_metadata_column_names() -> None:
         column_roles={"c": ("date",), "a": ("text",)},
         levels={"d": (0, 1)},
         positive_classes={"e": 1},
+        missing_values={"f": (-9,)},
     )
-    assert metadata.column_names() == ("a", "b", "c", "d", "e")
+    assert metadata.column_names() == ("a", "b", "c", "d", "e", "f")
 
 
 #################################

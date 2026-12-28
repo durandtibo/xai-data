@@ -30,6 +30,7 @@ __all__ = [
     "fetch_fico_heloc",
     "get_data_dir",
     "list_datasets",
+    "replace_missing_values",
 ]
 
 from xaidata.datasets.base import BaseDataset, RawData, RemoteFile, get_data_dir
@@ -41,4 +42,5 @@ from xaidata.datasets.compas import CompasDataset, fetch_compas
 from xaidata.datasets.credit import CreditCardFraudDataset, fetch_credit_card_fraud
 from xaidata.datasets.fico import FicoHelocDataset, fetch_fico_heloc
 from xaidata.datasets.metadata import ColumnRole, ColumnType, Metadata, TaskType
+from xaidata.datasets.missing import replace_missing_values
 from xaidata.datasets.registry import fetch_dataset, list_datasets
