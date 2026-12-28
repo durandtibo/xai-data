@@ -18,22 +18,22 @@ its source gives it, with what is declared about its columns. These are the prop
 target package. Every design choice below exists to make one of them true **by construction**
 instead of by the discipline of each dataset.
 
-| Property                 | Statement                                                                                                                                                                                                                          | Enforced by                             |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Raw                      | A loader returns the source values. It only sets the column types. Nothing is filtered, imputed, scaled or encoded unless the user asks for it.                                                                                    | the loaders, the tests of the downloads |
-| Declared, not guessed    | Types, roles, levels, positive classes and missing codes are written in the code. A column that declares nothing is `unknown`.                                                                                                     | `Column`                                |
-| Declared once            | Everything about a column is in one place. A column cannot have a type or a role and be absent from the schema.                                                                                                                    | `Column`, `DatasetInfo`                 |
-| Same checks on both ways | A frame that `download` refuses to save is also refused by `load`: columns, types, number of rows, at least one row, no null in a target.                                                                                          | one check function                      |
-| Pinned                   | A downloaded file is checked against its SHA-256 digest before it is converted. A dataset that comes from a library is checked against its schema and number of rows.                                                              | `download_file`, the check function     |
-| Offline after download   | A downloaded dataset is loaded without the network, and `download=False` never uses it.                                                                                                                                            | `BaseDataset`                           |
-| No partial file          | The Parquet file is moved in place once complete and checked.                                                                                                                                                                      | `BaseDataset`                           |
-| Parquet only             | The data directory holds one Parquet file per dataset. The files of the source are downloaded to a temporary directory and deleted once converted.                                                                                 | `BaseDataset`                           |
-| Immutable declarations   | `DatasetInfo` and `Column` are frozen, and the columns are a read-only mapping. A user cannot change what a dataset declares for the rest of the process.                                                                          | frozen dataclasses, `FrozenDict`        |
-| Light                    | Importing the package imports no optional library. A plain install loads every dataset whose source is a file.                                                                                                                     | lazy imports, `tests/package/checks.py` |
-| Extensible               | A new dataset is one class with `info`, `files` and `read`. Once registered it works with `fetch_dataset`, `list_datasets` and `show_overview`.                                                                                    | the registry                            |
-| Early, clear errors      | A wrong declaration fails when the class or the object is created, not after a download. An error names the dataset, the column and what to do.                                                                                    | the dataclasses, `BaseDataset`          |
-| Documented configuration | The data directory comes from the argument, else the environment variable, else the `.env` file of the current directory, else the default. Reading the file changes nothing in `os.environ`, and no parent directory is searched. | `get_data_dir`                          |
-| Honest about licenses    | `license` states only what the source declares, and the user is told to check the source.                                                                                                                                          | `DatasetInfo`, the integration tests    |
+| Property                 | Statement                                                                                                                                                                                                                                           | Enforced by                             |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Raw                      | A loader returns the source values. It only sets the column types. Nothing is filtered, imputed, scaled or encoded unless the user asks for it.                                                                                                     | the loaders, the tests of the downloads |
+| Declared, not guessed    | Types, roles, levels, positive classes and missing codes are written in the code. A column that declares nothing is `unknown`.                                                                                                                      | `Column`                                |
+| Declared once            | Everything about a column is in one place. A column cannot have a type or a role and be absent from the schema.                                                                                                                                     | `Column`, `DatasetInfo`                 |
+| Same checks on both ways | A frame that `download` refuses to save is also refused by `load`: columns, types, number of rows, at least one row, no null in a target.                                                                                                           | one check function                      |
+| Pinned                   | A downloaded file is checked against its SHA-256 digest before it is converted. A dataset that comes from a library is checked against its schema and number of rows.                                                                               | `download_file`, the check function     |
+| Offline after download   | A downloaded dataset is loaded without the network, and `download=False` never uses it.                                                                                                                                                             | `BaseDataset`                           |
+| No partial file          | The Parquet file is moved in place once complete and checked.                                                                                                                                                                                       | `BaseDataset`                           |
+| Parquet only             | The data directory holds one Parquet file per dataset. The files of the source are downloaded to a temporary directory and deleted once converted.                                                                                                  | `BaseDataset`                           |
+| Immutable declarations   | `DatasetInfo` and `Column` are frozen, and the columns are a read-only mapping. A user cannot change what a dataset declares for the rest of the process.                                                                                           | frozen dataclasses, `FrozenDict`        |
+| Light                    | Importing the package imports no optional library. A plain install loads every dataset whose source is a file.                                                                                                                                      | lazy imports, `tests/package/checks.py` |
+| Extensible               | A new dataset is one class with `info`, `files` and `read`. Once registered it works with `fetch_dataset`, `list_datasets` and `show_overview`.                                                                                                     | the registry                            |
+| Early, clear errors      | A wrong declaration fails when the class or the object is created, not after a download. An error names the dataset, the column and what to do.                                                                                                     | the dataclasses, `BaseDataset`          |
+| Documented configuration | The data directory comes from the argument, else the environment variable, else the `.env` file of the current directory (`dotenv` extra), else the default. Reading the file changes nothing in `os.environ`, and no parent directory is searched. | `get_data_dir`                          |
+| Honest about licenses    | `license` states only what the source declares, and the user is told to check the source.                                                                                                                                                           | `DatasetInfo`, the integration tests    |
 
 Not guaranteed, and documented as such:
 
@@ -51,8 +51,8 @@ Not guaranteed, and documented as such:
 2. **Breaking changes are fine.** The package is not published on PyPI: no alias, no adapter, no
    deprecation period.
 3. **Same data.** The frames of the four datasets do not change, so no cache `version` changes.
-4. **One new dependency only**, `python-dotenv` (section 4.6), next to `coola`, `polars`, `rich` and
-   the `sklearn` extra.
+4. **No new required dependency.** `coola`, `polars` and `rich`, plus the `sklearn` and `dotenv`
+   extras.
 5. **Adding a dataset stays cheap.** The catalog of `knowledge/` has many more datasets: the cost of
    the next one matters more than the cost of the four current ones.
 
@@ -251,32 +251,68 @@ or with `null_values` adds the argument when it arrives. It takes a schema, not 
 
 ### 4.6 The `.env` file
 
-The `.env` file stays supported, and `python-dotenv` parses it instead of `_read_env_file_value`:
+The `.env` file stays supported. `python-dotenv` parses it instead of `_read_env_file_value`, and it
+is an optional dependency:
+
+```toml
+[project.optional-dependencies]
+dotenv = ["python-dotenv>=1.2,<2.0"]
+sklearn = ["scikit-learn>=1.8,<2.0"]
+```
+
+It is managed as `coola` manages its optional dependencies, and as `xaidata` already does for
+scikit-learn: `utils/imports.py` gets `is_dotenv_available` (`availability_cache` and
+`module_available`) and `check_dotenv` (`raise_package_missing_error("dotenv",
+install="xaidata[dotenv]")`), and the library is imported where it is used.
 
 ```python
+def _read_env_file_value(path: Path, name: str) -> str | None:
+    if not path.is_file():
+        return None
+    if not is_dotenv_available():
+        if name.encode() in path.read_bytes():
+            check_dotenv()  # raises MissingPackageError
+        return None
+    dotenv = importlib.import_module("dotenv")
+    return dotenv.dotenv_values(path, interpolate=False, encoding="utf-8-sig").get(name)
+
+
 def get_data_dir(data_dir: Path | str | None = None) -> Path:
     if data_dir is None:
         data_dir = (
             os.environ.get("XAI_DATA_DIR")
-            or dotenv_values(Path(".env"), interpolate=False, encoding="utf-8-sig").get(
-                "XAI_DATA_DIR"
-            )
+            or _read_env_file_value(Path(".env"), "XAI_DATA_DIR")
             or "~/.cache/xaidata/datasets"
         )
     return sanitize_path(data_dir)
 ```
 
-| Choice                                     | Reason                                                                                                                                                                                      |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dotenv_values`, not `load_dotenv`         | `load_dotenv` writes every variable of the file, secrets included, into `os.environ` of the user's process. A library should not. `dotenv_values` only returns them.                        |
-| The path `.env` is given                   | Without a path, `dotenv_values` calls `find_dotenv`, which searches from the directory of the calling file (the installed package) and its parents, not from the current directory.         |
-| `interpolate=False`                        | With interpolation, `${TYPO}/data` becomes `/data`, and `'${HOME}/d'` is expanded although quoted. Without it, the value is literal as today, and `~` is still expanded by `sanitize_path`. |
-| `encoding="utf-8-sig"`                     | A file with a byte order mark is read, as today.                                                                                                                                            |
-| Core dependency, `python-dotenv>=1.2,<2.0` | As an extra, the `.env` file would be ignored without a word when it is missing. The package is pure Python, BSD-3-Clause, with no required dependency.                                     |
+Without the extra:
 
-The first four points were checked with `python-dotenv` 1.2.5 (**[verified]**, the second one from
-its source). A missing `.env`, or a `.env` directory (a common name of a virtual environment), gives
-no value, as today.
+| Current directory and environment       | Result                                                          |
+| --------------------------------------- | --------------------------------------------------------------- |
+| `data_dir` or `XAI_DATA_DIR` is set     | used; `.env` is not opened                                      |
+| no `.env` file                          | the default directory                                           |
+| a `.env` file without `XAI_DATA_DIR`    | the default directory: the `.env` of another tool is no problem |
+| a `.env` file that names `XAI_DATA_DIR` | `MissingPackageError`, which says to install `xaidata[dotenv]`  |
+
+The last case avoids downloading to the default directory without a word when the user asked for
+another one. The test is a search of the name in the file, so a commented line also raises.
+
+`coola` also guards some imports at the top of a module (`if is_..._available()`, with a fallback
+module). This is not used here: `CLAUDE.md` and `tests/package/checks.py` require that importing
+`xaidata` imports no optional library.
+
+| Choice of the call                 | Reason                                                                                                                                                                                      |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dotenv_values`, not `load_dotenv` | `load_dotenv` writes every variable of the file, secrets included, into `os.environ` of the user's process. A library should not. `dotenv_values` only returns them.                        |
+| The path `.env` is given           | Without a path, `dotenv_values` calls `find_dotenv`, which searches from the directory of the calling file (the installed package) and its parents, not from the current directory.         |
+| `interpolate=False`                | With interpolation, `${TYPO}/data` becomes `/data`, and `'${HOME}/d'` is expanded although quoted. Without it, the value is literal as today, and `~` is still expanded by `sanitize_path`. |
+| `encoding="utf-8-sig"`             | A file with a byte order mark is read, as today.                                                                                                                                            |
+
+These four choices were checked with `python-dotenv` 1.2.5 (**[verified]**, the second one from its
+source). A missing `.env`, or a `.env` directory (a common name of a virtual environment), gives no
+value, as today.
 
 Behaviour that changes compared with the current parser (**[verified]**):
 
@@ -361,7 +397,7 @@ Every step keeps the package releasable.
 | 4    | **`Column` and `DatasetInfo`.** Add `FrozenDict`. Port the four datasets, `RawData(frame, info)`, `raw.columns`, `feature_names`, `BaseDataset.info` and `read`. The frames do not change, so no cache `version` does. | B4, B6, D-A, D-B, D-F, D-G | yes      |
 | 5    | **`utils.csv.read_csv`**, used by the three CSV datasets.                                                                                                                                                              | D-A                        | no       |
 | 6    | **`display.py`**: merge the summary and the overview, `make_summary(raw)`, `make_overview(infos)`.                                                                                                                     | D-H, D-I                   | yes      |
-| 7    | **`python-dotenv`** (section 4.6): add the dependency, delete `_read_env_file_value` and its tests, document the format in the user guide.                                                                             | B7                         | yes      |
+| 7    | **`python-dotenv`** (section 4.6): add the `dotenv` extra, `is_dotenv_available` and `check_dotenv`; add it to `EXTRAS` in `tests/package/checks.py`; replace the parser; document the extra in the user guide.        | B7                         | yes      |
 | 8    | **Parquet only** (decision D6): download to a temporary directory, delete `_is_valid` and the local build of `fetch(download=False)`. Can be done before step 4.                                                       | D-J                        | yes      |
 
 Each step updates the user guide, the reference pages and the docstrings of what it changes.
@@ -386,7 +422,9 @@ literal expected values, a regression test for every fix, 100% coverage, no loca
 - **`FrozenDict`**: lookup, order, no assignment, a copy of the input, `pickle` and `deepcopy`.
 - **`.env`**: the argument, then the environment variable, then the file, then the default; an empty
   value falls through; `os.environ` is unchanged after `get_data_dir`; no parent directory is read;
-  `${VAR}` stays literal. One integration test with a real file and no patching.
+  `${VAR}` stays literal. The four cases without the extra, with `is_dotenv_available` patched; the
+  tests of `is_dotenv_available` and `check_dotenv`; a `dotenv_available` marker in
+  `tests/conftest.py`. One integration test with a real file and no patching.
 - **Declarations**: for every registered built-in class, one parametrised integration test each for:
   the license notice; no `unknown` feature; no `leakage` target; a task for every target;
   `info.num_rows` is set; `info` can be pickled.
@@ -418,11 +456,10 @@ which can disappear; OpenML is a more durable host, but needs scikit-learn and i
 keep both and only make GitHub the default, which fixes B1 and keeps D-E.
 `openml.py` comes back with the first dataset that needs it.
 
-**D3. How to support `.env`?** _Recommended: `python-dotenv`, reading `XAI_DATA_DIR` only_
-(section 4.6). Alternatives: call `load_dotenv` in `get_data_dir`, which also loads the other
-variables but changes the process environment as a side effect of a path lookup; leave the loading
-to the user, which needs no code but no longer works out of the box; keep the hand-written parser,
-which needs no dependency but keeps B7.
+**D3. What happens to a `.env` file without the `dotenv` extra?** _Recommended: raise only if the
+file names `XAI_DATA_DIR`_ (section 4.6). Alternatives: ignore the file, simpler, but the data then
+goes to the default directory without a word; raise for any `.env` file, which breaks a plain
+install in every project that has one.
 
 **D4. Rename `RawData`?** _Recommended: no._ The name says that nothing was preprocessed, and a
 rename brings no behaviour.
