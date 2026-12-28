@@ -39,7 +39,7 @@ def test_fico_heloc_dataset_path(tmp_path: Path) -> None:
 
 
 def test_fico_heloc_dataset_read(path: Path) -> None:
-    frame = FicoHelocDataset()._read({FILENAME: path})
+    frame = FicoHelocDataset().read({FILENAME: path})
     assert frame.columns == list(COLUMNS)
     assert frame["RiskPerformance"].to_list() == ["Good", "Good", "Bad"]
     assert frame["ExternalRiskEstimate"].to_list() == [-9, 5, 2]
@@ -50,10 +50,10 @@ def test_fico_heloc_dataset_read(path: Path) -> None:
 def test_fico_heloc_dataset_read_not_an_integer(path: Path) -> None:
     path.write_text(path.read_text().replace("Good,5,", "Good,5.5,"))
     with pytest.raises(pl.exceptions.ComputeError, match=r"could not parse"):
-        FicoHelocDataset()._read({FILENAME: path})
+        FicoHelocDataset().read({FILENAME: path})
 
 
 def test_fico_heloc_dataset_read_unknown_class(path: Path) -> None:
     path.write_text(path.read_text().replace("Bad,", "Ugly,"))
     with pytest.raises(pl.exceptions.InvalidOperationError, match=r"Ugly"):
-        FicoHelocDataset()._read({FILENAME: path})
+        FicoHelocDataset().read({FILENAME: path})

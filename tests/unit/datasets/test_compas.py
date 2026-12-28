@@ -6,19 +6,37 @@ from typing import TYPE_CHECKING
 import polars as pl
 import pytest
 
-from xaidata.datasets import ColumnRole, CompasDataset
-from xaidata.datasets.compas import (
-    CATEGORIES,
-    DATE_COLUMNS,
-    DATETIME_COLUMNS,
-    FILENAME,
-    SCHEMA,
-    _make_column_roles,
-)
+from xaidata.datasets import CompasDataset
+from xaidata.datasets.compas import CHARGE_DEGREES, FILENAME
 
 if TYPE_CHECKING:
     from pathlib import Path
 
+CATEGORIES = {
+    "sex": ("Female", "Male"),
+    "race": ("African-American", "Asian", "Caucasian", "Hispanic", "Native American", "Other"),
+    "age_cat": ("Less than 25", "25 - 45", "Greater than 45"),
+    "c_charge_degree": ("M", "F"),
+    "r_charge_degree": CHARGE_DEGREES,
+    "vr_charge_degree": CHARGE_DEGREES,
+    "score_text": ("Low", "Medium", "High"),
+    "v_score_text": ("Low", "Medium", "High"),
+}
+DATE_COLUMNS = (
+    "compas_screening_date",
+    "dob",
+    "c_offense_date",
+    "c_arrest_date",
+    "r_offense_date",
+    "r_jail_in",
+    "r_jail_out",
+    "vr_offense_date",
+    "screening_date",
+    "v_screening_date",
+    "in_custody",
+    "out_custody",
+)
+DATETIME_COLUMNS = ("c_jail_in", "c_jail_out")
 DATES = ",".join(DATE_COLUMNS)
 DATETIMES = ",".join(DATETIME_COLUMNS)
 HEADER = (
@@ -45,7 +63,7 @@ def test_compas_dataset_path(tmp_path: Path) -> None:
 def test_compas_dataset_read_values(tmp_path: Path) -> None:
     path = tmp_path / FILENAME
     path.write_text(CONTENT)
-    frame = CompasDataset()._read({FILENAME: path})
+    frame = CompasDataset().read({FILENAME: path})
     assert frame.select(frame.columns[:12]).rows() == [
         ("Male", "Other", "25 - 45", "F", "Low", "High", "(F1)", "(M2)", 2, None, 2, 1),
         ("Female", "Asian", "Less than 25", "M", "High", "Low", None, None, 0, None, 0, 0),
@@ -57,7 +75,7 @@ def test_compas_dataset_read_values(tmp_path: Path) -> None:
 def test_compas_dataset_read_enum(tmp_path: Path, name: str) -> None:
     path = tmp_path / FILENAME
     path.write_text(CONTENT)
-    frame = CompasDataset()._read({FILENAME: path})
+    frame = CompasDataset().read({FILENAME: path})
     assert frame.schema[name] == pl.Enum(CATEGORIES[name])
 
 
@@ -65,14 +83,14 @@ def test_compas_dataset_read_unknown_category(tmp_path: Path) -> None:
     path = tmp_path / FILENAME
     path.write_text(CONTENT.replace("Other", "Martian"))
     with pytest.raises(pl.exceptions.InvalidOperationError, match=r"conversion"):
-        CompasDataset()._read({FILENAME: path})
+        CompasDataset().read({FILENAME: path})
 
 
 @pytest.mark.parametrize("name", DATE_COLUMNS)
 def test_compas_dataset_read_date(tmp_path: Path, name: str) -> None:
     path = tmp_path / FILENAME
     path.write_text(CONTENT)
-    frame = CompasDataset()._read({FILENAME: path})
+    frame = CompasDataset().read({FILENAME: path})
     assert frame.schema[name] == pl.Date
     assert frame[name].to_list() == [date(2013, 8, 14), None]
 
@@ -81,7 +99,7 @@ def test_compas_dataset_read_date(tmp_path: Path, name: str) -> None:
 def test_compas_dataset_read_datetime(tmp_path: Path, name: str) -> None:
     path = tmp_path / FILENAME
     path.write_text(CONTENT)
-    frame = CompasDataset()._read({FILENAME: path})
+    frame = CompasDataset().read({FILENAME: path})
     assert frame.schema[name] == pl.Datetime("us")
     assert frame[name].to_list() == [datetime.fromisoformat("2013-08-13 06:03:42"), None]
 
@@ -89,7 +107,7 @@ def test_compas_dataset_read_datetime(tmp_path: Path, name: str) -> None:
 def test_compas_dataset_read_empty_violent_recid(tmp_path: Path) -> None:
     path = tmp_path / FILENAME
     path.write_text(CONTENT)
-    frame = CompasDataset()._read({FILENAME: path})
+    frame = CompasDataset().read({FILENAME: path})
     assert frame.schema["violent_recid"] == pl.Int64
 
 
@@ -101,7 +119,7 @@ def test_compas_dataset_read_invalid_date(tmp_path: Path, valid: str, invalid: s
     path = tmp_path / FILENAME
     path.write_text(CONTENT.replace(valid, invalid))
     with pytest.raises(pl.exceptions.InvalidOperationError, match=r"conversion"):
-        CompasDataset()._read({FILENAME: path})
+        CompasDataset().read({FILENAME: path})
 
 
 def test_compas_dataset_read_identifier_keeps_leading_zeros(tmp_path: Path) -> None:
@@ -110,35 +128,27 @@ def test_compas_dataset_read_identifier_keeps_leading_zeros(tmp_path: Path) -> N
         "c_case_number,"
         + CONTENT.replace("\nMale", "\n007,Male").replace("\nFemale", "\n008,Female")
     )
-    frame = CompasDataset()._read({FILENAME: path})
+    frame = CompasDataset().read({FILENAME: path})
     assert frame["c_case_number"].to_list() == ["007", "008"]
 
 
-def test_compas_dataset_schema_categories() -> None:
-    assert {name: pl.Enum(values) for name, values in CATEGORIES.items()} == {
-        name: dtype for name, dtype in SCHEMA.items() if isinstance(dtype, pl.Enum)
+def test_compas_dataset_enum_columns() -> None:
+    enums = {
+        name: dtype
+        for name, dtype in CompasDataset.info.schema.items()
+        if isinstance(dtype, pl.Enum)
     }
+    assert enums == {name: pl.Enum(values) for name, values in CATEGORIES.items()}
 
 
-def test_compas_dataset_column_roles() -> None:
-    roles = CompasDataset.metadata.column_roles
-    assert roles["name"] == ("identifier", "sensitive")
-    assert roles["r_offense_date"] == ("date", "leakage")
-    assert "decile_score" not in roles
-    assert "two_year_recid" not in roles
-
-
-########################################
-#     Tests for _make_column_roles     #
-########################################
-
-
-def test_make_column_roles() -> None:
-    roles = _make_column_roles(
-        {ColumnRole.TEXT: ("a", "b"), ColumnRole.LEAKAGE: ("b",), ColumnRole.DATE: ()}
-    )
-    assert roles == {"a": ("text",), "b": ("text", "leakage")}
-
-
-def test_make_column_roles_empty() -> None:
-    assert _make_column_roles({}) == {}
+@pytest.mark.parametrize(
+    ("name", "roles"),
+    [
+        ("name", ("identifier", "sensitive")),
+        ("r_offense_date", ("date", "leakage")),
+        ("decile_score", ()),
+        ("two_year_recid", ()),
+    ],
+)
+def test_compas_dataset_roles(name: str, roles: tuple[str, ...]) -> None:
+    assert CompasDataset.info.columns[name].roles == roles

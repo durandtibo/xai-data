@@ -1,21 +1,18 @@
 from __future__ import annotations
 
 import hashlib
-from io import StringIO
+from dataclasses import replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 import polars as pl
 import pytest
-from rich.console import Console
 
 from xaidata.datasets import (
     BaseDataset,
-    ColumnRole,
-    ColumnType,
-    Metadata,
-    RawData,
+    Column,
+    DatasetInfo,
     RemoteFile,
     get_data_dir,
 )
@@ -32,16 +29,33 @@ FILE = RemoteFile(
 )
 
 
+INFO = DatasetInfo(
+    name="fake",
+    license="CC0 1.0",
+    targets=("y",),
+    columns={"files": Column(pl.String), "y": Column(pl.Enum(["a", "b"]))},
+)
+
+
 class FakeDataset(BaseDataset):
-    name = "fake"
-    license = "CC0 1.0"
-    target_names = ("y",)
+    info = INFO
     files = (FILE,)
 
-    def _read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
-        return pl.DataFrame(
-            {"files": [",".join(paths)], "y": ["b"]}, schema_overrides={"y": pl.Enum(["a", "b"])}
-        )
+    def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
+        return pl.DataFrame({"files": [",".join(paths)], "y": ["b"]}, schema=self.info.schema)
+
+
+class SchemaDataset(FakeDataset):
+    info = DatasetInfo(
+        name="fake",
+        license="CC0 1.0",
+        targets=("y",),
+        columns={"x": Column(pl.Int64), "y": Column(pl.Int64)},
+        num_rows=2,
+    )
+
+    def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:  # noqa: ARG002
+        return pl.DataFrame({"x": [1], "y": [0]})
 
 
 @pytest.fixture
@@ -52,7 +66,8 @@ def dataset(tmp_path: Path) -> FakeDataset:
 @pytest.fixture
 def downloaded(dataset: FakeDataset) -> FakeDataset:
     dataset.path.mkdir()
-    pl.DataFrame({"y": [1]}).write_parquet(dataset.cache_path)
+    frame = pl.DataFrame({"files": [""], "y": ["a"]}, schema=INFO.schema)
+    frame.write_parquet(dataset.cache_path)
     return dataset
 
 
@@ -133,11 +148,6 @@ def test_get_data_dir_argument_before_env_file(
     assert get_data_dir("argument") == tmp_path / "argument"
 
 
-class SchemaDataset(FakeDataset):
-    schema: ClassVar = {"x": pl.Int64, "y": pl.Int64}
-    num_rows = 2
-
-
 ##########################################
 #     Tests for _read_env_file_value     #
 ##########################################
@@ -179,252 +189,37 @@ def test_read_env_file_value_directory(tmp_path: Path) -> None:
     assert _read_env_file_value(tmp_path, "NAME") is None
 
 
-#############################
-#     Tests for RawData     #
-#############################
-
-
-def test_raw_data_incorrect_target() -> None:
-    with pytest.raises(ValueError, match=r"target"):
-        RawData(frame=pl.DataFrame({"x": [1]}), target_names=("y",), license="CC0 1.0")
-
-
-@pytest.mark.parametrize("target_names", ["y", ["y"]])
-def test_raw_data_target_names_not_a_tuple(target_names: Any) -> None:
-    with pytest.raises(TypeError, match=r"target_names"):
-        RawData(frame=pl.DataFrame({"y": [1]}), target_names=target_names, license="CC0 1.0")
-
-
-def test_raw_data_repeated_target() -> None:
-    with pytest.raises(ValueError, match=r"repeated names"):
-        RawData(frame=pl.DataFrame({"y": [1]}), target_names=("y", "y"), license="CC0 1.0")
-
-
-def make_raw(**kwargs: Any) -> RawData:
-    defaults: dict[str, Any] = {
-        "frame": pl.DataFrame({"x": [1.0, float("nan"), None], "y": [0, 1, 0]}),
-        "target_names": ("y",),
-        "license": "CC0 1.0",
-    }
-    return RawData(**(defaults | kwargs))
-
-
-def test_raw_data_equal() -> None:
-    assert make_raw() == make_raw()
-
-
-@pytest.mark.parametrize(
-    "kwargs",
-    [
-        {"frame": pl.DataFrame({"x": [1.0, 2.0, None], "y": [0, 1, 0]})},
-        {"frame": pl.DataFrame({"x": [None, float("nan"), 1.0], "y": [0, 1, 0]})},
-        {"frame": pl.DataFrame({"x": [1.0, float("nan"), None], "y": [0.0, 1.0, 0.0]})},
-        {"target_names": ("x",)},
-        {"license": "MIT"},
-    ],
-)
-def test_raw_data_not_equal(kwargs: dict[str, Any]) -> None:
-    assert make_raw() != make_raw(**kwargs)
-
-
-def test_raw_data_not_equal_other_type() -> None:
-    assert make_raw() != 1
-
-
-def test_raw_data_repr_with_name() -> None:
-    raw = make_raw(metadata=Metadata(name="toy"))
-    assert repr(raw) == "RawData(name='toy', shape=(3, 2), target_names=('y',))"
-
-
-def test_raw_data_unhashable() -> None:
-    with pytest.raises(TypeError, match=r"unhashable"):
-        hash(make_raw())
-
-
-def test_raw_data_repr() -> None:
-    assert repr(make_raw()) == "RawData(shape=(3, 2), target_names=('y',))"
-
-
-def make_typed_raw() -> RawData:
-    return RawData(
-        frame=pl.DataFrame(
-            {
-                "id": ["a"],
-                "color": ["red"],
-                "size": [1],
-                "age": [20],
-                "code": [1],
-                "other": [1],
-                "y": [1],
-            }
-        ),
-        target_names=("y",),
-        license="CC0 1.0",
-        metadata=Metadata(
-            column_types={
-                "color": "categorical",
-                "size": "ordinal",
-                "age": "numerical",
-                "code": "mixed",
-                "y": "categorical",
-            },
-            column_roles={"id": ("identifier",)},
-            levels={"y": (0, 1)},
-            positive_classes={"y": 1},
-        ),
-    )
-
-
-def test_raw_data_column_types() -> None:
-    assert make_typed_raw().column_types == {
-        "color": "categorical",
-        "size": "ordinal",
-        "age": "numerical",
-        "code": "mixed",
-        "other": "unknown",
-        "y": "categorical",
-    }
-
-
-def test_raw_data_column_types_typed_column_with_role() -> None:
-    raw = make_raw(metadata=Metadata(column_types={"x": "numerical"}, column_roles={"x": ["date"]}))
-    assert raw.column_types["x"] == ColumnType.NUMERICAL
-
-
-@pytest.mark.parametrize("role", ["sensitive", "leakage"])
-def test_raw_data_column_types_unknown_with_role(role: str) -> None:
-    raw = make_raw(metadata=Metadata(column_roles={"x": (role,)}))
-    assert raw.column_types["x"] == ColumnType.UNKNOWN
-
-
-@pytest.mark.parametrize("role", ["identifier", "date", "text"])
-def test_raw_data_column_types_no_type_for_role(role: str) -> None:
-    raw = make_raw(metadata=Metadata(column_roles={"x": (role, "sensitive")}))
-    assert "x" not in raw.column_types
-
-
-def test_raw_data_column_roles() -> None:
-    raw = make_raw(metadata=Metadata(column_roles={"y": ("leakage",), "x": ("date",)}))
-    assert list(raw.column_roles.items()) == [("x", ("date",)), ("y", ("leakage",))]
-
-
-def test_raw_data_column_roles_empty() -> None:
-    assert make_raw(metadata=Metadata(column_roles={"x": ()})).column_roles == {}
-
-
-@pytest.mark.parametrize(
-    ("role", "expected"),
-    [("sensitive", ("x", "y")), ("leakage", ("y",)), (ColumnRole.TEXT, ())],
-)
-def test_raw_data_columns_with_role(role: str, expected: tuple[str, ...]) -> None:
-    roles = {"y": ("sensitive", "leakage"), "x": ("sensitive",)}
-    assert make_raw(metadata=Metadata(column_roles=roles)).columns_with_role(role) == expected
-
-
-def test_raw_data_columns_with_role_unknown() -> None:
-    with pytest.raises(ValueError, match=r"'id' is not a valid ColumnRole"):
-        make_raw().columns_with_role("id")
-
-
-def test_raw_data_feature_types() -> None:
-    assert list(make_typed_raw().feature_types) == ["color", "size", "age", "code", "other"]
-
-
-def test_raw_data_target_types() -> None:
-    assert make_typed_raw().target_types == {"y": "categorical"}
-
-
-@pytest.mark.parametrize(
-    ("attribute", "expected"),
-    [
-        ("categorical_features", ("color",)),
-        ("ordinal_features", ("size",)),
-        ("numerical_features", ("age",)),
-        ("mixed_features", ("code",)),
-        ("unknown_features", ("other",)),
-    ],
-)
-def test_raw_data_features_by_type(attribute: str, expected: tuple[str, ...]) -> None:
-    assert getattr(make_typed_raw(), attribute) == expected
-
-
-def test_raw_data_features_of_type() -> None:
-    assert make_typed_raw()._features_of_type(ColumnType.ORDINAL) == ("size",)
-
-
-def test_raw_data_positive_classes() -> None:
-    assert make_typed_raw().positive_classes == {"y": 1}
-
-
-def test_raw_data_positive_classes_not_a_target() -> None:
-    metadata = Metadata(levels={"x": (1, 2)}, positive_classes={"x": 1})
-    assert make_raw(metadata=metadata).positive_classes == {}
-
-
-def test_raw_data_missing_values() -> None:
-    raw = make_raw(metadata=Metadata(missing_values={"x": [-9, -8]}))
-    assert raw.missing_values == {"x": (-9, -8)}
-
-
-def test_raw_data_missing_values_unknown_column() -> None:
-    with pytest.raises(ValueError, match=r"column of the metadata"):
-        make_raw(metadata=Metadata(missing_values={"z": (-9,)}))
-
-
-def test_raw_data_tasks() -> None:
-    assert make_typed_raw().tasks == {"y": "binary_classification"}
-
-
-def test_raw_data_tasks_multiclass_enum() -> None:
-    raw = RawData(
-        frame=pl.DataFrame({"y": ["a"]}, schema={"y": pl.Enum(["a", "b", "c"])}),
-        target_names=("y",),
-        license="CC0 1.0",
-        metadata=Metadata(column_types={"y": "categorical"}),
-    )
-    assert raw.tasks == {"y": "multiclass_classification"}
-
-
-@pytest.mark.parametrize("column_type", ["unknown", "mixed", "categorical"])
-def test_raw_data_tasks_cannot_be_told(column_type: str) -> None:
-    raw = make_raw(metadata=Metadata(column_types={"y": column_type}))
-    with pytest.raises(KeyError, match=r"y"):
-        raw.tasks["y"]
-
-
-def test_raw_data_metadata_unknown_column() -> None:
-    with pytest.raises(ValueError, match=r"column of the metadata"):
-        make_raw(metadata=Metadata(column_types={"z": "numerical"}))
-
-
-def test_raw_data_categorical_target_with_one_level() -> None:
-    with pytest.raises(ValueError, match=r"number of levels of 'y'"):
-        RawData(
-            frame=pl.DataFrame({"y": ["a"]}, schema={"y": pl.Enum(["a"])}),
-            target_names=("y",),
-            license="CC0 1.0",
-            metadata=Metadata(column_types={"y": "categorical"}),
-        )
-
-
-@pytest.mark.parametrize("levels", [{}, {"y": (0, 1, 2)}])
-def test_raw_data_positive_class_without_two_levels(levels: dict[str, tuple[int, ...]]) -> None:
-    with pytest.raises(ValueError, match=r"not two levels"):
-        make_raw(metadata=Metadata(levels=levels, positive_classes={"y": 1}))
-
-
-def test_raw_data_positive_class_not_a_level() -> None:
-    with pytest.raises(ValueError, match=r"positive class of 'y'"):
-        make_raw(metadata=Metadata(levels={"y": (0, 1)}, positive_classes={"y": 2}))
-
-
-def test_raw_data_not_equal_metadata() -> None:
-    assert make_raw() != make_raw(metadata=Metadata(column_types={"x": "numerical"}))
-
-
 #################################
 #     Tests for BaseDataset     #
 #################################
+
+
+def test_base_dataset_check_info() -> None:
+    assert FakeDataset.check_info() == "fake"
+
+
+@pytest.mark.parametrize(
+    ("changes", "match"),
+    [
+        ({"name": None}, r"Invalid\.info has no name"),
+        ({"columns": {}}, r"'fake' declares no column"),
+        ({"columns": {"y": Column()}}, r"column 'y' of 'fake' has no dtype"),
+    ],
+)
+def test_base_dataset_check_info_invalid(changes: dict[str, Any], match: str) -> None:
+    class Invalid(FakeDataset):
+        info = replace(INFO, **changes)
+
+    with pytest.raises(ValueError, match=match):
+        Invalid.check_info()
+
+
+def test_base_dataset_init_invalid_info(tmp_path: Path) -> None:
+    class Invalid(FakeDataset):
+        info = replace(INFO, name=None)
+
+    with pytest.raises(ValueError, match=r"has no name"):
+        Invalid(data_dir=tmp_path)
 
 
 def test_base_dataset_path(tmp_path: Path) -> None:
@@ -446,7 +241,7 @@ def test_base_dataset_load_source_several_files(tmp_path: Path) -> None:
 
     dataset = TwoFiles(data_dir=tmp_path)
     dataset.download()
-    source = dataset.load().metadata.source
+    source = dataset.load().info.source
     assert source == "https://example.com/data.csv, https://example.com/b.csv"
 
 
@@ -456,17 +251,17 @@ def test_base_dataset_load_source_without_file(tmp_path: Path) -> None:
 
     dataset = LibraryDataset(data_dir=tmp_path)
     dataset.download()
-    assert dataset.load().metadata.source is None
+    assert dataset.load().info.source is None
 
 
 @pytest.mark.usefixtures("download")
 def test_base_dataset_load_declared_source(tmp_path: Path) -> None:
     class LibraryDataset(FakeDataset):
-        source = "a library"
+        info = replace(INFO, source="a library")
 
     dataset = LibraryDataset(data_dir=tmp_path)
     dataset.download()
-    assert dataset.load().metadata.source == "a library"
+    assert dataset.load().info.source == "a library"
 
 
 def test_base_dataset_is_downloaded_true(downloaded: FakeDataset) -> None:
@@ -524,10 +319,8 @@ def test_base_dataset_load(dataset: FakeDataset) -> None:
     raw = dataset.load()
     assert raw.frame.to_dicts() == [{"files": "data.csv", "y": "b"}]
     assert raw.frame.schema["y"] == pl.Enum(["a", "b"])
-    assert raw.target_names == ("y",)
-    assert raw.license == "CC0 1.0"
-    assert raw.metadata == Metadata(name="fake", source=FILE.url, version=1)
-    assert dataset.metadata == Metadata()
+    assert raw.info == replace(INFO, source=FILE.url)
+    assert dataset.info.source is None
 
 
 def test_base_dataset_load_not_downloaded(dataset: FakeDataset) -> None:
@@ -561,17 +354,6 @@ def test_base_dataset_check_data_valid(tmp_path: Path) -> None:
 def test_base_dataset_check_data_invalid(tmp_path: Path, frame: pl.DataFrame, match: str) -> None:
     with pytest.raises(RuntimeError, match=match):
         SchemaDataset(data_dir=tmp_path)._check_data(frame)
-
-
-def test_base_dataset_check_data_missing_target(dataset: FakeDataset) -> None:
-    with pytest.raises(ValueError, match=r"target"):
-        dataset._check_data(pl.DataFrame({"x": [1]}))
-
-
-def test_base_dataset_check_data_without_schema(dataset: FakeDataset) -> None:
-    frame = pl.DataFrame({"z": ["a"], "y": [0]})
-    dataset._check_data(frame)
-    assert frame.columns == ["z", "y"]
 
 
 @pytest.mark.parametrize(
@@ -636,16 +418,3 @@ def test_base_dataset_fetch_no_download(dataset: FakeDataset, download: Any) -> 
     with pytest.raises(RuntimeError, match=r"call download first"):
         dataset.fetch(download=False)
     download.assert_not_called()
-
-
-def test_raw_data_show_summary_console() -> None:
-    stream = StringIO()
-    raw = RawData(frame=pl.DataFrame({"age": [20]}), target_names=(), license="CC0 1.0")
-    raw.show_summary(console=Console(file=stream, width=100))
-    assert "1 rows, 1 columns" in stream.getvalue()
-
-
-def test_raw_data_show_summary_default_console(capsys: pytest.CaptureFixture[str]) -> None:
-    raw = RawData(frame=pl.DataFrame({"age": [20]}), target_names=(), license="CC0 1.0")
-    raw.show_summary()
-    assert "license: CC0 1.0" in capsys.readouterr().out

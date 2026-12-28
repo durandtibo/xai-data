@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING
 import polars as pl
 
 from xaidata.datasets.base import BaseDataset, RemoteFile
-from xaidata.datasets.metadata import ColumnType, Metadata
+from xaidata.datasets.info import Column, ColumnType, DatasetInfo
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -35,7 +35,6 @@ URL = "https://storage.googleapis.com/download.tensorflow.org/data/creditcard.cs
 SHA256 = "76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89"
 TARGET_NAME = "Class"
 FEATURE_NAMES = ("Time", *(f"V{i}" for i in range(1, 29)), "Amount")
-SCHEMA = dict.fromkeys(FEATURE_NAMES, pl.Float64) | {TARGET_NAME: pl.Int64}
 
 
 class CreditCardFraudDataset(BaseDataset):
@@ -64,20 +63,17 @@ class CreditCardFraudDataset(BaseDataset):
         ```
     """
 
-    name = "credit_card_fraud"
-    license = "Open Database License (ODbL) 1.0, contents under the Database Contents License 1.0"
-    target_names = (TARGET_NAME,)
-    files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
-    schema = SCHEMA
-    num_rows = 284807
-    metadata = Metadata(
-        column_types=dict.fromkeys(FEATURE_NAMES, ColumnType.NUMERICAL)
-        | {TARGET_NAME: ColumnType.CATEGORICAL},
-        levels={TARGET_NAME: (0, 1)},
-        positive_classes={TARGET_NAME: 1},
+    info = DatasetInfo(
+        name="credit_card_fraud",
+        license="Open Database License (ODbL) 1.0, contents under the Database Contents License 1.0",
+        targets=(TARGET_NAME,),
+        columns={name: Column(pl.Float64, ColumnType.NUMERICAL) for name in FEATURE_NAMES}
+        | {TARGET_NAME: Column(pl.Int64, ColumnType.CATEGORICAL, levels=(0, 1), positive_class=1)},
+        num_rows=284807,
     )
+    files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
 
-    def _read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
+    def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Read the CSV file.
 
         Args:
@@ -88,4 +84,4 @@ class CreditCardFraudDataset(BaseDataset):
                 ``Int64`` column.
         """
         # The types are given: some columns look like integers at the start of the file.
-        return pl.read_csv(paths[FILENAME], schema_overrides=SCHEMA)
+        return pl.read_csv(paths[FILENAME], schema_overrides=self.info.schema)

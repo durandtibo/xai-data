@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING
 import polars as pl
 
 from xaidata.datasets.base import BaseDataset
-from xaidata.datasets.metadata import ColumnType, Metadata
+from xaidata.datasets.info import Column, ColumnType, DatasetInfo
 from xaidata.utils.imports import check_sklearn
 
 if TYPE_CHECKING:
@@ -56,31 +56,32 @@ class CaliforniaHousingDataset(BaseDataset):
         ```
     """
 
-    name = "california_housing"
-    license = (
-        "No license declared by StatLib, the original host. The licenses of mirrors are not "
-        "from the authors."
-    )
-    target_names = ("MedHouseVal",)
-    schema = dict.fromkeys(
-        (
-            "MedInc",
-            "HouseAge",
-            "AveRooms",
-            "AveBedrms",
-            "Population",
-            "AveOccup",
-            "Latitude",
-            "Longitude",
-            "MedHouseVal",
+    info = DatasetInfo(
+        name="california_housing",
+        license=(
+            "No license declared by StatLib, the original host. The licenses of mirrors are not "
+            "from the authors."
         ),
-        pl.Float64,
+        targets=("MedHouseVal",),
+        columns={
+            name: Column(pl.Float64, ColumnType.NUMERICAL)
+            for name in (
+                "MedInc",
+                "HouseAge",
+                "AveRooms",
+                "AveBedrms",
+                "Population",
+                "AveOccup",
+                "Latitude",
+                "Longitude",
+                "MedHouseVal",
+            )
+        },
+        num_rows=20640,
+        source="sklearn.datasets.fetch_california_housing",
     )
-    num_rows = 20640
-    source = "sklearn.datasets.fetch_california_housing"
-    metadata = Metadata(column_types=dict.fromkeys(schema, ColumnType.NUMERICAL))
 
-    def _read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
+    def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Download the data with scikit-learn.
 
         The cache of scikit-learn is in a temporary directory, which is
@@ -102,5 +103,5 @@ class CaliforniaHousingDataset(BaseDataset):
         with TemporaryDirectory(dir=self.path) as data_home:
             bunch = datasets.fetch_california_housing(data_home=data_home)
         columns = {name: bunch.data[:, i] for i, name in enumerate(bunch.feature_names)}
-        columns[self.target_names[0]] = bunch.target
+        columns[self.info.targets[0]] = bunch.target
         return pl.DataFrame(columns)

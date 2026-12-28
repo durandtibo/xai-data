@@ -2,10 +2,10 @@
 
 `xaidata.datasets` downloads real-world datasets. `fetch_dataset` downloads a dataset the first
 time, saves it in a Parquet file, then reads that file. It returns a `RawData`: the source values in
-a [`polars`](https://pola.rs) DataFrame (`frame`), the names of the target columns (`target_names`),
-the license (`license`) and what is declared about the data (`metadata`), such as its `name`,
-`source` and `version`, to say which data a result used. Two `RawData` are equal if their targets,
-licenses, metadata and frames are equal, and the representation of a `RawData` shows no value of the
+a [`polars`](https://pola.rs) DataFrame (`frame`) and what is declared about the data (`info`, a
+`DatasetInfo`): its `license`, `targets`, `columns`, `name`, `source` and `version`, to say which
+data a result used. `raw.license` and `raw.target_names` are shortcuts. Two `RawData` are equal if
+their declarations and frames are equal, and the representation of a `RawData` shows no value of the
 data.
 
 California Housing needs the `sklearn` extra.
@@ -35,7 +35,7 @@ it is not legal advice. The original source is the reference: before you use a d
 current license, terms and documentation, and make sure that they allow your use case. The datasets
 belong to their respective owners and are not covered by the license of `xaidata`.
 
-This applies to the sections below and to the `license` field of a `RawData`. A dataset with no
+This applies to the sections below and to the `license` of a `DatasetInfo`. A dataset with no
 declared license is not free to use by default.
 
 ## Loading a dataset
@@ -81,41 +81,42 @@ and the range of the numbers and dates:
 
 ## Column types and tasks
 
-Each column of a dataset of `xaidata` has a type, `categorical`, `ordinal`, `numerical` or `mixed`,
-unless it is an identifier, a date or free text (`raw.column_roles`). The types are
-declared, not guessed from the values: they are a judgement, to check like the rest of the
-information. `raw.column_types` gives them, and `raw.feature_types` and `raw.target_types` split
-them:
+`raw.columns` gives a `Column` for each column of the frame, in its order: its `dtype`, its `type`,
+its `roles`, its `levels`, its `positive_class` and its `missing_codes`. Each feature of a dataset of
+`xaidata` has a type, `categorical`, `ordinal`, `numerical` or `mixed`. The types are declared, not
+guessed from the values: they are a judgement, to check like the rest of the information.
+
+A feature is a column that is not a target and is not an identifier, a date or free text.
+`raw.feature_names` gives their names, and `types` keeps some types:
 
 ```pycon
 >>> raw = fetch_dataset("compas")  # doctest: +SKIP
->>> raw.categorical_features  # doctest: +SKIP
->>> raw.frame.select(raw.ordinal_features)  # doctest: +SKIP
+>>> raw.feature_names(types=("categorical",))  # doctest: +SKIP
+>>> raw.frame.select(raw.feature_names(types=("ordinal",)))  # doctest: +SKIP
 
 ```
 
 A binary column is `categorical`. A `mixed` column has values of more than one type, see the
 dataset. `raw.tasks` gives the task of each target (`regression`, `binary_classification`,
-`multiclass_classification` or `ordinal_regression`) and `raw.positive_classes` the positive class
-of the binary ones.
+`multiclass_classification` or `ordinal_regression`) and the `positive_class` of a column the
+positive class of a binary target.
 
-A `RawData` that you build declares nothing unless you give a `Metadata`, so its columns are
-`unknown` and it has no task:
+A `RawData` that you build declares only what its `DatasetInfo` says, so the other columns are
+`unknown` and they have no task:
 
 ```pycon
 >>> import polars as pl
->>> from xaidata.datasets import Metadata, RawData
->>> raw = RawData(
-...     frame=pl.DataFrame({"age": [20, 30], "label": [0, 1]}),
-...     target_names=("label",),
+>>> from xaidata.datasets import Column, DatasetInfo, RawData
+>>> info = DatasetInfo(
 ...     license="CC0 1.0",
-...     metadata=Metadata(
-...         column_types={"age": "numerical", "label": "categorical"},
-...         levels={"label": (0, 1)},
-...         positive_classes={"label": 1},
-...     ),
+...     targets=("label",),
+...     columns={
+...         "age": Column(type="numerical"),
+...         "label": Column(type="categorical", levels=(0, 1), positive_class=1),
+...     },
 ... )
->>> raw.numerical_features
+>>> raw = RawData(pl.DataFrame({"age": [20, 30], "label": [0, 1]}), info)
+>>> raw.feature_names(types=("numerical",))
 ('age',)
 >>> str(raw.tasks["label"])
 'binary_classification'
@@ -125,13 +126,13 @@ A `RawData` that you build declares nothing unless you give a `Metadata`, so its
 ## Column roles
 
 A column can have roles: `identifier`, `date`, `text`, `leakage` (it gives the target away) and
-`sensitive` (a personal attribute, such as the sex or the race). `raw.columns_with_role` gives the
-columns of a role, for example to leave them out of the features:
+`sensitive` (a personal attribute, such as the sex or the race). `exclude_roles` leaves the features
+of some roles out:
 
 ```pycon
 >>> raw = fetch_dataset("compas")  # doctest: +SKIP
->>> excluded = raw.columns_with_role("leakage") + raw.columns_with_role("sensitive")  # doctest: +SKIP
->>> features = [name for name in raw.feature_types if name not in excluded]  # doctest: +SKIP
+>>> features = raw.feature_names(exclude_roles=("leakage", "sensitive"))  # doctest: +SKIP
+>>> [name for name, c in raw.columns.items() if "sensitive" in c.roles]  # doctest: +SKIP
 
 ```
 
@@ -227,7 +228,7 @@ redistribute: check the terms of FICO.
 ```
 
 The features use the special values -7 (condition not met), -8 (no usable trade or inquiry) and -9
-(no bureau record) to say why a value is not available. They are listed in `raw.missing_values`, and
+(no bureau record) to say why a value is not available. They are the `missing_codes` of the columns, and
 `replace_missing_values` replaces them by nulls in a new frame:
 
 ```pycon
@@ -246,27 +247,37 @@ Each dataset is a `BaseDataset` with the methods `download`, `is_downloaded`, `l
 disk only) and `fetch` (download if needed, then load), which return a `RawData`. If the Parquet
 file of a dataset is damaged, or does not pass the checks below, loading it raises an error: `download(force=True)` builds it again.
 
-Each dataset of `xaidata` declares its columns (`schema`) and its number of rows (`num_rows`).
-`download` does not save data that does not match them, that has no row or that has a null in a
-target, so a change of a source is reported instead of being loaded. `load` runs the same checks on
-the Parquet file.
+Each dataset declares its columns and their types (`info.columns`), and the datasets of `xaidata`
+their number of rows (`info.num_rows`). `download` does not save data that does not match them, that
+has no row or that has a null in a target, so a change of a source is reported instead of being
+loaded. `load` runs the same checks on the Parquet file.
 
-To add a dataset, derive from `BaseDataset`, set `name`, `license`, `target_names` and `files`,
-optionally `schema` and `num_rows`, and implement `_read`, which builds the frame from the
-downloaded files:
+To add a dataset, derive from `BaseDataset`, set `info` and `files`, and implement `read`, which
+builds the frame from the downloaded files. `info` needs a `name` and `columns`, each with its
+`dtype`:
 
 ```pycon
->>> from xaidata.datasets import BaseDataset, RemoteFile, register_dataset
+>>> from xaidata.datasets import (
+...     BaseDataset,
+...     Column,
+...     DatasetInfo,
+...     RemoteFile,
+...     register_dataset,
+... )
 >>> class MyDataset(BaseDataset):
-...     name = "my_dataset"
-...     license = "CC BY 4.0"
-...     target_names = ("target",)
+...     info = DatasetInfo(
+...         name="my_dataset",
+...         license="CC BY 4.0",
+...         targets=("target",),
+...         columns={
+...             "x": Column(pl.Float64, "numerical"),
+...             "target": Column(pl.Int64, "categorical", levels=(0, 1)),
+...         },
+...     )
 ...     files = (RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64),)
 ...
-...     def _read(self, paths):
-...         import polars as pl
-...
-...         return pl.read_csv(paths["data.csv"])
+...     def read(self, paths):
+...         return pl.read_csv(paths["data.csv"], schema_overrides=self.info.schema)
 >>> register_dataset(MyDataset, exist_ok=True)
 
 ```

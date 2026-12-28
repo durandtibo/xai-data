@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from io import StringIO
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import polars as pl
@@ -11,7 +12,8 @@ from rich.console import Console, Group
 
 from xaidata.datasets import (
     BaseDataset,
-    Metadata,
+    Column,
+    DatasetInfo,
     list_datasets,
     register_dataset,
     show_overview,
@@ -23,18 +25,24 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-class ToyDataset(BaseDataset):
-    name = "toy"
-    license = "CC0 [1.0]"
-    target_names = ("y",)
-    schema: ClassVar = {"x": pl.Float64, "leak": pl.Int64, "y": pl.Int64}
-    num_rows = 1000
-    metadata = Metadata(
-        column_types={"x": "numerical", "leak": "numerical", "y": "numerical"},
-        column_roles={"leak": ("leakage",)},
-    )
+INFO = DatasetInfo(
+    name="toy",
+    license="CC0 [1.0]",
+    targets=("y",),
+    columns={
+        "id": Column(pl.Int64, roles=("identifier",)),
+        "x": Column(pl.Float64, "numerical"),
+        "leak": Column(pl.Int64, "numerical", roles=("leakage",)),
+        "y": Column(pl.Int64, "numerical"),
+    },
+    num_rows=1000,
+)
 
-    def _read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
+
+class ToyDataset(BaseDataset):
+    info = INFO
+
+    def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         raise NotImplementedError
 
 
@@ -69,7 +77,7 @@ def test_make_overview_notice() -> None:
 
 def test_make_overview_unknown_number_of_rows() -> None:
     class NoRows(ToyDataset):
-        num_rows = None
+        info = replace(INFO, num_rows=None)
 
     assert get_row(render(make_overview([NoRows])), "toy")[1] == ""
 
@@ -77,13 +85,6 @@ def test_make_overview_unknown_number_of_rows() -> None:
 @pytest.mark.parametrize("name", list_datasets())
 def test_make_overview_default_has_every_dataset(name: str) -> None:
     assert f" {name} " in render(make_overview())
-
-
-def test_make_overview_without_schema() -> None:
-    class NoSchema(ToyDataset):
-        schema = None
-
-    assert get_row(render(make_overview([NoSchema])), "toy") == ["toy", "1,000", "", "", ""]
 
 
 def test_make_overview_default_has_registered_dataset() -> None:

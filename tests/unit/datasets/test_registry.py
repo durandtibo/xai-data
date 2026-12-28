@@ -4,13 +4,16 @@ import inspect
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
+import polars as pl
 import pytest
 from coola.registry import AlreadyRegisteredError, Registry
 
 import xaidata.datasets
 from xaidata.datasets import (
     BaseDataset,
+    Column,
     CompasDataset,
+    DatasetInfo,
     FicoHelocDataset,
     fetch_dataset,
     get_dataset_class,
@@ -22,7 +25,6 @@ if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
     from pathlib import Path
 
-    import polars as pl
 
 DATASETS = tuple(
     cls
@@ -32,11 +34,11 @@ DATASETS = tuple(
 
 
 class ToyDataset(BaseDataset):
-    name = "toy"
-    license = "CC0 1.0"
-    target_names = ("y",)
+    info = DatasetInfo(
+        name="toy", license="CC0 1.0", targets=("y",), columns={"y": Column(pl.Int64)}
+    )
 
-    def _read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
+    def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         raise NotImplementedError
 
 
@@ -76,6 +78,15 @@ def test_register_dataset_exist_ok() -> None:
     assert get_dataset_class("toy") is OtherToyDataset
 
 
+def test_register_dataset_invalid_info(registry: Registry) -> None:
+    class NoColumn(ToyDataset):
+        info = DatasetInfo(name="toy", license="CC0 1.0")
+
+    with pytest.raises(ValueError, match=r"declares no column"):
+        register_dataset(NoColumn)
+    assert not registry.has("toy")
+
+
 #######################################
 #     Tests for get_dataset_class     #
 #######################################
@@ -96,7 +107,7 @@ def test_get_dataset_class_unknown_name() -> None:
 
 
 def test_list_datasets_has_every_dataset() -> None:
-    assert list_datasets() == tuple(sorted(cls.name for cls in DATASETS))
+    assert list_datasets() == tuple(sorted(cls.info.name for cls in DATASETS))
 
 
 @pytest.mark.usefixtures("registry")

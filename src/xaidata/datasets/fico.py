@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING
 import polars as pl
 
 from xaidata.datasets.base import BaseDataset, RemoteFile
-from xaidata.datasets.metadata import ColumnType, Metadata
+from xaidata.datasets.info import Column, ColumnType, DatasetInfo
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -67,7 +67,6 @@ COLUMNS = (
     "NumBank2NatlTradesWHighUtilization",
     "PercentTradesWBalance",
 )
-SCHEMA = {name: pl.Enum(CLASS_NAMES) if name == TARGET_NAME else pl.Int64 for name in COLUMNS}
 # Some codes of these columns ("unknown delinquency", "all other") have no place in the order.
 MIXED_COLUMNS = ("MaxDelq2PublicRecLast12M", "MaxDelqEver")
 
@@ -84,7 +83,8 @@ class FicoHelocDataset(BaseDataset):
     example no delinquency), -8 (no usable trade or inquiry) and -9 (no
     bureau record or no investigation). 588 examples have -9 for all
     the features; they are kept. The values are not replaced: the codes
-    are listed in ``missing_values``, see ``replace_missing_values``.
+    are the ``missing_codes`` of the columns, see
+    ``replace_missing_values``.
 
     The rows are sorted by all the columns, ascending, in the order of
     the columns, so their order is not the one of the published file.
@@ -115,24 +115,29 @@ class FicoHelocDataset(BaseDataset):
         ```
     """
 
-    name = "fico_heloc"
-    license = (
-        "No license declared by the authors. See the terms of FICO: "
-        "https://community.fico.com/s/explainable-machine-learning-challenge"
+    info = DatasetInfo(
+        name="fico_heloc",
+        license=(
+            "No license declared by the authors. See the terms of FICO: "
+            "https://community.fico.com/s/explainable-machine-learning-challenge"
+        ),
+        targets=(TARGET_NAME,),
+        columns={
+            TARGET_NAME: Column(pl.Enum(CLASS_NAMES), ColumnType.CATEGORICAL, positive_class="Bad")
+        }
+        | {
+            name: Column(
+                pl.Int64,
+                ColumnType.MIXED if name in MIXED_COLUMNS else ColumnType.NUMERICAL,
+                missing_codes=SPECIAL_VALUES,
+            )
+            for name in COLUMNS[1:]
+        },
+        num_rows=10459,
     )
-    target_names = (TARGET_NAME,)
     files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
-    schema = SCHEMA
-    num_rows = 10459
-    metadata = Metadata(
-        column_types=dict.fromkeys(COLUMNS, ColumnType.NUMERICAL)
-        | dict.fromkeys(MIXED_COLUMNS, ColumnType.MIXED)
-        | {TARGET_NAME: ColumnType.CATEGORICAL},
-        positive_classes={TARGET_NAME: "Bad"},
-        missing_values=dict.fromkeys(COLUMNS[1:], SPECIAL_VALUES),
-    )
 
-    def _read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
+    def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Read the CSV file.
 
         Args:

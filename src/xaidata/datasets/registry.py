@@ -18,12 +18,13 @@ from xaidata.datasets.fico import FicoHelocDataset
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from xaidata.datasets.base import BaseDataset, RawData
+    from xaidata.datasets.base import BaseDataset
+    from xaidata.datasets.raw import RawData
 
 # The name of each dataset and its class.
 _REGISTRY: Registry[str, type[BaseDataset]] = Registry(
     {
-        cls.name: cls
+        cls.check_info(): cls
         for cls in (
             CaliforniaHousingDataset,
             CompasDataset,
@@ -43,30 +44,35 @@ def register_dataset(cls: type[BaseDataset], *, exist_ok: bool = False) -> None:
 
     Args:
         cls: The class of the dataset. It is registered under its
-            ``name``.
+            ``info.name``.
         exist_ok: If ``True``, a dataset registered under the same name
             is replaced.
 
     Raises:
         coola.registry.AlreadyRegisteredError: if a dataset is already
             registered under the name and ``exist_ok`` is ``False``.
+        ValueError: if ``cls.info`` has no name, no columns or a column
+            without ``dtype``.
 
     Example:
         ```pycon
         >>> import polars as pl
-        >>> from xaidata.datasets import BaseDataset, register_dataset
+        >>> from xaidata.datasets import BaseDataset, Column, DatasetInfo, register_dataset
         >>> class ToyDataset(BaseDataset):
-        ...     name = "toy"
-        ...     license = "CC0 1.0"
-        ...     target_names = ("y",)
-        ...     def _read(self, paths):
+        ...     info = DatasetInfo(
+        ...         name="toy",
+        ...         license="CC0 1.0",
+        ...         targets=("y",),
+        ...         columns={"x": Column(pl.Float64), "y": Column(pl.Int64)},
+        ...     )
+        ...     def read(self, paths):
         ...         return pl.DataFrame({"x": [1.0], "y": [0]})
         ...
         >>> register_dataset(ToyDataset, exist_ok=True)
 
         ```
     """
-    _REGISTRY.register(cls.name, cls, exist_ok=exist_ok)
+    _REGISTRY.register(cls.check_info(), cls, exist_ok=exist_ok)
 
 
 def get_dataset_class(name: str) -> type[BaseDataset]:

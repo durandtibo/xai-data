@@ -7,7 +7,7 @@ import polars as pl
 import pytest
 from rich.console import Console, Group
 
-from xaidata.datasets.metadata import ColumnType, TaskType
+from xaidata.datasets.info import ColumnType, TaskType
 from xaidata.datasets.summary import _format_range, _format_task, make_summary
 
 
