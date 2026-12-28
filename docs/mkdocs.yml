@@ -32,6 +32,8 @@ nav:
   - get_started.md
   - Reference:
       - refs/index.md
+      - refs/datasets.md
+      - refs/utils.md
   - GitHub: https://github.com/durandtibo/xai-tabular-data
 
 repo_url: https://github.com/durandtibo/xai-tabular-data
