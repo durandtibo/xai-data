@@ -16,7 +16,9 @@ from typing import TYPE_CHECKING, ClassVar
 import polars as pl
 from coola.utils.path import sanitize_path
 from coola.validation import validate_in
+from rich.console import Console
 
+from xaidata.datasets.summary import make_summary
 from xaidata.utils.download import download_file
 
 if TYPE_CHECKING:
@@ -152,6 +154,33 @@ class RawData:
     def __post_init__(self) -> None:
         for name in self.target_names:
             validate_in(name, self.frame.columns, name="target")
+
+    def show_summary(self, *, console: Console | None = None) -> None:
+        r"""Print a summary of the dataset, see ``make_summary``.
+
+        Args:
+            console: The ``rich`` console where the summary is printed.
+                ``None`` means a new console on the standard output.
+
+        Example:
+            ```pycon
+            >>> from io import StringIO
+            >>> import polars as pl
+            >>> from rich.console import Console
+            >>> from xaidata.datasets import RawData
+            >>> raw = RawData(
+            ...     frame=pl.DataFrame({"age": [20], "label": [1]}),
+            ...     target_names=("label",),
+            ...     license="CC0 1.0",
+            ... )
+            >>> raw.show_summary(console=Console(file=StringIO()))
+
+            ```
+        """
+        console = console or Console()
+        console.print(
+            make_summary(self.frame, target_names=self.target_names, license_info=self.license)
+        )
 
 
 class BaseDataset(ABC):
