@@ -275,7 +275,7 @@ something, and an integer can be a quantity, a level or a flag.
 | F2. Declared by each dataset                           | Explicit and checked              | One entry per feature, a judgement to document    |
 | F3. F2, and F1 as a default for data built by the user | Works on any frame                | A wrong default can go unnoticed                  |
 
-**Proposal: F2.** The type of a column is part of the declared schema (T2), so a feature cannot be
+**Decided: F2.** The type of a column is part of the declared schema (T2), so a feature cannot be
 added without one. A user who builds a `RawData` gives the types or gets none: no guess.
 
 ### 10.2 How to find them
@@ -319,7 +319,7 @@ Edge cases:
   If so, they must be treated as missing or the column as categorical.
 - **Missing-value codes** (-7, -8, -9) are not levels, and not quantities. An ordinal or numerical
   column can hold them until `replace_missing_values` is used (section 1).
-- **Binary columns** are `categorical`. A fourth type, `binary`, is not proposed.
+- **Binary columns** are `categorical` (decided). There is no fourth type, `binary`.
 - **A level absent from the data** stays in the enum, so two subsets have the same levels.
 - **Some COMPAS flags and scores leak the target** (`is_recid`): a type does not make a column a
   safe feature.
@@ -412,5 +412,8 @@ The fixes of `RawData` (R1 to R3, section 11) are independent, and can be done w
 | 8. Is an overview of all the datasets wanted?                               | Yes, after V3 (S2)          |
 | 9. Are `==`, the repr and the checks of `RawData` fixed (R1 to R3)?          | Yes                         |
 | 10. Does `RawData` get provenance, and metadata in one object (R5, R6)?     | Yes                         |
-| 11. Are the feature types declared by each dataset (F2)?                    | Yes                         |
-| 12. Is a binary column `categorical`, with no fourth type?                  | Yes                         |
+
+Decided on 2026-12-28:
+
+- 11. Each dataset declares its feature types (F2, section 10.1).
+- 12. A binary column is `categorical`, with no fourth type.
