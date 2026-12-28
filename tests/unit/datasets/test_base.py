@@ -285,6 +285,14 @@ def test_base_dataset_load_not_downloaded(dataset: FakeDataset) -> None:
         dataset.load()
 
 
+@pytest.mark.parametrize("content", [b"", b"PAR1junk"])
+def test_base_dataset_load_unreadable(dataset: FakeDataset, content: bytes) -> None:
+    dataset.path.mkdir(parents=True)
+    dataset.cache_path.write_bytes(content)
+    with pytest.raises(RuntimeError, match=r"Cannot read .*data-v1\.parquet: call download"):
+        dataset.load()
+
+
 def test_base_dataset_fetch(dataset: FakeDataset, download: Any) -> None:
     assert dataset.fetch().frame.height == 1
     download.assert_called_once()

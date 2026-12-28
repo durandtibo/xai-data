@@ -300,13 +300,19 @@ class BaseDataset(ABC):
             The dataset.
 
         Raises:
-            RuntimeError: if the dataset is not on the disk.
+            RuntimeError: if the dataset is not on the disk, or if its
+                Parquet file cannot be read.
         """
         if not self.is_downloaded():
             msg = f"The dataset {self.name!r} is not in {self.path}: call download first"
             raise RuntimeError(msg)
+        try:
+            frame = pl.read_parquet(self.cache_path)
+        except pl.exceptions.PolarsError as error:
+            msg = f"Cannot read {self.cache_path}: call download(force=True) to build it again"
+            raise RuntimeError(msg) from error
         return RawData(
-            frame=pl.read_parquet(self.cache_path),
+            frame=frame,
             target_names=self.target_names,
             license=self.license,
         )
@@ -326,8 +332,9 @@ class BaseDataset(ABC):
                 not installed.
             OSError: if the data cannot be downloaded.
             RuntimeError: if a downloaded file does not have the
-                expected SHA-256 digest, or if ``download`` is
-                ``False`` and the dataset is not available.
+                expected SHA-256 digest, if ``download`` is ``False``
+                and the dataset is not available, or if its Parquet file
+                cannot be read.
         """
         if download:
             self.download()

@@ -153,7 +153,8 @@ them as missing, replace them by nulls:
 ## Common interface
 
 Each dataset is a `BaseDataset` with the methods `download`, `is_downloaded`, `load` (from the
-disk only) and `fetch` (download if needed, then load), which return a `RawData`.
+disk only) and `fetch` (download if needed, then load), which return a `RawData`. If the Parquet
+file of a dataset is damaged, loading it raises an error: `download(force=True)` builds it again.
 
 To add a dataset, derive from `BaseDataset`, set `name`, `license`, `target_names` and `files`,
 and implement `_read`, which builds the frame from the downloaded files:
