@@ -4,9 +4,8 @@ It has the block groups of the 1990 California census of Pace and Barry,
 Sparse Spatial Autoregressions (1997). It is used to evaluate NAMs, for
 example by Agarwal et al. (
 https://arxiv.org/pdf/2004.13912).
- It is downloaded from the archive that scikit-learn uses (
-https://ndownloader.figshare.com/files/5976036),
-and derived as scikit-learn does.
+It is downloaded from the archive that scikit-learn uses, and derived as
+scikit-learn does (see ``URL``).
 
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
