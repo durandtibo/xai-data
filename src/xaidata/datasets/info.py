@@ -10,8 +10,10 @@ __all__ = [
     "ColumnType",
     "DatasetInfo",
     "TaskType",
+    "find_feature_names",
     "find_levels",
     "find_task",
+    "find_tasks",
 ]
 
 from dataclasses import dataclass, field
@@ -25,7 +27,7 @@ from xaidata.utils.mapping import FrozenDict
 
 if TYPE_CHECKING:
     import builtins
-    from collections.abc import Mapping
+    from collections.abc import Iterable, Mapping
 
 
 class ColumnType(StrEnum):
@@ -306,3 +308,84 @@ def find_task(column_type: str, levels: tuple[Any, ...] | None) -> TaskType | No
     if len(levels) == 2:
         return TaskType.BINARY_CLASSIFICATION
     return TaskType.MULTICLASS_CLASSIFICATION
+
+
+def find_feature_names(
+    columns: Mapping[str, Column],
+    targets: tuple[str, ...],
+    *,
+    types: Iterable[ColumnType | str] | None = None,
+    exclude_roles: Iterable[ColumnRole | str] = (),
+) -> tuple[str, ...]:
+    r"""Find the names of the features among columns.
+
+    A feature is a column that is not a target and has no
+    ``identifier``, ``date`` or ``text`` role.
+
+    Args:
+        columns: The declaration of each column, in order.
+        targets: The names of the target columns.
+        types: The types to keep, as ``ColumnType`` or their values.
+            ``None`` means all the types.
+        exclude_roles: The roles of the features to leave out, as
+            ``ColumnRole`` or their values.
+
+    Returns:
+        The names, in the order of ``columns``.
+
+    Raises:
+        ValueError: if a type or a role is unknown.
+
+    Example:
+        ```pycon
+        >>> from xaidata.datasets.info import Column, find_feature_names
+        >>> find_feature_names({"x": Column(), "y": Column()}, ("y",))
+        ('x',)
+
+        ```
+    """
+    kept = None if types is None else {ColumnType(value) for value in types}
+    excluded = NON_FEATURE_ROLES | {ColumnRole(role) for role in exclude_roles}
+    return tuple(
+        name
+        for name, column in columns.items()
+        if name not in targets
+        and not excluded.intersection(column.roles)
+        and (kept is None or column.type in kept)
+    )
+
+
+def find_tasks(
+    columns: Mapping[str, Column],
+    targets: tuple[str, ...],
+    dtypes: Mapping[str, object],
+) -> dict[str, TaskType]:
+    r"""Find the task of each target.
+
+    Args:
+        columns: The declaration of each column, in order.
+        targets: The names of the target columns.
+        dtypes: The ``polars`` type of the columns, which gives the
+            levels of a ``pl.Enum``.
+
+    Returns:
+        The task of each target whose task can be told, see
+            ``find_task``, in the order of ``columns``.
+
+    Example:
+        ```pycon
+        >>> from xaidata.datasets.info import Column, find_tasks
+        >>> tasks = find_tasks({"y": Column(type="numerical")}, ("y",), {})
+        >>> {name: str(task) for name, task in tasks.items()}
+        {'y': 'regression'}
+
+        ```
+    """
+    tasks = {}
+    for name, column in columns.items():
+        if name not in targets:
+            continue
+        task = find_task(column.type, find_levels(column, dtypes.get(name)))
+        if task is not None:
+            tasks[name] = task
+    return tasks

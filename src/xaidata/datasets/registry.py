@@ -1,18 +1,31 @@
-r"""Contain the registry of the datasets, and the loading of a dataset
-by name."""
+r"""Contain the registry of the datasets, the loading of a dataset by
+name and the overview of the datasets.
+
+The license and the other information given here may be inaccurate or
+out of date: check the original source, and that its terms allow your
+use case.
+"""
 
 from __future__ import annotations
 
-__all__ = ["fetch_dataset", "get_dataset_class", "list_datasets", "register_dataset"]
+__all__ = [
+    "fetch_dataset",
+    "get_dataset_class",
+    "list_datasets",
+    "register_dataset",
+    "show_overview",
+]
 
 from typing import TYPE_CHECKING
 
 from coola.registry import Registry
 from coola.validation import validate_in
+from rich.console import Console
 
 from xaidata.datasets.california import CaliforniaHousingDataset
 from xaidata.datasets.compas import CompasDataset
 from xaidata.datasets.credit import CreditCardFraudDataset
+from xaidata.datasets.display import make_overview
 from xaidata.datasets.fico import FicoHelocDataset
 
 if TYPE_CHECKING:
@@ -154,3 +167,28 @@ def fetch_dataset(
         ```
     """
     return get_dataset_class(name)(data_dir=data_dir).fetch(download=download)
+
+
+def show_overview(*, console: Console | None = None) -> None:
+    r"""Print the overview of the registered datasets, see
+    ``make_overview``.
+
+    The license and the other information given here may be inaccurate
+    or out of date: check the original source, and that its terms allow
+    your use case.
+
+    Args:
+        console: The ``rich`` console where the overview is printed.
+            ``None`` means a new console on the standard output.
+
+    Example:
+        ```pycon
+        >>> from io import StringIO
+        >>> from rich.console import Console
+        >>> from xaidata.datasets import show_overview
+        >>> show_overview(console=Console(file=StringIO()))
+
+        ```
+    """
+    console = console or Console()
+    console.print(make_overview(get_dataset_class(name).info for name in list_datasets()))

@@ -11,22 +11,15 @@ from coola.equality import objects_are_equal
 from coola.validation import validate_in
 from rich.console import Console
 
-from xaidata.datasets.info import (
-    NON_FEATURE_ROLES,
-    Column,
-    ColumnRole,
-    ColumnType,
-    DatasetInfo,
-    TaskType,
-    find_levels,
-    find_task,
-)
-from xaidata.datasets.summary import make_summary
+from xaidata.datasets.display import make_summary
+from xaidata.datasets.info import Column, find_feature_names, find_tasks
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
     import polars as pl
+
+    from xaidata.datasets.info import ColumnRole, ColumnType, DatasetInfo, TaskType
 
 
 @dataclass(frozen=True)
@@ -144,14 +137,7 @@ class RawData:
 
             ```
         """
-        tasks = {}
-        for name, column in self.columns.items():
-            if name not in self.target_names:
-                continue
-            task = find_task(column.type, find_levels(column, self.frame.schema[name]))
-            if task is not None:
-                tasks[name] = task
-        return tasks
+        return find_tasks(self.columns, self.target_names, self.frame.schema)
 
     def feature_names(
         self,
@@ -189,14 +175,8 @@ class RawData:
 
             ```
         """
-        kept = None if types is None else {ColumnType(value) for value in types}
-        excluded = NON_FEATURE_ROLES | {ColumnRole(role) for role in exclude_roles}
-        return tuple(
-            name
-            for name, column in self.columns.items()
-            if name not in self.target_names
-            and not excluded.intersection(column.roles)
-            and (kept is None or column.type in kept)
+        return find_feature_names(
+            self.columns, self.target_names, types=types, exclude_roles=exclude_roles
         )
 
     def show_summary(self, *, console: Console | None = None) -> None:
@@ -218,24 +198,4 @@ class RawData:
             ```
         """
         console = console or Console()
-        columns = self.columns
-        console.print(
-            make_summary(
-                self.frame,
-                target_names=self.target_names,
-                license_info=self.license,
-                # An identifier, a date or a text without a declared type has none.
-                column_types={
-                    name: ColumnType(column.type)
-                    for name, column in columns.items()
-                    if column.type != ColumnType.UNKNOWN
-                    or not NON_FEATURE_ROLES.intersection(column.roles)
-                },
-                tasks=self.tasks,
-                missing_values={
-                    name: column.missing_codes
-                    for name, column in columns.items()
-                    if column.missing_codes
-                },
-            )
-        )
+        console.print(make_summary(self))

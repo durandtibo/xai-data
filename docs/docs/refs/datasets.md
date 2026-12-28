@@ -20,6 +20,4 @@
 
 ::: xaidata.datasets.registry
 
-::: xaidata.datasets.overview
-
-::: xaidata.datasets.summary
+::: xaidata.datasets.display

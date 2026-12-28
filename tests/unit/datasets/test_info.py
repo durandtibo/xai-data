@@ -8,7 +8,7 @@ import polars as pl
 import pytest
 
 from xaidata.datasets import Column, ColumnRole, ColumnType, DatasetInfo, TaskType
-from xaidata.datasets.info import find_levels, find_task
+from xaidata.datasets.info import find_feature_names, find_levels, find_task, find_tasks
 
 ############################
 #     Tests for Column     #
@@ -210,3 +210,58 @@ def test_find_task(
     column_type: ColumnType, levels: tuple[int, ...] | None, expected: TaskType | None
 ) -> None:
     assert find_task(column_type, levels) == expected
+
+
+########################################
+#     Tests for find_feature_names     #
+########################################
+
+
+COLUMNS = {
+    "id": Column(roles=("identifier",)),
+    "a": Column(type="numerical", roles=("leakage",)),
+    "b": Column(type="categorical"),
+    "y": Column(type="numerical"),
+}
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "expected"),
+    [
+        ({}, ("a", "b")),
+        ({"types": ("categorical",)}, ("b",)),
+        ({"exclude_roles": ("leakage",)}, ("b",)),
+        ({"types": ("numerical",), "exclude_roles": ("leakage",)}, ()),
+    ],
+)
+def test_find_feature_names(kwargs: dict[str, Any], expected: tuple[str, ...]) -> None:
+    assert find_feature_names(COLUMNS, ("y",), **kwargs) == expected
+
+
+def test_find_feature_names_unknown_type() -> None:
+    with pytest.raises(ValueError, match=r"'binary' is not a valid ColumnType"):
+        find_feature_names(COLUMNS, ("y",), types=("binary",))
+
+
+def test_find_feature_names_unknown_role() -> None:
+    with pytest.raises(ValueError, match=r"'id' is not a valid ColumnRole"):
+        find_feature_names(COLUMNS, ("y",), exclude_roles=("id",))
+
+
+################################
+#     Tests for find_tasks     #
+################################
+
+
+def test_find_tasks() -> None:
+    columns = {
+        "a": Column(type="numerical"),
+        "b": Column(type="categorical"),
+        "c": Column(type="unknown"),
+    }
+    tasks = find_tasks(columns, ("c", "b", "a"), {"b": pl.Enum(["x", "y"])})
+    assert list(tasks.items()) == [("a", "regression"), ("b", "binary_classification")]
+
+
+def test_find_tasks_not_a_target() -> None:
+    assert find_tasks({"a": Column(type="numerical")}, (), {}) == {}
