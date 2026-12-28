@@ -316,19 +316,19 @@ One branch and one pull request per step, stacked where a step needs the previou
 Every step keeps the package releasable. The fingerprints come first, then the move, which
 should be merged before the other changes to avoid conflicts, then the wrong data.
 
-| Step | Change                                                                                                                                                                                  | Findings   | Breaking |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | -------- |
-| 1    | **Fingerprints** of the four frames in `tests/downloads/` (§8), recorded on `57bb169`.                                                                                                  | F11        | no       |
-| 2    | **`core` subpackage:** move the modules, split `base.py`, update the imports, the tests (`tests/unit/core/`), the layers and the reference pages (`refs/core.md`). No behaviour change. | F13        | yes      |
-| 3    | **FICO order:** remove the sort, `version = 2`, update its docstrings, the guide and the fingerprint.                                                                                   | F1         | yes      |
-| 4    | **Contained names:** the checks of `name`, `filename`, `sha256`, duplicate files and a missing `info`.                                                                                  | F4, F6     | yes      |
-| 5    | **California Housing from its archive:** delete the `sklearn` extra, the spinner and the "no file" branch; `files` is required.                                                         | F3         | yes      |
-| 6    | **Cache key** in the Parquet name.                                                                                                                                                      | F2         | yes      |
-| 7    | **`Column`:** levels of an enum, validation of the codes and levels, `task`; then `DatasetInfo.tasks` and `feature_names`, and the completion of `info` in `RawData`.                   | F5, F6, F9 | yes      |
-| 8    | **Level and `NaN` checks** of the frame.                                                                                                                                                | F7         | yes      |
-| 9    | **`source`** declared in each dataset, shown by the overview and the summary; checks of `license`, `num_rows`, `version`.                                                               | F5, F8     | yes      |
-| 10   | **`read_csv`:** `Boolean` and `Time`.                                                                                                                                                   | F10        | no       |
-| 11   | **Documentation:** a "Properties" section in `uguide/datasets.md` (the table of §1 without its last column), and the list of datasets of the `README`.                                  | F12        | no       |
+| Step | Change                                                                                                                                                                                  | Findings   | Breaking | PR  |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | -------- | --- |
+| 1    | **Fingerprints** of the four frames in `tests/downloads/` (§8), recorded on `57bb169`.                                                                                                  | F11        | no       | #51 |
+| 2    | **`core` subpackage:** move the modules, split `base.py`, update the imports, the tests (`tests/unit/core/`), the layers and the reference pages (`refs/core.md`). No behaviour change. | F13        | yes      |     |
+| 3    | **FICO order:** remove the sort, `version = 2`, update its docstrings, the guide and the fingerprint.                                                                                   | F1         | yes      |     |
+| 4    | **Contained names:** the checks of `name`, `filename`, `sha256`, duplicate files and a missing `info`.                                                                                  | F4, F6     | yes      |     |
+| 5    | **California Housing from its archive:** delete the `sklearn` extra, the spinner and the "no file" branch; `files` is required.                                                         | F3         | yes      |     |
+| 6    | **Cache key** in the Parquet name.                                                                                                                                                      | F2         | yes      |     |
+| 7    | **`Column`:** levels of an enum, validation of the codes and levels, `task`; then `DatasetInfo.tasks` and `feature_names`, and the completion of `info` in `RawData`.                   | F5, F6, F9 | yes      |     |
+| 8    | **Level and `NaN` checks** of the frame.                                                                                                                                                | F7         | yes      |     |
+| 9    | **`source`** declared in each dataset, shown by the overview and the summary; checks of `license`, `num_rows`, `version`.                                                               | F5, F8     | yes      |     |
+| 10   | **`read_csv`:** `Boolean` and `Time`.                                                                                                                                                   | F10        | no       |     |
+| 11   | **Documentation:** a "Properties" section in `uguide/datasets.md` (the table of §1 without its last column), and the list of datasets of the `README`.                                  | F12        | no       |     |
 
 Each step also updates the docstrings, the guide and the reference pages of what it changes. Step 5
 also updates `tests/package/checks.py` (`EXTRAS`), `get_started.md`, the markers of
