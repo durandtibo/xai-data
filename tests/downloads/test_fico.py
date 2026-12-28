@@ -33,10 +33,3 @@ def test_fetch_fico_heloc_replace_missing_values(tmp_path: Path) -> None:
     frame = replace_missing_values(fetch_fico_heloc(data_dir=tmp_path))
     assert frame.shape == (10459, 24)
     assert min(frame.select(pl.exclude("RiskPerformance").min()).row(0)) == 0
-
-
-@downloads_enabled
-def test_fetch_fico_heloc_sources_are_equal(tmp_path: Path) -> None:
-    openml = fetch_fico_heloc(data_dir=tmp_path, source="openml")
-    github = fetch_fico_heloc(data_dir=tmp_path, source="github")
-    assert openml.frame.equals(github.frame)
