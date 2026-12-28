@@ -326,7 +326,7 @@ should be merged before the other changes to avoid conflicts, then the wrong dat
 | 6    | **Cache key** in the Parquet name.                                                                                                                                                      | F2         | yes      | #57 |
 | 7    | **`Column`:** levels of an enum, validation of the codes and levels, `task`; then `DatasetInfo.tasks` and `feature_names`, and the completion of `info` in `RawData`.                   | F5, F6, F9 | yes      | #58 |
 | 8    | **Level and `NaN` checks** of the frame.                                                                                                                                                | F7         | yes      | #59 |
-| 9    | **`source`** declared in each dataset, shown by the overview and the summary; checks of `license`, `num_rows`, `version`.                                                               | F5, F8     | yes      |     |
+| 9    | **`source`** declared in each dataset, shown by the overview and the summary; checks of `license`, `num_rows`, `version`.                                                               | F5, F8     | yes      | #60 |
 | 10   | **`read_csv`:** `Boolean` and `Time`.                                                                                                                                                   | F10        | no       |     |
 | 11   | **Documentation:** a "Properties" section in `uguide/datasets.md` (the table of §1 without its last column), and the list of datasets of the `README`.                                  | F12        | no       |     |
 
