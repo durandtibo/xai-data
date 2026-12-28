@@ -69,7 +69,9 @@ The defendants of Broward County (Florida) that ProPublica studied in
 ["Machine Bias"](https://github.com/propublica/compas-analysis), used for example by the
 [NAM paper](https://arxiv.org/pdf/2004.13912). The frame has the 7214 rows and the columns of
 `compas-scores-two-years.csv`, and the target is `two_year_recid`. No row is filtered and no
-feature is selected, and some columns, such as `is_recid`, give the target away.
+feature is selected, and some columns, such as `is_recid`, give the target away. The dates are
+parsed: `dob` and the other date columns are `pl.Date`, and `c_jail_in` and `c_jail_out` are
+`pl.Datetime`.
 
 :warning: The data has sensitive attributes (`sex`, `race`) and the names and dates of birth of
 real people, and it is known to be biased. Do not use a model trained on it to make decisions about

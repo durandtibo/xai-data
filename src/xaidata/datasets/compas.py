@@ -48,6 +48,23 @@ CATEGORIES = {
     "score_text": ("Low", "Medium", "High"),
     "v_score_text": ("Low", "Medium", "High"),
 }
+# The columns of dates, written as ``YYYY-MM-DD`` in the file.
+DATE_COLUMNS = (
+    "compas_screening_date",
+    "dob",
+    "c_offense_date",
+    "c_arrest_date",
+    "r_offense_date",
+    "r_jail_in",
+    "r_jail_out",
+    "vr_offense_date",
+    "screening_date",
+    "v_screening_date",
+    "in_custody",
+    "out_custody",
+)
+# The columns of dates and times, written as ``YYYY-MM-DD HH:MM:SS``.
+DATETIME_COLUMNS = ("c_jail_in", "c_jail_out")
 
 
 class CompasDataset(BaseDataset):
@@ -57,8 +74,11 @@ class CompasDataset(BaseDataset):
     ``compas-scores-two-years.csv``. The target ``two_year_recid`` is 1
     if the defendant committed a new offense within two years, and 0
     otherwise. ``sex``, ``race``, ``age_cat``, ``c_charge_degree``,
-    ``score_text`` and ``v_score_text`` are enums, the other columns
-    have the values of the file. The file has two columns named
+    ``score_text`` and ``v_score_text`` are enums. The columns of
+    ``DATE_COLUMNS`` are dates and the ones of ``DATETIME_COLUMNS``
+    are datetimes without time zone. ``violent_recid``, which is empty
+    in the file, is an integer column of nulls. The other columns are
+    integers or strings. The file has two columns named
     ``decile_score`` and two named ``priors_count``: the second ones
     are suffixed with ``_duplicated_0``.
 
@@ -86,6 +106,7 @@ class CompasDataset(BaseDataset):
     """
 
     name = "compas"
+    version = 2
     license = "No license declared by ProPublica (https://github.com/propublica/compas-analysis)."
     target_names = (TARGET_NAME,)
     files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
@@ -97,12 +118,21 @@ class CompasDataset(BaseDataset):
             paths: The path of each file, indexed by its filename.
 
         Returns:
-            The frame, where the categorical columns are enums.
+            The frame, where the categorical columns are enums and the
+                dates are parsed.
+
+        Raises:
+            polars.exceptions.InvalidOperationError: if a category is
+                unknown or a date does not have the expected format.
         """
         # The whole file is read to find the types: some columns are empty for many rows.
         frame = pl.read_csv(paths[FILENAME], infer_schema_length=None)
+        # An empty column is read as strings, so the dates are cast to strings first.
         return frame.with_columns(
-            pl.col(name).cast(pl.Enum(categories)) for name, categories in CATEGORIES.items()
+            *(pl.col(name).cast(pl.Enum(categories)) for name, categories in CATEGORIES.items()),
+            pl.col(DATE_COLUMNS).cast(pl.String).str.to_date("%Y-%m-%d"),
+            pl.col(DATETIME_COLUMNS).cast(pl.String).str.to_datetime("%Y-%m-%d %H:%M:%S"),
+            pl.col("violent_recid").cast(pl.Int64),
         )
 
 
