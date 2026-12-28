@@ -3,7 +3,9 @@
 `xaidata.datasets` downloads real-world datasets. A `fetch_*` function downloads a dataset the first
 time, saves it in a Parquet file, then reads that file. It returns a `RawData`: the source values
 in a [`polars`](https://pola.rs) DataFrame (`frame`), the names of the target columns
-(`target_names`) and the license (`license`). It needs the `sklearn` extra.
+(`target_names`) and the license (`license`). It needs the `sklearn` extra. Two `RawData` are equal
+if their targets, licenses and frames are equal, and the representation of a `RawData` shows no
+value of the data.
 
 The files are stored in `~/.cache/xaidata/datasets`. To use another directory, set the argument
 `data_dir`, the environment variable `XAI_DATA_DIR`, or this variable in a `.env` file of the
