@@ -23,6 +23,7 @@ below describe, check or protect the values. None of them imputes, scales or fil
 | The CSV file of FICO HELOC is read with declared integer types | #21          |
 | `RawData.show_summary` prints the columns with `rich`          | #22          |
 | `RawData` equality, short repr and checks of the targets       | #26          |
+| Declared columns and number of rows, checked in `download`     | #27          |
 
 On the branch of #21, the tests of the real downloads passed, including the equality of the two
 sources of FICO HELOC (_probe_).

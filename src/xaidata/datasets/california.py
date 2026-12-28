@@ -61,6 +61,21 @@ class CaliforniaHousingDataset(BaseDataset):
         "from the authors."
     )
     target_names = ("MedHouseVal",)
+    schema = dict.fromkeys(
+        (
+            "MedInc",
+            "HouseAge",
+            "AveRooms",
+            "AveBedrms",
+            "Population",
+            "AveOccup",
+            "Latitude",
+            "Longitude",
+            "MedHouseVal",
+        ),
+        pl.Float64,
+    )
+    num_rows = 20640
 
     def _read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Download the data with scikit-learn.

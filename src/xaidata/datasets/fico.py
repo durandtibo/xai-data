@@ -72,6 +72,7 @@ COLUMNS = (
     "NumBank2NatlTradesWHighUtilization",
     "PercentTradesWBalance",
 )
+SCHEMA = {name: pl.Enum(CLASS_NAMES) if name == TARGET_NAME else pl.Int64 for name in COLUMNS}
 
 
 def _check_integers(frame: pl.DataFrame) -> None:
@@ -145,6 +146,8 @@ class FicoHelocDataset(BaseDataset):
     )
     target_names = (TARGET_NAME,)
     files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
+    schema = SCHEMA
+    num_rows = 10459
 
     def __init__(self, *, data_dir: Path | str | None = None, source: str = "openml") -> None:
         validate_in(source, SOURCES, name="source")

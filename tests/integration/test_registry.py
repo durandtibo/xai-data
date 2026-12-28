@@ -20,7 +20,10 @@ if TYPE_CHECKING:
 def test_fetch_dataset_from_the_disk(tmp_path: Path) -> None:
     dataset = FicoHelocDataset(data_dir=tmp_path, source="github")
     dataset.path.mkdir()
-    frame = pl.DataFrame({"RiskPerformance": ["Good"]})
+    assert dataset.schema is not None
+    frame = pl.DataFrame(
+        {name: [None] for name in dataset.schema}, schema=dataset.schema
+    ).with_columns(pl.col("RiskPerformance").fill_null("Good"))
     frame.write_parquet(dataset.cache_path)
     raw = fetch_dataset("fico_heloc", data_dir=tmp_path, download=False, source="github")
     assert raw.frame.equals(frame)

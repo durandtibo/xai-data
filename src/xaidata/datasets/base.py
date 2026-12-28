@@ -238,6 +238,13 @@ class BaseDataset(ABC):
     A child class increments the class attribute ``version`` when the
     frame it builds changes, so that an old Parquet file is not used.
 
+    A child class can declare the class attributes ``schema``, the name
+    and the type of each column, in the order of the columns, and
+    ``num_rows``, the number of rows. ``download`` does not save a frame
+    that does not match them, has no row or has a null in a target, and
+    ``load`` rejects a Parquet file that does not match ``schema``.
+    The datasets of ``xaidata`` declare both.
+
     Args:
         data_dir: The directory of the datasets, see ``get_data_dir``.
             The files are stored in its ``name`` subdirectory.
@@ -264,6 +271,8 @@ class BaseDataset(ABC):
     target_names: ClassVar[tuple[str, ...]]
     files: ClassVar[tuple[RemoteFile, ...]] = ()
     version: ClassVar[int] = 1
+    schema: ClassVar[Mapping[str, pl.DataType | type[pl.DataType]] | None] = None
+    num_rows: ClassVar[int | None] = None
 
     def __init__(self, *, data_dir: Path | str | None = None) -> None:
         self.path = get_data_dir(data_dir) / self.name
@@ -302,6 +311,10 @@ class BaseDataset(ABC):
         r"""Download the dataset and save it in its Parquet file, if it
         does not exist.
 
+        The data is checked before it is saved: it has at least one row,
+        no null in a target and matches ``schema`` and ``num_rows`` when
+        they are declared.
+
         Args:
             force: If ``True``, the data is downloaded and the Parquet
                 file written again.
@@ -311,7 +324,10 @@ class BaseDataset(ABC):
                 not installed.
             OSError: if the data cannot be downloaded.
             RuntimeError: if a downloaded file does not have the
-                expected SHA-256 digest. It is not saved.
+                expected SHA-256 digest (it is not saved), or if the data
+                does not pass the checks (the Parquet file is not
+                written).
+            ValueError: if a target is not a column of the data.
         """
         if not force and self.is_downloaded():
             return
@@ -321,6 +337,7 @@ class BaseDataset(ABC):
             if force or not self._is_valid(file):
                 download_file(file.url, self.path / file.filename, sha256=file.sha256)
         frame = self._read({file.filename: self.path / file.filename for file in files})
+        self._check_data(frame)
         # The file is moved in place once complete, so a partial one is never loaded.
         with TemporaryDirectory(dir=self.path) as directory:
             path = Path(directory) / self._cache_filename()
@@ -335,7 +352,7 @@ class BaseDataset(ABC):
 
         Raises:
             RuntimeError: if the dataset is not on the disk, or if its
-                Parquet file cannot be read.
+                Parquet file cannot be read or does not match ``schema``.
         """
         if not self.is_downloaded():
             msg = f"The dataset {self.name!r} is not in {self.path}: call download first"
@@ -344,6 +361,11 @@ class BaseDataset(ABC):
             frame = pl.read_parquet(self.cache_path)
         except pl.exceptions.PolarsError as error:
             msg = f"Cannot read {self.cache_path}: call download(force=True) to build it again"
+            raise RuntimeError(msg) from error
+        try:
+            self._check_schema(frame)
+        except RuntimeError as error:
+            msg = f"{self.cache_path} is out of date: call download(force=True) to build it again"
             raise RuntimeError(msg) from error
         return RawData(
             frame=frame,
@@ -367,12 +389,66 @@ class BaseDataset(ABC):
             OSError: if the data cannot be downloaded.
             RuntimeError: if a downloaded file does not have the
                 expected SHA-256 digest, if ``download`` is ``False``
-                and the dataset is not available, or if its Parquet file
-                cannot be read.
+                and the dataset is not available, if the data does not
+                pass the checks of ``download``, or if its Parquet file
+                cannot be read or does not match ``schema``.
+            ValueError: if a target is not a column of the data.
         """
         if download:
             self.download()
         return self.load()
+
+    def _check_data(self, frame: pl.DataFrame) -> None:
+        r"""Check the frame built from the source, before it is saved.
+
+        Args:
+            frame: The frame to check.
+
+        Raises:
+            RuntimeError: if the frame has no row, does not have
+                ``num_rows`` rows, does not match ``schema``, or has a
+                null in a target.
+            ValueError: if a target is not a column of the frame.
+        """
+        if frame.height == 0:
+            msg = f"The data of {self.name!r} has no row"
+            raise RuntimeError(msg)
+        if self.num_rows is not None and frame.height != self.num_rows:
+            msg = f"The data of {self.name!r} has {frame.height} rows, expected {self.num_rows}"
+            raise RuntimeError(msg)
+        self._check_schema(frame)
+        for name in self.target_names:
+            validate_in(name, frame.columns, name="target")
+            if frame[name].null_count():
+                msg = f"The target {name!r} of {self.name!r} has null values"
+                raise RuntimeError(msg)
+
+    def _check_schema(self, frame: pl.DataFrame) -> None:
+        r"""Check the names, the order and the types of the columns.
+
+        Nothing is checked if ``schema`` is ``None``.
+
+        Args:
+            frame: The frame to check.
+
+        Raises:
+            RuntimeError: if the frame does not match ``schema``.
+        """
+        if self.schema is None:
+            return
+        expected = pl.Schema(self.schema)
+        if frame.columns != expected.names():
+            missing = [name for name in expected if name not in frame.columns]
+            unexpected = [name for name in frame.columns if name not in expected]
+            msg = (
+                f"The columns of {self.name!r} are not the expected ones (missing: {missing}, "
+                f"unexpected: {unexpected}, or in another order)"
+            )
+            raise RuntimeError(msg)
+        for name, dtype in expected.items():
+            if frame.schema[name] != dtype:
+                msg = f"The column {name!r} has the type {frame.schema[name]}, expected {dtype}"
+                raise RuntimeError(msg)
 
     def _cache_filename(self) -> str:
         r"""Return the name of the Parquet file.

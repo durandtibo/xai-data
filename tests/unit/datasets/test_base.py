@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 from io import StringIO
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 from unittest.mock import patch
 
 import polars as pl
@@ -124,6 +124,11 @@ def test_get_data_dir_argument_before_env_file(
     monkeypatch.chdir(tmp_path)
     tmp_path.joinpath(".env").write_text("XAI_DATA_DIR=from-file\n")
     assert get_data_dir("argument") == tmp_path / "argument"
+
+
+class SchemaDataset(FakeDataset):
+    schema: ClassVar = {"x": pl.Int64, "y": pl.Int64}
+    num_rows = 2
 
 
 ##########################################
@@ -341,6 +346,67 @@ def test_base_dataset_load_unreadable(dataset: FakeDataset, content: bytes) -> N
     dataset.path.mkdir(parents=True)
     dataset.cache_path.write_bytes(content)
     with pytest.raises(RuntimeError, match=r"Cannot read .*data-v1\.parquet: call download"):
+        dataset.load()
+
+
+def test_base_dataset_check_data_valid(tmp_path: Path) -> None:
+    frame = pl.DataFrame({"x": [1, None], "y": [0, 1]})
+    SchemaDataset(data_dir=tmp_path)._check_data(frame)
+    assert frame.height == 2
+
+
+@pytest.mark.parametrize(
+    ("frame", "match"),
+    [
+        (pl.DataFrame({"x": [], "y": []}), r"'fake' has no row"),
+        (pl.DataFrame({"x": [1], "y": [0]}), r"has 1 rows, expected 2"),
+        (pl.DataFrame({"x": [1, 2], "y": [0, None]}), r"target 'y' of 'fake' has null"),
+        (pl.DataFrame({"x": [1.0, 2.0], "y": [0, 1]}), r"'x' has the type Float64, expected"),
+    ],
+)
+def test_base_dataset_check_data_invalid(tmp_path: Path, frame: pl.DataFrame, match: str) -> None:
+    with pytest.raises(RuntimeError, match=match):
+        SchemaDataset(data_dir=tmp_path)._check_data(frame)
+
+
+def test_base_dataset_check_data_missing_target(dataset: FakeDataset) -> None:
+    with pytest.raises(ValueError, match=r"target"):
+        dataset._check_data(pl.DataFrame({"x": [1]}))
+
+
+def test_base_dataset_check_data_without_schema(dataset: FakeDataset) -> None:
+    frame = pl.DataFrame({"z": ["a"], "y": [0]})
+    dataset._check_data(frame)
+    assert frame.columns == ["z", "y"]
+
+
+@pytest.mark.parametrize(
+    ("columns", "match"),
+    [
+        (["x"], r"missing: \['y'\], unexpected: \[\]"),
+        (["x", "y", "z"], r"missing: \[\], unexpected: \['z'\]"),
+        (["y", "x"], r"in another order"),
+    ],
+)
+def test_base_dataset_check_schema_columns(tmp_path: Path, columns: list[str], match: str) -> None:
+    frame = pl.DataFrame({name: [1] for name in columns})
+    with pytest.raises(RuntimeError, match=match):
+        SchemaDataset(data_dir=tmp_path)._check_schema(frame)
+
+
+@pytest.mark.usefixtures("download")
+def test_base_dataset_download_invalid_data(tmp_path: Path) -> None:
+    dataset = SchemaDataset(data_dir=tmp_path)
+    with pytest.raises(RuntimeError, match=r"has 1 rows, expected 2"):
+        dataset.download()
+    assert not dataset.is_downloaded()
+
+
+def test_base_dataset_load_out_of_date(tmp_path: Path) -> None:
+    dataset = SchemaDataset(data_dir=tmp_path)
+    dataset.path.mkdir()
+    pl.DataFrame({"y": [1]}).write_parquet(dataset.cache_path)
+    with pytest.raises(RuntimeError, match=r"is out of date: call download\(force=True\)"):
         dataset.load()
 
 

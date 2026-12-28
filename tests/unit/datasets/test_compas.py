@@ -13,6 +13,7 @@ from xaidata.datasets.compas import (
     DATE_COLUMNS,
     DATETIME_COLUMNS,
     FILENAME,
+    SCHEMA,
 )
 
 if TYPE_CHECKING:
@@ -21,15 +22,15 @@ if TYPE_CHECKING:
 DATES = ",".join(DATE_COLUMNS)
 DATETIMES = ",".join(DATETIME_COLUMNS)
 HEADER = (
-    "sex,race,age_cat,c_charge_degree,score_text,v_score_text,"
+    "sex,race,age_cat,c_charge_degree,score_text,v_score_text,r_charge_degree,vr_charge_degree,"
     f"priors_count,violent_recid,priors_count,two_year_recid,{DATES},{DATETIMES}"
 )
 DATE_VALUES = ",".join(["2013-08-14"] * len(DATE_COLUMNS))
 DATETIME_VALUES = ",".join(["2013-08-13 06:03:42"] * len(DATETIME_COLUMNS))
 CONTENT = (
     f"{HEADER}\n"
-    f"Male,Other,25 - 45,F,Low,High,2,,2,1,{DATE_VALUES},{DATETIME_VALUES}\n"
-    f"Female,Asian,Less than 25,M,High,Low,0,,0,0{',' * (len(DATE_COLUMNS) + len(DATETIME_COLUMNS))}\n"
+    f"Male,Other,25 - 45,F,Low,High,(F1),(M2),2,,2,1,{DATE_VALUES},{DATETIME_VALUES}\n"
+    f"Female,Asian,Less than 25,M,High,Low,,,0,,0,0{',' * (len(DATE_COLUMNS) + len(DATETIME_COLUMNS))}\n"
 )
 
 ###################################
@@ -45,11 +46,11 @@ def test_compas_dataset_read_values(tmp_path: Path) -> None:
     path = tmp_path / FILENAME
     path.write_text(CONTENT)
     frame = CompasDataset()._read({FILENAME: path})
-    assert frame.select(frame.columns[:10]).rows() == [
-        ("Male", "Other", "25 - 45", "F", "Low", "High", 2, None, 2, 1),
-        ("Female", "Asian", "Less than 25", "M", "High", "Low", 0, None, 0, 0),
+    assert frame.select(frame.columns[:12]).rows() == [
+        ("Male", "Other", "25 - 45", "F", "Low", "High", "(F1)", "(M2)", 2, None, 2, 1),
+        ("Female", "Asian", "Less than 25", "M", "High", "Low", None, None, 0, None, 0, 0),
     ]
-    assert frame.columns[8] == "priors_count_duplicated_0"
+    assert frame.columns[10] == "priors_count_duplicated_0"
 
 
 @pytest.mark.parametrize("name", list(CATEGORIES))
@@ -101,6 +102,22 @@ def test_compas_dataset_read_invalid_date(tmp_path: Path, valid: str, invalid: s
     path.write_text(CONTENT.replace(valid, invalid))
     with pytest.raises(pl.exceptions.InvalidOperationError, match=r"conversion"):
         CompasDataset()._read({FILENAME: path})
+
+
+def test_compas_dataset_read_identifier_keeps_leading_zeros(tmp_path: Path) -> None:
+    path = tmp_path / FILENAME
+    path.write_text(
+        "c_case_number,"
+        + CONTENT.replace("\nMale", "\n007,Male").replace("\nFemale", "\n008,Female")
+    )
+    frame = CompasDataset()._read({FILENAME: path})
+    assert frame["c_case_number"].to_list() == ["007", "008"]
+
+
+def test_compas_dataset_schema_categories() -> None:
+    assert {name: pl.Enum(values) for name, values in CATEGORIES.items()} == {
+        name: dtype for name, dtype in SCHEMA.items() if isinstance(dtype, pl.Enum)
+    }
 
 
 ##################################

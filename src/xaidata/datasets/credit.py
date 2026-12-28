@@ -33,6 +33,8 @@ FILENAME = "creditcard.csv"
 URL = "https://storage.googleapis.com/download.tensorflow.org/data/creditcard.csv"
 SHA256 = "76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89"
 TARGET_NAME = "Class"
+FEATURE_NAMES = ("Time", *(f"V{i}" for i in range(1, 29)), "Amount")
+SCHEMA = dict.fromkeys(FEATURE_NAMES, pl.Float64) | {TARGET_NAME: pl.Int64}
 
 
 class CreditCardFraudDataset(BaseDataset):
@@ -65,6 +67,8 @@ class CreditCardFraudDataset(BaseDataset):
     license = "Open Database License (ODbL) 1.0, contents under the Database Contents License 1.0"
     target_names = (TARGET_NAME,)
     files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
+    schema = SCHEMA
+    num_rows = 284807
 
     def _read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Read the CSV file.
@@ -77,9 +81,7 @@ class CreditCardFraudDataset(BaseDataset):
                 ``Int64`` column.
         """
         # The types are given: some columns look like integers at the start of the file.
-        names = ["Time", *(f"V{i}" for i in range(1, 29)), "Amount"]
-        schema = dict.fromkeys(names, pl.Float64) | {TARGET_NAME: pl.Int64}
-        return pl.read_csv(paths[FILENAME], schema_overrides=schema)
+        return pl.read_csv(paths[FILENAME], schema_overrides=SCHEMA)
 
 
 def fetch_credit_card_fraud(
