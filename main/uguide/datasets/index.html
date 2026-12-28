@@ -1031,7 +1031,8 @@ them as missing, replace them by nulls:</p>
 </code></pre></div>
 <h2 id="common-interface">Common interface<a class="headerlink" href="#common-interface" title="Permanent link">&para;</a></h2>
 <p>Each dataset is a <code>BaseDataset</code> with the methods <code>download</code>, <code>is_downloaded</code>, <code>load</code> (from the
-disk only) and <code>fetch</code> (download if needed, then load), which return a <code>RawData</code>.</p>
+disk only) and <code>fetch</code> (download if needed, then load), which return a <code>RawData</code>. If the Parquet
+file of a dataset is damaged, loading it raises an error: <code>download(force=True)</code> builds it again.</p>
 <p>To add a dataset, derive from <code>BaseDataset</code>, set <code>name</code>, <code>license</code>, <code>target_names</code> and <code>files</code>,
 and implement <code>_read</code>, which builds the frame from the downloaded files:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseDataset</span><span class="p">,</span> <span class="n">RemoteFile</span>
