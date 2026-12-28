@@ -6,9 +6,15 @@ __all__ = ["download_file"]
 
 import hashlib
 import shutil
+import socket
+import time
+import urllib.error
 import urllib.request
+from http.client import HTTPException
 from pathlib import Path
 from tempfile import TemporaryDirectory
+
+from coola.validation import validate_ge
 
 # The handlers of the supported schemes. There is none for the other schemes, such as ftp.
 _HANDLERS = (
@@ -23,12 +29,92 @@ _HANDLERS = (
 )
 
 
-def download_file(url: str, path: Path, *, sha256: str, timeout: float = 60.0) -> None:
+def _is_transient(error: Exception) -> bool:
+    r"""Indicate if a failed download can succeed if it is tried again.
+
+    Args:
+        error: The error of the download.
+
+    Returns:
+        ``True`` for a timeout, a lost or refused connection, a failure
+            to resolve a host, a truncated or malformed response and the
+            HTTP statuses 408, 429 and 5xx.
+
+    Example:
+        ```pycon
+        >>> from xaidata.utils.download import _is_transient
+        >>> _is_transient(TimeoutError("timed out"))
+        True
+
+        ```
+    """
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code in (408, 429) or error.code >= 500
+    if isinstance(error, urllib.error.ContentTooShortError):
+        return True
+    reason = error.reason if isinstance(error, urllib.error.URLError) else error
+    return isinstance(reason, (TimeoutError, ConnectionError, socket.gaierror, HTTPException))
+
+
+def _copy_url(
+    opener: urllib.request.OpenerDirector, url: str, path: Path, *, timeout: float
+) -> None:
+    r"""Copy the content of a URL to a file, once.
+
+    Args:
+        opener: The opener of the URL.
+        url: The URL.
+        path: The path of the file, which is overwritten.
+        timeout: The number of seconds without answer of the server
+            after which the copy fails.
+
+    Raises:
+        OSError: if the content cannot be copied, in particular a
+            ``urllib.error.ContentTooShortError`` if the response is
+            shorter than its ``Content-Length``.
+        http.client.HTTPException: if the response is malformed.
+
+    Example:
+        ```pycon
+        >>> import urllib.request
+        >>> from pathlib import Path
+        >>> from xaidata.utils.download import _copy_url
+        >>> opener = urllib.request.build_opener()
+        >>> _copy_url(
+        ...     opener, "https://example.com/data.csv", Path("data.csv"), timeout=10
+        ... )  # doctest: +SKIP
+
+        ```
+    """
+    with opener.open(url, timeout=timeout) as response, path.open("wb") as stream:
+        shutil.copyfileobj(response, stream)
+        length = response.headers.get("Content-Length")
+        size = stream.tell()
+    # Reading in chunks does not raise when the connection is closed too early.
+    if length is not None and size < int(length):
+        msg = f"truncated response from {url}: received {size} of {length} bytes"
+        raise urllib.error.ContentTooShortError(msg, content=(str(path), response.headers))
+
+
+def download_file(
+    url: str,
+    path: Path,
+    *,
+    sha256: str,
+    timeout: float = 60.0,
+    retries: int = 2,
+    delay: float = 1.0,
+) -> None:
     r"""Download a file and check its content.
 
     The file is written to a temporary directory next to ``path``, then
     moved in place once its digest is checked, so ``path`` never has a
     partial or unexpected content.
+
+    A failure that can be temporary (a timeout, a lost or refused
+    connection, a truncated response, the HTTP statuses 408, 429 and
+    5xx) is tried again. The other failures, such as a missing file
+    (404) or an unexpected content, are not.
 
     Args:
         url: The ``http``, ``https`` or ``file`` URL of the file.
@@ -38,11 +124,15 @@ def download_file(url: str, path: Path, *, sha256: str, timeout: float = 60.0) -
             hexadecimal.
         timeout: The number of seconds without answer of the server
             after which the download fails.
+        retries: The number of times the download is tried again.
+        delay: The number of seconds before the first new attempt. It is
+            doubled before each following one.
 
     Raises:
         OSError: if the file cannot be downloaded.
         RuntimeError: if the file does not have the expected digest.
             It is not saved.
+        ValueError: if ``retries`` or ``delay`` is negative.
 
     Example:
         ```pycon
@@ -54,13 +144,28 @@ def download_file(url: str, path: Path, *, sha256: str, timeout: float = 60.0) -
 
         ```
     """
+    validate_ge(retries, 0, name="retries")
+    validate_ge(delay, 0, name="delay")
     opener = urllib.request.OpenerDirector()
     for handler in _HANDLERS:
         opener.add_handler(handler())
     with TemporaryDirectory(dir=path.parent) as directory:
         temporary = Path(directory) / path.name
-        with opener.open(url, timeout=timeout) as response, temporary.open("wb") as stream:
-            shutil.copyfileobj(response, stream)
+        attempt = 0
+        while True:
+            try:
+                _copy_url(opener, url, temporary, timeout=timeout)
+                break
+            except (OSError, HTTPException) as error:
+                if isinstance(error, urllib.error.HTTPError):
+                    error.close()  # It holds the response of the server.
+                if attempt == retries or not _is_transient(error):
+                    if isinstance(error, OSError):
+                        raise
+                    msg = f"invalid response from {url}: {error!r}"
+                    raise OSError(msg) from error
+            time.sleep(delay * 2**attempt)
+            attempt += 1
         with temporary.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         if digest != sha256:
