@@ -563,6 +563,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#column-types-and-tasks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Column types and tasks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#column-roles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Column roles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#california-housing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -852,6 +874,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#column-types-and-tasks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Column types and tasks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#column-roles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Column roles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#california-housing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -928,9 +972,12 @@
 
 <h1 id="datasets">Datasets<a class="headerlink" href="#datasets" title="Permanent link">&para;</a></h1>
 <p><code>xaidata.datasets</code> downloads real-world datasets. A <code>fetch_*</code> function downloads a dataset the first
-time, saves it in a Parquet file, then reads that file. It returns a <code>RawData</code>: the source values
-in a <a href="https://pola.rs"><code>polars</code></a> DataFrame (<code>frame</code>), the names of the target columns
-(<code>target_names</code>) and the license (<code>license</code>). It needs the <code>sklearn</code> extra.</p>
+time, saves it in a Parquet file, then reads that file. It returns a <code>RawData</code>: the source values in
+a <a href="https://pola.rs"><code>polars</code></a> DataFrame (<code>frame</code>), the names of the target columns (<code>target_names</code>),
+the license (<code>license</code>) and what is declared about the data (<code>metadata</code>), such as its <code>name</code>,
+<code>source</code> and <code>version</code>, to say which data a result used. It needs the <code>sklearn</code> extra. Two <code>RawData</code>
+are equal if their targets, licenses and frames are equal, and the representation of a <code>RawData</code>
+shows no value of the data.</p>
 <p>The files are stored in <code>~/.cache/xaidata/datasets</code>. To use another directory, set the argument
 <code>data_dir</code>, the environment variable <code>XAI_DATA_DIR</code>, or this variable in a <code>.env</code> file of the
 current working directory (the parent directories are not searched):</p>
@@ -938,7 +985,10 @@ current working directory (the parent directories are not searched):</p>
 </code></pre></div>
 <p>The argument has the priority over the environment variable, which has the priority over the
 <code>.env</code> file. A file downloaded from a URL is
-checked against its SHA-256 digest, and <code>download=False</code> prevents any download.</p>
+checked against its SHA-256 digest, and <code>download=False</code> prevents any download. A download that
+fails for a temporary reason, such as a timeout or a server error, is tried again twice. With
+<code>download=False</code>, the Parquet file is still built from the files of the dataset if they are on the
+disk with the expected content, for example after an update of <code>xaidata</code>.</p>
 <h2 id="licenses-and-terms-of-use">Licenses and terms of use<a class="headerlink" href="#licenses-and-terms-of-use" title="Permanent link">&para;</a></h2>
 <p><img alt="⚠" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/26a0.svg" title=":warning:" /> The information that <code>xaidata</code> gives about a dataset (its license, source, terms of use and
 description) is provided for convenience only. It may be inaccurate, incomplete or out of date, and
@@ -955,13 +1005,63 @@ dataset are keyword arguments:</p>
 <span class="go">True</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"github"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
+<p><code>show_overview</code> prints what every dataset declares, without downloading anything: its number of
+rows and of features, its tasks and its license:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">show_overview</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">show_overview</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+</code></pre></div>
 <p>Each dataset also has a typed function, such as <code>fetch_fico_heloc</code>, and a class, such as
 <code>FicoHelocDataset</code>.</p>
-<p><code>show_summary</code> prints a summary of a dataset: its size, targets and license and, for each column,
-its type, its numbers of nulls and of distinct values, and the range of the numbers and dates:</p>
+<p><code>show_summary</code> prints a summary of a dataset: its size, targets, tasks and license and, for each
+column, its types, its numbers of nulls, of missing values (nulls and codes) and of distinct values,
+and the range of the numbers and dates:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"compas"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span><span class="o">.</span><span class="n">show_summary</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
+<h2 id="column-types-and-tasks">Column types and tasks<a class="headerlink" href="#column-types-and-tasks" title="Permanent link">&para;</a></h2>
+<p>Each column of a dataset of <code>xaidata</code> has a type, <code>categorical</code>, <code>ordinal</code>, <code>numerical</code> or <code>mixed</code>,
+unless it is an identifier, a date or free text (<code>raw.column_roles</code>). The types are
+declared, not guessed from the values: they are a judgement, to check like the rest of the
+information. <code>raw.column_types</code> gives them, and <code>raw.feature_types</code> and <code>raw.target_types</code> split
+them:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"compas"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span><span class="o">.</span><span class="n">categorical_features</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span><span class="o">.</span><span class="n">frame</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">ordinal_features</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
+</code></pre></div>
+<p>A binary column is <code>categorical</code>. A <code>mixed</code> column has values of more than one type, see the
+dataset. <code>raw.tasks</code> gives the task of each target (<code>regression</code>, <code>binary_classification</code>,
+<code>multiclass_classification</code> or <code>ordinal_regression</code>) and <code>raw.positive_classes</code> the positive class
+of the binary ones.</p>
+<p>A <code>RawData</code> that you build declares nothing unless you give a <code>Metadata</code>, so its columns are
+<code>unknown</code> and it has no task:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">Metadata</span><span class="p">,</span> <span class="n">RawData</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">RawData</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">frame</span><span class="o">=</span><span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"age"</span><span class="p">:</span> <span class="p">[</span><span class="mi">20</span><span class="p">,</span> <span class="mi">30</span><span class="p">],</span> <span class="s2">"label"</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]}),</span>
+<span class="gp">... </span>    <span class="n">target_names</span><span class="o">=</span><span class="p">(</span><span class="s2">"label"</span><span class="p">,),</span>
+<span class="gp">... </span>    <span class="n">license</span><span class="o">=</span><span class="s2">"CC0 1.0"</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">metadata</span><span class="o">=</span><span class="n">Metadata</span><span class="p">(</span>
+<span class="gp">... </span>        <span class="n">column_types</span><span class="o">=</span><span class="p">{</span><span class="s2">"age"</span><span class="p">:</span> <span class="s2">"numerical"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">:</span> <span class="s2">"categorical"</span><span class="p">},</span>
+<span class="gp">... </span>        <span class="n">levels</span><span class="o">=</span><span class="p">{</span><span class="s2">"label"</span><span class="p">:</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)},</span>
+<span class="gp">... </span>        <span class="n">positive_classes</span><span class="o">=</span><span class="p">{</span><span class="s2">"label"</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
+<span class="gp">... </span>    <span class="p">),</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span><span class="o">.</span><span class="n">numerical_features</span>
+<span class="go">('age',)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">str</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">tasks</span><span class="p">[</span><span class="s2">"label"</span><span class="p">])</span>
+<span class="go">'binary_classification'</span>
+</code></pre></div>
+<h2 id="column-roles">Column roles<a class="headerlink" href="#column-roles" title="Permanent link">&para;</a></h2>
+<p>A column can have roles: <code>identifier</code>, <code>date</code>, <code>text</code>, <code>leakage</code> (it gives the target away) and
+<code>sensitive</code> (a personal attribute, such as the sex or the race). <code>raw.columns_with_role</code> gives the
+columns of a role, for example to leave them out of the features:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"compas"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">excluded</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">columns_with_role</span><span class="p">(</span><span class="s2">"leakage"</span><span class="p">)</span> <span class="o">+</span> <span class="n">raw</span><span class="o">.</span><span class="n">columns_with_role</span><span class="p">(</span><span class="s2">"sensitive"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">features</span> <span class="o">=</span> <span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">raw</span><span class="o">.</span><span class="n">feature_types</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">excluded</span><span class="p">]</span>  <span class="c1"># doctest: +SKIP</span>
+</code></pre></div>
+<p><img alt="⚠" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/26a0.svg" title=":warning:" /> The roles are a judgement, like the types. A column without the <code>leakage</code> role can still
+give the target away, and a column without the <code>sensitive</code> role can be a proxy of a sensitive
+attribute.</p>
 <h2 id="california-housing">California Housing<a class="headerlink" href="#california-housing" title="Permanent link">&para;</a></h2>
 <p>The block groups of the 1990 California census, used for example by the
 <a href="https://arxiv.org/pdf/2004.13912">NAM paper</a>. It has 20640 rows and 8 numerical features, and the
@@ -1024,17 +1124,26 @@ redistribute: check the terms of FICO.</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span><span class="o">.</span><span class="n">frame</span><span class="o">.</span><span class="n">shape</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="go">(10459, 24)</span>
 </code></pre></div>
-<p>The features use the special values -7, -8 and -9 to say why a value is not available. To treat
-them as missing, replace them by nulls:</p>
-<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars.selectors</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cs</span>  <span class="c1"># doctest: +SKIP</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">frame</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">frame</span><span class="o">.</span><span class="n">with_columns</span><span class="p">(</span><span class="n">cs</span><span class="o">.</span><span class="n">integer</span><span class="p">()</span><span class="o">.</span><span class="n">replace</span><span class="p">([</span><span class="o">-</span><span class="mi">9</span><span class="p">,</span> <span class="o">-</span><span class="mi">8</span><span class="p">,</span> <span class="o">-</span><span class="mi">7</span><span class="p">],</span> <span class="kc">None</span><span class="p">))</span>  <span class="c1"># doctest: +SKIP</span>
+<p>The features use the special values -7 (condition not met), -8 (no usable trade or inquiry) and -9
+(no bureau record) to say why a value is not available. They are listed in <code>raw.missing_values</code>, and
+<code>replace_missing_values</code> replaces them by nulls in a new frame:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace_missing_values</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_fico_heloc</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">frame</span> <span class="o">=</span> <span class="n">replace_missing_values</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
+<p>The three codes become the same null, so the reason is lost. <code>ExternalRiskEstimate</code> also has codes:
+if you use it as a regression target, drop the rows where it is null.</p>
 <h2 id="common-interface">Common interface<a class="headerlink" href="#common-interface" title="Permanent link">&para;</a></h2>
 <p>Each dataset is a <code>BaseDataset</code> with the methods <code>download</code>, <code>is_downloaded</code>, <code>load</code> (from the
 disk only) and <code>fetch</code> (download if needed, then load), which return a <code>RawData</code>. If the Parquet
-file of a dataset is damaged, loading it raises an error: <code>download(force=True)</code> builds it again.</p>
+file of a dataset is damaged, or does not have the columns that the dataset declares, loading it
+raises an error: <code>download(force=True)</code> builds it again.</p>
+<p>Each dataset of <code>xaidata</code> declares its columns (<code>schema</code>) and its number of rows (<code>num_rows</code>).
+<code>download</code> does not save data that does not match them, that has no row or that has a null in a
+target, so a change of a source is reported instead of being loaded.</p>
 <p>To add a dataset, derive from <code>BaseDataset</code>, set <code>name</code>, <code>license</code>, <code>target_names</code> and <code>files</code>,
-and implement <code>_read</code>, which builds the frame from the downloaded files:</p>
+optionally <code>schema</code> and <code>num_rows</code>, and implement <code>_read</code>, which builds the frame from the
+downloaded files:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseDataset</span><span class="p">,</span> <span class="n">RemoteFile</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="k">class</span><span class="w"> </span><span class="nc">MyDataset</span><span class="p">(</span><span class="n">BaseDataset</span><span class="p">):</span>
 <span class="gp">... </span>    <span class="n">name</span> <span class="o">=</span> <span class="s2">"my_dataset"</span>
