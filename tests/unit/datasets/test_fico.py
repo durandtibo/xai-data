@@ -7,7 +7,7 @@ import polars as pl
 import pytest
 
 from xaidata.datasets import FicoHelocDataset, fetch_fico_heloc
-from xaidata.datasets.fico import COLUMNS, FILENAME
+from xaidata.datasets.fico import COLUMNS, FILENAME, _check_integers
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -28,6 +28,27 @@ def path(tmp_path: Path) -> Path:
     lines = [",".join(COLUMNS), *rows]
     path.write_text("\n".join(lines))
     return path
+
+
+#####################################
+#     Tests for _check_integers     #
+#####################################
+
+
+@pytest.mark.parametrize(
+    "values",
+    [[1.0, -9.0], [1.0, None], [], [1, 2], ["1.5"]],
+)
+def test_check_integers_valid(values: list[object]) -> None:
+    frame = pl.DataFrame({"x": values})
+    _check_integers(frame)
+    assert frame["x"].to_list() == values
+
+
+@pytest.mark.parametrize("value", [1.5, -7.9])
+def test_check_integers_fraction(value: float) -> None:
+    with pytest.raises(RuntimeError, match=r"'x' has values that are not integers"):
+        _check_integers(pl.DataFrame({"y": [1.0, 2.0], "x": [1.0, value]}))
 
 
 ######################################
@@ -81,6 +102,15 @@ def test_fico_heloc_dataset_read_openml_equals_github(path: Path, tmp_path: Path
         frame = FicoHelocDataset(data_dir=tmp_path)._read({})
     load.assert_called_once_with(46932, data_dir=tmp_path / "fico_heloc")
     assert frame.equals(FicoHelocDataset(source="github")._read({FILENAME: path}))
+
+
+def test_fico_heloc_dataset_read_openml_fraction(tmp_path: Path) -> None:
+    source = pl.DataFrame(make_rows()).with_columns(pl.col("ExternalRiskEstimate") + 0.5)
+    with (
+        patch("xaidata.datasets.fico.load_openml_frame", return_value=source),
+        pytest.raises(RuntimeError, match=r"'ExternalRiskEstimate' has values"),
+    ):
+        FicoHelocDataset(data_dir=tmp_path)._read({})
 
 
 ######################################

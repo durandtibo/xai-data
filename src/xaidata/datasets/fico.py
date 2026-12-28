@@ -21,6 +21,7 @@ __all__ = ["FicoHelocDataset", "fetch_fico_heloc"]
 from typing import TYPE_CHECKING
 
 import polars as pl
+import polars.selectors as cs
 from coola.validation import validate_in
 
 from xaidata.datasets.base import BaseDataset, RawData, RemoteFile
@@ -71,6 +72,31 @@ COLUMNS = (
     "NumBank2NatlTradesWHighUtilization",
     "PercentTradesWBalance",
 )
+
+
+def _check_integers(frame: pl.DataFrame) -> None:
+    r"""Check that no float column of a frame has a fraction.
+
+    A cast to an integer type truncates a fraction without an error.
+
+    Args:
+        frame: The frame to check. The other columns are not checked.
+
+    Raises:
+        RuntimeError: if a float column has a value with a fraction.
+
+    Example:
+        ```pycon
+        >>> import polars as pl
+        >>> from xaidata.datasets.fico import _check_integers
+        >>> _check_integers(pl.DataFrame({"x": [1.0, None]}))
+
+        ```
+    """
+    for series in frame.select(cs.float()).iter_columns():
+        if (series % 1 != 0).any():
+            msg = f"The column {series.name!r} has values that are not integers"
+            raise RuntimeError(msg)
 
 
 class FicoHelocDataset(BaseDataset):
@@ -147,6 +173,7 @@ class FicoHelocDataset(BaseDataset):
             MissingPackageError: if a package needed by the source is
                 not installed.
             OSError: if the OpenML dataset cannot be downloaded.
+            RuntimeError: if a feature of the source has a fraction.
         """
         if self.source == "github":
             # The types are given, so a value that is not an integer is an error.
@@ -154,6 +181,7 @@ class FicoHelocDataset(BaseDataset):
             frame = pl.read_csv(paths[FILENAME], schema_overrides=schema)
         else:
             frame = load_openml_frame(OPENML_ID, data_dir=self.path)
+        _check_integers(frame)
         # A categorical column cannot be cast to an enum directly.
         return (
             frame.select(COLUMNS)
