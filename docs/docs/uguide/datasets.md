@@ -50,8 +50,8 @@ Each dataset also has a typed function, such as `fetch_fico_heloc`, and a class,
 `FicoHelocDataset`.
 
 `show_summary` prints a summary of a dataset: its size, targets, tasks and license and, for each
-column, its types, its numbers of nulls, of missing values (nulls and codes) and of distinct values, and
-the range of the numbers and dates:
+column, its types, its numbers of nulls, of missing values (nulls and codes) and of distinct values,
+and the range of the numbers and dates:
 
 ```pycon
 >>> raw = fetch_dataset("compas")  # doctest: +SKIP
