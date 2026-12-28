@@ -12,6 +12,7 @@ import pytest
 from xaidata import datasets
 from xaidata.datasets import (
     BaseDataset,
+    ColumnRole,
     ColumnType,
     Metadata,
     RawData,
@@ -19,6 +20,7 @@ from xaidata.datasets import (
     list_datasets,
     replace_missing_values,
 )
+from xaidata.datasets.metadata import NON_FEATURE_ROLES
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -116,7 +118,18 @@ def test_dataset_class_declares_the_number_of_rows(cls: type[BaseDataset]) -> No
 @pytest.mark.parametrize("cls", DATASET_CLASSES)
 def test_dataset_class_gives_every_column_a_type_or_a_role(cls: type[BaseDataset]) -> None:
     metadata = cls.metadata
-    assert set(metadata.column_types) | set(metadata.column_roles) == set(cls.schema or ())
+    non_features = {
+        name
+        for name, roles in metadata.column_roles.items()
+        if NON_FEATURE_ROLES.intersection(roles)
+    }
+    assert set(metadata.column_types) | non_features == set(cls.schema or ())
+
+
+@pytest.mark.parametrize("cls", DATASET_CLASSES)
+def test_dataset_class_targets_are_not_leakage(cls: type[BaseDataset]) -> None:
+    roles = cls.metadata.column_roles
+    assert all(ColumnRole.LEAKAGE not in roles.get(name, ()) for name in cls.target_names)
 
 
 @pytest.mark.parametrize("cls", DATASET_CLASSES)

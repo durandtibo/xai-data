@@ -63,7 +63,7 @@ and the range of the numbers and dates:
 ## Column types and tasks
 
 Each column of a dataset of `xaidata` has a type, `categorical`, `ordinal`, `numerical` or `mixed`,
-unless it is an identifier, a date or free text (`raw.metadata.column_roles`). The types are
+unless it is an identifier, a date or free text (`raw.column_roles`). The types are
 declared, not guessed from the values: they are a judgement, to check like the rest of the
 information. `raw.column_types` gives them, and `raw.feature_types` and `raw.target_types` split
 them:
@@ -102,6 +102,23 @@ A `RawData` that you build declares nothing unless you give a `Metadata`, so its
 'binary_classification'
 
 ```
+
+## Column roles
+
+A column can have roles: `identifier`, `date`, `text`, `leakage` (it gives the target away) and
+`sensitive` (a personal attribute, such as the sex or the race). `raw.columns_with_role` gives the
+columns of a role, for example to leave them out of the features:
+
+```pycon
+>>> raw = fetch_dataset("compas")  # doctest: +SKIP
+>>> excluded = raw.columns_with_role("leakage") + raw.columns_with_role("sensitive")  # doctest: +SKIP
+>>> features = [name for name in raw.feature_types if name not in excluded]  # doctest: +SKIP
+
+```
+
+:warning: The roles are a judgement, like the types. A column without the `leakage` role can still
+give the target away, and a column without the `sensitive` role can be a proxy of a sensitive
+attribute.
 
 ## California Housing
 

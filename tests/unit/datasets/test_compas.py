@@ -7,13 +7,14 @@ from unittest.mock import patch
 import polars as pl
 import pytest
 
-from xaidata.datasets import CompasDataset, fetch_compas
+from xaidata.datasets import ColumnRole, CompasDataset, fetch_compas
 from xaidata.datasets.compas import (
     CATEGORIES,
     DATE_COLUMNS,
     DATETIME_COLUMNS,
     FILENAME,
     SCHEMA,
+    _make_column_roles,
 )
 
 if TYPE_CHECKING:
@@ -118,6 +119,30 @@ def test_compas_dataset_schema_categories() -> None:
     assert {name: pl.Enum(values) for name, values in CATEGORIES.items()} == {
         name: dtype for name, dtype in SCHEMA.items() if isinstance(dtype, pl.Enum)
     }
+
+
+def test_compas_dataset_column_roles() -> None:
+    roles = CompasDataset.metadata.column_roles
+    assert roles["name"] == ("identifier", "sensitive")
+    assert roles["r_offense_date"] == ("date", "leakage")
+    assert "decile_score" not in roles
+    assert "two_year_recid" not in roles
+
+
+########################################
+#     Tests for _make_column_roles     #
+########################################
+
+
+def test_make_column_roles() -> None:
+    roles = _make_column_roles(
+        {ColumnRole.TEXT: ("a", "b"), ColumnRole.LEAKAGE: ("b",), ColumnRole.DATE: ()}
+    )
+    assert roles == {"a": ("text",), "b": ("text", "leakage")}
+
+
+def test_make_column_roles_empty() -> None:
+    assert _make_column_roles({}) == {}
 
 
 ##################################

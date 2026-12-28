@@ -29,7 +29,7 @@ from xaidata.datasets.base import BaseDataset, RawData, RemoteFile
 from xaidata.datasets.metadata import ColumnRole, ColumnType, Metadata
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Mapping
     from pathlib import Path
 
 
@@ -183,16 +183,72 @@ IDENTIFIER_COLUMNS = (
     "vr_case_number",
 )
 TEXT_COLUMNS = ("c_charge_desc", "r_charge_desc", "vr_charge_desc")
+SENSITIVE_COLUMNS = ("name", "first", "last", "sex", "dob", "age", "age_cat", "race")
+# The columns about a new offense, or about what happened after the screening.
+LEAKAGE_COLUMNS = (
+    "is_recid",
+    "r_case_number",
+    "r_charge_degree",
+    "r_days_from_arrest",
+    "r_offense_date",
+    "r_charge_desc",
+    "r_jail_in",
+    "r_jail_out",
+    "violent_recid",
+    "is_violent_recid",
+    "vr_case_number",
+    "vr_charge_degree",
+    "vr_offense_date",
+    "vr_charge_desc",
+    "in_custody",
+    "out_custody",
+    "start",
+    "end",
+    "event",
+)
+# The columns of each role.
+ROLE_COLUMNS = {
+    ColumnRole.IDENTIFIER: IDENTIFIER_COLUMNS,
+    ColumnRole.DATE: (*DATE_COLUMNS, *DATETIME_COLUMNS),
+    ColumnRole.TEXT: TEXT_COLUMNS,
+    ColumnRole.LEAKAGE: LEAKAGE_COLUMNS,
+    ColumnRole.SENSITIVE: SENSITIVE_COLUMNS,
+}
+
+
+def _make_column_roles(
+    role_columns: Mapping[ColumnRole, tuple[str, ...]],
+) -> dict[str, tuple[ColumnRole, ...]]:
+    r"""Give the roles of each column from the columns of each role.
+
+    Args:
+        role_columns: The columns of each role.
+
+    Returns:
+        The roles of each column, in the order of ``role_columns``.
+
+    Example:
+        ```pycon
+        >>> from xaidata.datasets.compas import _make_column_roles
+        >>> from xaidata.datasets.metadata import ColumnRole
+        >>> roles = _make_column_roles({ColumnRole.TEXT: ("note",)})
+        >>> [str(role) for role in roles["note"]]
+        ['text']
+
+        ```
+    """
+    result: dict[str, tuple[ColumnRole, ...]] = {}
+    for role, names in role_columns.items():
+        for name in names:
+            result[name] = (*result.get(name, ()), role)
+    return result
+
+
 # ``map(str, ...)`` gives ``str`` keys to the type checkers, rather than the literal names.
 COLUMN_TYPES: Mapping[str, str] = (
     dict.fromkeys(map(str, CATEGORICAL_COLUMNS), ColumnType.CATEGORICAL)
     | dict.fromkeys(map(str, ORDINAL_COLUMNS), ColumnType.ORDINAL)
     | dict.fromkeys(map(str, NUMERICAL_COLUMNS), ColumnType.NUMERICAL)
-)
-COLUMN_ROLES: Mapping[str, Sequence[str]] = (
-    dict.fromkeys(map(str, IDENTIFIER_COLUMNS), (ColumnRole.IDENTIFIER,))
-    | dict.fromkeys(map(str, TEXT_COLUMNS), (ColumnRole.TEXT,))
-    | dict.fromkeys(map(str, (*DATE_COLUMNS, *DATETIME_COLUMNS)), (ColumnRole.DATE,))
 )
 
 
@@ -217,7 +273,13 @@ class CompasDataset(BaseDataset):
     is 1.
 
     No row is filtered and no feature is selected. Some columns, such
-    as ``is_recid``, give the target away: choose the features.
+    as ``is_recid``, give the target away: choose the features. The
+    columns of ``LEAKAGE_COLUMNS`` have the ``leakage`` role and the
+    ones of ``SENSITIVE_COLUMNS`` the ``sensitive`` role. These roles
+    are a judgement to check. The scores of the COMPAS tool
+    (``decile_score``, ``score_text``, ...) have no role: they were
+    computed at the screening, but they are predictions of another
+    model.
 
     The data has sensitive attributes and the names and dates of birth
     of real people, and it is known to be biased. Do not use a model
@@ -248,7 +310,7 @@ class CompasDataset(BaseDataset):
     num_rows = 7214
     metadata = Metadata(
         column_types=COLUMN_TYPES,
-        column_roles=COLUMN_ROLES,
+        column_roles=_make_column_roles(ROLE_COLUMNS),
         levels={TARGET_NAME: (0, 1)},
         positive_classes={TARGET_NAME: 1},
     )

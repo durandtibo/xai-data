@@ -44,8 +44,12 @@ class ColumnType(StrEnum):
 class ColumnRole(StrEnum):
     r"""What a column is, besides its type.
 
-    The columns with one of these roles are not features by
-    themselves: an identifier, a date or free text.
+    ``IDENTIFIER``, ``DATE`` and ``TEXT`` columns are not features by
+    themselves. A ``LEAKAGE`` column gives the target away, because it
+    is only known with it or after the moment of the prediction. A
+    ``SENSITIVE`` column is an attribute of a person that a model may
+    need to leave out, such as the name, the sex or the race. A column
+    can have several roles.
 
     Example:
         ```pycon
@@ -59,6 +63,12 @@ class ColumnRole(StrEnum):
     IDENTIFIER = "identifier"
     DATE = "date"
     TEXT = "text"
+    LEAKAGE = "leakage"
+    SENSITIVE = "sensitive"
+
+
+# The roles of the columns that are not features by themselves.
+NON_FEATURE_ROLES = frozenset({ColumnRole.IDENTIFIER, ColumnRole.DATE, ColumnRole.TEXT})
 
 
 class TaskType(StrEnum):

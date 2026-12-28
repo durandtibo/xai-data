@@ -19,7 +19,15 @@ from coola.utils.path import sanitize_path
 from coola.validation import validate_ge, validate_in, validate_isinstance
 from rich.console import Console
 
-from xaidata.datasets.metadata import ColumnType, Metadata, TaskType, find_levels, find_task
+from xaidata.datasets.metadata import (
+    NON_FEATURE_ROLES,
+    ColumnRole,
+    ColumnType,
+    Metadata,
+    TaskType,
+    find_levels,
+    find_task,
+)
 from xaidata.datasets.summary import make_summary
 from xaidata.utils.download import download_file
 
@@ -219,8 +227,8 @@ class RawData:
         r"""The type of each column that has one, in the order of the
         frame.
 
-        A column without a declared type is ``unknown``, unless it has a
-        role (identifier, date or text): it then has no type.
+        A column without a declared type is ``unknown``, unless it is an
+        identifier, a date or free text: it then has no type.
 
         Example:
             ```pycon
@@ -238,8 +246,54 @@ class RawData:
         return {
             name: ColumnType(declared.get(name, ColumnType.UNKNOWN))
             for name in self.frame.columns
-            if name in declared or not self.metadata.column_roles.get(name)
+            if name in declared
+            or not NON_FEATURE_ROLES.intersection(self.metadata.column_roles.get(name, ()))
         }
+
+    @property
+    def column_roles(self) -> dict[str, tuple[ColumnRole, ...]]:
+        r"""The roles of the columns that have one, in the order of the
+        frame.
+
+        They are a judgement, which may be wrong or incomplete: a column
+        without the ``leakage`` role can still give the target away.
+        """
+        roles = self.metadata.column_roles
+        return {
+            name: tuple(ColumnRole(role) for role in roles[name])
+            for name in self.frame.columns
+            if roles.get(name)
+        }
+
+    def columns_with_role(self, role: ColumnRole | str) -> tuple[str, ...]:
+        r"""Return the names of the columns that have a role.
+
+        Args:
+            role: The role, as ``ColumnRole`` or its value.
+
+        Returns:
+            The names, in the order of the frame.
+
+        Raises:
+            ValueError: if the role is unknown.
+
+        Example:
+            ```pycon
+            >>> import polars as pl
+            >>> from xaidata.datasets import Metadata, RawData
+            >>> raw = RawData(
+            ...     frame=pl.DataFrame({"name": ["a"], "age": [20]}),
+            ...     target_names=(),
+            ...     license="CC0 1.0",
+            ...     metadata=Metadata(column_roles={"name": ("identifier", "sensitive")}),
+            ... )
+            >>> raw.columns_with_role("sensitive")
+            ('name',)
+
+            ```
+        """
+        role = ColumnRole(role)
+        return tuple(name for name, roles in self.column_roles.items() if role in roles)
 
     @property
     def feature_types(self) -> dict[str, ColumnType]:
