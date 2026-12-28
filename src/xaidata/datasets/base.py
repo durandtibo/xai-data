@@ -461,8 +461,7 @@ class BaseDataset(ABC):
     and the type of each column, in the order of the columns, and
     ``num_rows``, the number of rows. ``download`` does not save a frame
     that does not match them, has no row or has a null in a target, and
-    ``load`` rejects a Parquet file that does not match ``schema``.
-    The datasets of ``xaidata`` declare both.
+    ``load`` rejects a Parquet file in the same cases. The datasets of ``xaidata`` declare both.
 
     A child class can declare the class attribute ``metadata``, the
     types, roles, levels and positive classes of the columns, which
@@ -571,7 +570,8 @@ class BaseDataset(ABC):
 
         Raises:
             RuntimeError: if the dataset is not on the disk, or if its
-                Parquet file cannot be read or does not match ``schema``.
+                Parquet file cannot be read or does not pass the checks of
+                ``download``.
         """
         if not self.is_downloaded():
             msg = f"The dataset {self.name!r} is not in {self.path}: call download first"
@@ -582,8 +582,8 @@ class BaseDataset(ABC):
             msg = f"Cannot read {self.cache_path}: call download(force=True) to build it again"
             raise RuntimeError(msg) from error
         try:
-            self._check_schema(frame)
-        except RuntimeError as error:
+            self._check_data(frame)
+        except (RuntimeError, ValueError) as error:
             msg = f"{self.cache_path} is out of date: call download(force=True) to build it again"
             raise RuntimeError(msg) from error
         return RawData(
@@ -617,7 +617,7 @@ class BaseDataset(ABC):
                 expected SHA-256 digest, if ``download`` is ``False``
                 and the dataset is not available, if the data does not
                 pass the checks of ``download``, or if its Parquet file
-                cannot be read or does not match ``schema``.
+                cannot be read or does not pass them.
             ValueError: if a target is not a column of the data.
         """
         if download:
@@ -650,7 +650,7 @@ class BaseDataset(ABC):
             path.replace(self.cache_path)
 
     def _check_data(self, frame: pl.DataFrame) -> None:
-        r"""Check the frame built from the source, before it is saved.
+        r"""Check a frame, before it is saved and after it is loaded.
 
         Args:
             frame: The frame to check.

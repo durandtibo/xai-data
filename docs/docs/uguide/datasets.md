@@ -4,9 +4,11 @@
 time, saves it in a Parquet file, then reads that file. It returns a `RawData`: the source values in
 a [`polars`](https://pola.rs) DataFrame (`frame`), the names of the target columns (`target_names`),
 the license (`license`) and what is declared about the data (`metadata`), such as its `name`,
-`source` and `version`, to say which data a result used. It needs the `sklearn` extra. Two `RawData`
-are equal if their targets, licenses and frames are equal, and the representation of a `RawData`
-shows no value of the data.
+`source` and `version`, to say which data a result used. Two `RawData` are equal if their targets,
+licenses, metadata and frames are equal, and the representation of a `RawData` shows no value of the
+data.
+
+California Housing, and FICO HELOC with its default source, OpenML, need the `sklearn` extra.
 
 The files are stored in `~/.cache/xaidata/datasets`. To use another directory, set the argument
 `data_dir`, the environment variable `XAI_DATA_DIR`, or this variable in a `.env` file of the
@@ -235,12 +237,12 @@ if you use it as a regression target, drop the rows where it is null.
 
 Each dataset is a `BaseDataset` with the methods `download`, `is_downloaded`, `load` (from the
 disk only) and `fetch` (download if needed, then load), which return a `RawData`. If the Parquet
-file of a dataset is damaged, or does not have the columns that the dataset declares, loading it
-raises an error: `download(force=True)` builds it again.
+file of a dataset is damaged, or does not pass the checks below, loading it raises an error: `download(force=True)` builds it again.
 
 Each dataset of `xaidata` declares its columns (`schema`) and its number of rows (`num_rows`).
 `download` does not save data that does not match them, that has no row or that has a null in a
-target, so a change of a source is reported instead of being loaded.
+target, so a change of a source is reported instead of being loaded. `load` runs the same checks on
+the Parquet file.
 
 To add a dataset, derive from `BaseDataset`, set `name`, `license`, `target_names` and `files`,
 optionally `schema` and `num_rows`, and implement `_read`, which builds the frame from the
