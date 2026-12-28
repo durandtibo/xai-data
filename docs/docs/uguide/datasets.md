@@ -278,7 +278,6 @@ builds the frame from the downloaded files. `info` needs a `name` and `columns`,
 ...
 ...     def read(self, paths):
 ...         return pl.read_csv(paths["data.csv"], schema_overrides=self.info.schema)
-...
 >>> register_dataset(MyDataset, exist_ok=True)
 
 ```
