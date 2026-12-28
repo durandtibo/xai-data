@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    <url>
+         <loc>https://durandtibo.github.io/xai-tabular-data/main/</loc>
+         <lastmod>2026-12-28</lastmod>
+    </url>
+    <url>
+         <loc>https://durandtibo.github.io/xai-tabular-data/main/get_started/</loc>
+         <lastmod>2026-12-28</lastmod>
+    </url>
+    <url>
+         <loc>https://durandtibo.github.io/xai-tabular-data/main/refs/</loc>
+         <lastmod>2026-12-28</lastmod>
+    </url>
+    <url>
+         <loc>https://durandtibo.github.io/xai-tabular-data/main/refs/datasets/</loc>
+         <lastmod>2026-12-28</lastmod>
+    </url>
+    <url>
+         <loc>https://durandtibo.github.io/xai-tabular-data/main/refs/utils/</loc>
+         <lastmod>2026-12-28</lastmod>
+    </url>
+    <url>
+         <loc>https://durandtibo.github.io/xai-tabular-data/main/uguide/datasets/</loc>
+         <lastmod>2026-12-28</lastmod>
+    </url>
+</urlset>
