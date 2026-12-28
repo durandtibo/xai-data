@@ -221,11 +221,15 @@ failure points at the specific behavior that broke.
 
 ## GitHub Actions workflows
 
-The workflows are in `.github/workflows/`. `.github/GUIDELINES.md` has the full table of workflows,
+The workflows are in `.github/workflows/`; the composite actions are in `.github/actions/`.
+`.github/GUIDELINES.md` has the full table of workflows,
 triggers and conventions: read it and keep it up to date when you add, rename or remove a workflow.
 
 - The file name starts with a prefix that gives the role of the workflow: `ci-` for the quality and
-  test checks, `lib-` for the reusable helpers that compute an output for other workflows.
+  test checks, `lib-` for the reusable helpers that compute an output for other workflows,
+  `nightly-` for the tests of the published package, `release-` for publishing to PyPI and the
+  documentation, `security-` for supply-chain scanning and `bot-` for the automation that opens
+  pull requests. The `release-` workflows do not run `ci.yaml`: check that CI passes before tagging.
 - `ci.yaml` is the entry point of the checks (pull request, push to `main`, nightly). To add a
   check, create a `ci-<name>.yaml` reusable workflow and add a job in `ci.yaml`.
 - The Python versions and OS to test come from `lib-get-test-matrix.yaml`, which `ci.yaml` calls

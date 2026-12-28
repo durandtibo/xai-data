@@ -1,0 +1,38 @@
+# Dependency compatibility testing workflow.
+# Tests the package with different versions of its dependencies.
+# Ensures compatibility across supported dependency version ranges.
+
+name: Dependency Compatibility (Source)
+on:
+  workflow_call:
+    inputs:
+      test-matrix:
+        description: "JSON test matrix from lib-get-test-matrix.yaml, loaded once by the caller"
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  # Get the packages and their versions from dev/config/package_versions.json.
+  get-deps:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/lib-get-package-versions.yaml
+
+  # One job per dependency (required and optional), driven by get-deps instead of a
+  # hardcoded list: add a new one to dev/generate_versions.py, which
+  # bot-generate-package-versions.yaml runs.
+  test-dep:
+    permissions:
+      contents: read
+    needs: get-deps
+    strategy:
+      fail-fast: false
+      matrix:
+        package-name: ${{ fromJson(needs.get-deps.outputs.package_names) }}
+    uses: ./.github/workflows/ci-test-code-dep.yaml
+    with:
+      package-name: ${{ matrix.package-name }}
+      package-versions: ${{ toJson(fromJson(needs.get-deps.outputs.package_versions)[matrix.package-name]) }}
+      test-matrix: ${{ inputs.test-matrix }}

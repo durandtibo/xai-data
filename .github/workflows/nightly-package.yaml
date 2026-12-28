@@ -1,0 +1,107 @@
+# Nightly tests of the package published on PyPI.
+# The jobs are skipped until the repository variable PACKAGE_ON_PYPI is "true": the package is
+# not published yet, and installing its name before then could install the package of someone else.
+
+name: Nightly Package Tests
+on:
+  schedule:
+    - cron: "30 10 * * *" # run at 10:30 AM UTC
+  workflow_dispatch: # to trigger manually
+
+permissions: {}
+
+jobs:
+  # Read the name of the package from pyproject.toml.
+  metadata:
+    if: vars.PACKAGE_ON_PYPI == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/lib-get-package-extras.yaml
+
+  # Get the packages and their versions from dev/config/package_versions.json.
+  get-deps:
+    if: vars.PACKAGE_ON_PYPI == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/lib-get-package-versions.yaml
+  # Load the shared python-version/OS matrix from the default config of
+  # durandtibo/workflow-config-action
+  # once, and pass it down to every job below that needs it.
+  get-matrix:
+    if: vars.PACKAGE_ON_PYPI == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/lib-get-test-matrix.yaml
+
+  stable:
+    permissions:
+      contents: read
+    needs: [get-matrix, metadata]
+    uses: ./.github/workflows/nightly-test-package.yaml
+    with:
+      install-cmd: uv pip install ${{ needs.metadata.outputs.name }}
+      test-matrix: ${{ needs.get-matrix.outputs.test_matrix }}
+
+  stable-all:
+    permissions:
+      contents: read
+    needs: [get-matrix, metadata]
+    uses: ./.github/workflows/nightly-test-package.yaml
+    with:
+      install-cmd: 'uv pip install "${{ needs.metadata.outputs.name }}[all]"' # "all" installs everything
+      test-matrix: ${{ needs.get-matrix.outputs.test_matrix }}
+
+  stable-extras:
+    permissions:
+      contents: read
+    needs: get-matrix
+    uses: ./.github/workflows/nightly-test-package-extras.yaml
+    with:
+      test-matrix: ${{ needs.get-matrix.outputs.test_matrix }}
+
+  latest:
+    permissions:
+      contents: read
+    needs: [get-matrix, metadata]
+    uses: ./.github/workflows/nightly-test-package.yaml
+    with:
+      install-cmd: uv pip install --pre ${{ needs.metadata.outputs.name }}
+      test-matrix: ${{ needs.get-matrix.outputs.test_matrix }}
+
+  latest-all:
+    permissions:
+      contents: read
+    needs: [get-matrix, metadata]
+    uses: ./.github/workflows/nightly-test-package.yaml
+    with:
+      install-cmd: 'uv pip install --pre "${{ needs.metadata.outputs.name }}[all]"' # "all" installs everything
+      test-matrix: ${{ needs.get-matrix.outputs.test_matrix }}
+
+  latest-extras:
+    permissions:
+      contents: read
+    needs: get-matrix
+    uses: ./.github/workflows/nightly-test-package-extras.yaml
+    with:
+      install-args: "--pre"
+      test-matrix: ${{ needs.get-matrix.outputs.test_matrix }}
+
+  ########################
+  #     Dependencies     #
+  ########################
+
+  # One job per dependency, driven by get-deps instead of a hardcoded list (see
+  # ci-test-deps.yaml).
+  test-dep:
+    permissions:
+      contents: read
+    needs: [get-deps, get-matrix]
+    strategy:
+      fail-fast: false
+      matrix:
+        package-name: ${{ fromJson(needs.get-deps.outputs.package_names) }}
+    uses: ./.github/workflows/nightly-test-package-dep.yaml
+    with:
+      package-name: ${{ matrix.package-name }}
+      package-versions: ${{ toJson(fromJson(needs.get-deps.outputs.package_versions)[matrix.package-name]) }}
+      test-matrix: ${{ needs.get-matrix.outputs.test_matrix }}
