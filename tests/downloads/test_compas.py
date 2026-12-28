@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import polars as pl
+
 from tests.conftest import downloads_enabled
 from xaidata.datasets import fetch_compas
 
@@ -23,3 +25,5 @@ def test_fetch_compas_frame(tmp_path: Path) -> None:
     frame = fetch_compas(data_dir=tmp_path).frame
     assert frame.shape == (7214, 53)
     assert frame["two_year_recid"].sum() == 3251
+    assert frame.schema["dob"] == pl.Date
+    assert frame.schema["c_jail_in"] == pl.Datetime("us")

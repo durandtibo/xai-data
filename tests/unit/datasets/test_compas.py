@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date, datetime
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -7,17 +8,28 @@ import polars as pl
 import pytest
 
 from xaidata.datasets import CompasDataset, fetch_compas
-from xaidata.datasets.compas import CATEGORIES, FILENAME
+from xaidata.datasets.compas import (
+    CATEGORIES,
+    DATE_COLUMNS,
+    DATETIME_COLUMNS,
+    FILENAME,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
 
+DATES = ",".join(DATE_COLUMNS)
+DATETIMES = ",".join(DATETIME_COLUMNS)
 HEADER = (
     "sex,race,age_cat,c_charge_degree,score_text,v_score_text,"
-    "priors_count,violent_recid,priors_count,two_year_recid"
+    f"priors_count,violent_recid,priors_count,two_year_recid,{DATES},{DATETIMES}"
 )
+DATE_VALUES = ",".join(["2013-08-14"] * len(DATE_COLUMNS))
+DATETIME_VALUES = ",".join(["2013-08-13 06:03:42"] * len(DATETIME_COLUMNS))
 CONTENT = (
-    f"{HEADER}\nMale,Other,25 - 45,F,Low,High,2,,2,1\nFemale,Asian,Less than 25,M,High,Low,0,,0,0\n"
+    f"{HEADER}\n"
+    f"Male,Other,25 - 45,F,Low,High,2,,2,1,{DATE_VALUES},{DATETIME_VALUES}\n"
+    f"Female,Asian,Less than 25,M,High,Low,0,,0,0{',' * (len(DATE_COLUMNS) + len(DATETIME_COLUMNS))}\n"
 )
 
 ###################################
@@ -33,7 +45,7 @@ def test_compas_dataset_read_values(tmp_path: Path) -> None:
     path = tmp_path / FILENAME
     path.write_text(CONTENT)
     frame = CompasDataset()._read({FILENAME: path})
-    assert frame.rows() == [
+    assert frame.select(frame.columns[:10]).rows() == [
         ("Male", "Other", "25 - 45", "F", "Low", "High", 2, None, 2, 1),
         ("Female", "Asian", "Less than 25", "M", "High", "Low", 0, None, 0, 0),
     ]
@@ -51,6 +63,42 @@ def test_compas_dataset_read_enum(tmp_path: Path, name: str) -> None:
 def test_compas_dataset_read_unknown_category(tmp_path: Path) -> None:
     path = tmp_path / FILENAME
     path.write_text(CONTENT.replace("Other", "Martian"))
+    with pytest.raises(pl.exceptions.InvalidOperationError, match=r"conversion"):
+        CompasDataset()._read({FILENAME: path})
+
+
+@pytest.mark.parametrize("name", DATE_COLUMNS)
+def test_compas_dataset_read_date(tmp_path: Path, name: str) -> None:
+    path = tmp_path / FILENAME
+    path.write_text(CONTENT)
+    frame = CompasDataset()._read({FILENAME: path})
+    assert frame.schema[name] == pl.Date
+    assert frame[name].to_list() == [date(2013, 8, 14), None]
+
+
+@pytest.mark.parametrize("name", DATETIME_COLUMNS)
+def test_compas_dataset_read_datetime(tmp_path: Path, name: str) -> None:
+    path = tmp_path / FILENAME
+    path.write_text(CONTENT)
+    frame = CompasDataset()._read({FILENAME: path})
+    assert frame.schema[name] == pl.Datetime("us")
+    assert frame[name].to_list() == [datetime.fromisoformat("2013-08-13 06:03:42"), None]
+
+
+def test_compas_dataset_read_empty_violent_recid(tmp_path: Path) -> None:
+    path = tmp_path / FILENAME
+    path.write_text(CONTENT)
+    frame = CompasDataset()._read({FILENAME: path})
+    assert frame.schema["violent_recid"] == pl.Int64
+
+
+@pytest.mark.parametrize(
+    ("valid", "invalid"),
+    [("2013-08-14", "14/08/2013"), ("2013-08-13 06:03:42", "2013-08-13T06:03")],
+)
+def test_compas_dataset_read_invalid_date(tmp_path: Path, valid: str, invalid: str) -> None:
+    path = tmp_path / FILENAME
+    path.write_text(CONTENT.replace(valid, invalid))
     with pytest.raises(pl.exceptions.InvalidOperationError, match=r"conversion"):
         CompasDataset()._read({FILENAME: path})
 

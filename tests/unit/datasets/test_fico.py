@@ -67,6 +67,12 @@ def test_fico_heloc_dataset_read_github(path: Path) -> None:
     assert frame.schema["ExternalRiskEstimate"] == pl.Int64
 
 
+def test_fico_heloc_dataset_read_github_not_an_integer(path: Path) -> None:
+    path.write_text(path.read_text().replace("Good,5,", "Good,5.5,"))
+    with pytest.raises(pl.exceptions.ComputeError, match=r"could not parse"):
+        FicoHelocDataset(source="github")._read({FILENAME: path})
+
+
 def test_fico_heloc_dataset_read_openml_equals_github(path: Path, tmp_path: Path) -> None:
     # OpenML gives a categorical target, and here another order of rows and columns.
     source = pl.DataFrame(make_rows()[::-1]).select(COLUMNS[::-1])

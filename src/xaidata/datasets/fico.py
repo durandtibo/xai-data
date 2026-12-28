@@ -149,7 +149,9 @@ class FicoHelocDataset(BaseDataset):
             OSError: if the OpenML dataset cannot be downloaded.
         """
         if self.source == "github":
-            frame = pl.read_csv(paths[FILENAME])
+            # The types are given, so a value that is not an integer is an error.
+            schema = dict.fromkeys(COLUMNS, pl.Int64) | {TARGET_NAME: pl.String}
+            frame = pl.read_csv(paths[FILENAME], schema_overrides=schema)
         else:
             frame = load_openml_frame(OPENML_ID, data_dir=self.path)
         # A categorical column cannot be cast to an enum directly.
