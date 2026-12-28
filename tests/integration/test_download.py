@@ -1,5 +1,5 @@
-r"""Test the retries of the downloads without patching, with a local HTTP
-server."""
+r"""Test the retries of the downloads without patching, with a local
+HTTP server."""
 
 from __future__ import annotations
 
