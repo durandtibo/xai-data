@@ -1,13 +1,21 @@
 from __future__ import annotations
 
 import hashlib
-from typing import TYPE_CHECKING
+import io
+import socket
+import urllib.error
+import urllib.request
+from email.message import Message
+from http.client import IncompleteRead, RemoteDisconnected
+from typing import TYPE_CHECKING, Any
+from unittest.mock import Mock, patch
 
 import pytest
 
-from xaidata.utils.download import download_file
+from xaidata.utils.download import _copy_url, _is_transient, download_file
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from pathlib import Path
 
 CONTENT = b"1,2\n"
@@ -62,3 +70,147 @@ def test_download_file_missing_source(tmp_path: Path) -> None:
 def test_download_file_unsupported_scheme(tmp_path: Path) -> None:
     with pytest.raises(OSError, match=r"unknown url type"):
         download_file("ftp://example.com/data.csv", tmp_path / "data.csv", sha256=SHA256)
+
+
+def make_http_error(code: int) -> urllib.error.HTTPError:
+    return urllib.error.HTTPError("https://example.com", code, "error", Message(), None)
+
+
+def write_content(opener: Any, url: str, path: Path, **kwargs: Any) -> None:  # noqa: ARG001
+    path.write_bytes(CONTENT)
+
+
+@pytest.fixture
+def sleep() -> Iterator[Mock]:
+    with patch("xaidata.utils.download.time.sleep") as mock:
+        yield mock
+
+
+def patch_copy(*effects: Any) -> Any:
+    r"""Patch ``_copy_url``: each attempt raises an error or writes the
+    content."""
+    remaining = list(effects)
+
+    def copy(*args: Any, **kwargs: Any) -> None:
+        effect = remaining.pop(0)
+        if effect is not None:
+            raise effect
+        write_content(*args, **kwargs)
+
+    return patch("xaidata.utils.download._copy_url", side_effect=copy)
+
+
+def test_download_file_retries(tmp_path: Path, sleep: Mock) -> None:
+    path = tmp_path / "data.csv"
+    with patch_copy(TimeoutError("first"), TimeoutError("second"), None) as copy:
+        download_file("https://example.com/data.csv", path, sha256=SHA256)
+    assert path.read_bytes() == CONTENT
+    assert copy.call_count == 3
+    assert [call.args for call in sleep.call_args_list] == [(1.0,), (2.0,)]
+
+
+@pytest.mark.parametrize("retries", [0, 1])
+def test_download_file_retries_exhausted(tmp_path: Path, sleep: Mock, retries: int) -> None:
+    path = tmp_path / "data.csv"
+    with (
+        patch_copy(*[TimeoutError("timed out")] * 2) as copy,
+        pytest.raises(TimeoutError, match=r"timed out"),
+    ):
+        download_file("https://example.com/data.csv", path, sha256=SHA256, retries=retries)
+    assert copy.call_count == retries + 1
+    assert sleep.call_count == retries
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_download_file_permanent_error(tmp_path: Path, sleep: Mock) -> None:
+    with (
+        patch_copy(make_http_error(404)),
+        pytest.raises(urllib.error.HTTPError, match=r"404"),
+    ):
+        download_file("https://example.com/data.csv", tmp_path / "data.csv", sha256=SHA256)
+    sleep.assert_not_called()
+
+
+def test_download_file_incorrect_digest_is_not_retried(
+    tmp_path: Path, url: str, sleep: Mock
+) -> None:
+    with pytest.raises(RuntimeError, match=r"invalid hash value"):
+        download_file(url, tmp_path / "data.csv", sha256="0" * 64)
+    sleep.assert_not_called()
+
+
+@pytest.mark.usefixtures("sleep")
+def test_download_file_malformed_response(tmp_path: Path) -> None:
+    with (
+        patch_copy(IncompleteRead(b"1")),
+        pytest.raises(OSError, match=r"invalid response from .*IncompleteRead"),
+    ):
+        download_file(
+            "https://example.com/data.csv", tmp_path / "data.csv", sha256=SHA256, retries=0
+        )
+
+
+@pytest.mark.parametrize("name", ["retries", "delay"])
+def test_download_file_negative_argument(tmp_path: Path, url: str, name: str) -> None:
+    with pytest.raises(ValueError, match=name):
+        download_file(url, tmp_path / "data.csv", sha256=SHA256, **{name: -1})
+
+
+###################################
+#     Tests for _is_transient     #
+###################################
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (make_http_error(404), False),
+        (make_http_error(403), False),
+        (make_http_error(408), True),
+        (make_http_error(429), True),
+        (make_http_error(500), True),
+        (make_http_error(503), True),
+        (urllib.error.ContentTooShortError("short", content=("", Message())), True),
+        (urllib.error.URLError(TimeoutError()), True),
+        (urllib.error.URLError(ConnectionRefusedError()), True),
+        (urllib.error.URLError(socket.gaierror()), True),
+        (urllib.error.URLError(FileNotFoundError()), False),
+        (urllib.error.URLError("unknown url type: ftp"), False),
+        (TimeoutError(), True),
+        (ConnectionResetError(), True),
+        (RemoteDisconnected("closed"), True),
+        (IncompleteRead(b""), True),
+        (OSError("No space left on device"), False),
+    ],
+)
+def test_is_transient(error: Exception, expected: bool) -> None:
+    assert _is_transient(error) is expected
+
+
+###############################
+#     Tests for _copy_url     #
+###############################
+
+
+def make_opener(content: bytes, length: int | None) -> Mock:
+    headers = Message()
+    if length is not None:
+        headers["Content-Length"] = str(length)
+    response = Mock(wraps=io.BytesIO(content), headers=headers)
+    response.__enter__ = Mock(return_value=response)
+    response.__exit__ = Mock(return_value=None)
+    return Mock(open=Mock(return_value=response))
+
+
+@pytest.mark.parametrize("length", [4, None])
+def test_copy_url(tmp_path: Path, length: int | None) -> None:
+    opener = make_opener(CONTENT, length)
+    _copy_url(opener, "https://example.com/data.csv", tmp_path / "data.csv", timeout=5.0)
+    assert tmp_path.joinpath("data.csv").read_bytes() == CONTENT
+    opener.open.assert_called_once_with("https://example.com/data.csv", timeout=5.0)
+
+
+def test_copy_url_truncated(tmp_path: Path) -> None:
+    opener = make_opener(CONTENT, 10)
+    with pytest.raises(urllib.error.ContentTooShortError, match=r"received 4 of 10 bytes"):
+        _copy_url(opener, "https://example.com/data.csv", tmp_path / "data.csv", timeout=5.0)
