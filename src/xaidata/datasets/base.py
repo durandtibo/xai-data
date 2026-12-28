@@ -161,8 +161,6 @@ class RawData:
     frame: pl.DataFrame
     target_names: tuple[str, ...]
     license: str
-    # The frame is not hashable.
-    __hash__: ClassVar[None] = None
 
     def __post_init__(self) -> None:
         validate_isinstance(self.target_names, tuple, name="target_names")
@@ -180,6 +178,11 @@ class RawData:
             and self.license == other.license
             and objects_are_equal(self.frame, other.frame, equal_nan=True)
         )
+
+    def __hash__(self) -> int:
+        # The frame is not hashable.
+        msg = f"unhashable type: {type(self).__qualname__!r}"
+        raise TypeError(msg)
 
     def __repr__(self) -> str:
         return (
