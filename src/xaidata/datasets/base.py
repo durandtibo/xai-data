@@ -14,8 +14,9 @@ from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, ClassVar
 
 import polars as pl
+from coola.equality import objects_are_equal
 from coola.utils.path import sanitize_path
-from coola.validation import validate_in
+from coola.validation import validate_in, validate_isinstance
 from rich.console import Console
 
 from xaidata.datasets.summary import make_summary
@@ -121,16 +122,26 @@ class RemoteFile:
 class RawData:
     r"""A dataset as its source gives it, before any preprocessing.
 
+    Two objects are equal if their targets, licenses and frames are
+    equal. The frames are equal if they have the same columns, types and
+    values in the same order; a null or ``NaN`` is equal to itself. The
+    object is not hashable, and its frame is not copied: a change of
+    the frame in place changes the object. The representation gives only
+    the shape and the targets, so no value of the data is shown.
+
     Args:
         frame: The source values, one row per example.
-        target_names: The names of the target columns of the frame.
+        target_names: The names of the target columns of the frame, in
+            a tuple.
         license: The license of the data, or what is known about it
             when none is declared. It may be inaccurate or out of
             date: check the original source, and that its terms allow
             your use case.
 
     Raises:
-        ValueError: if a target is not a column of the frame.
+        TypeError: if ``target_names`` is not a tuple.
+        ValueError: if a target is not a column of the frame, or if a
+            target is repeated.
 
     Example:
         ```pycon
@@ -150,10 +161,30 @@ class RawData:
     frame: pl.DataFrame
     target_names: tuple[str, ...]
     license: str
+    # The frame is not hashable.
+    __hash__: ClassVar[None] = None
 
     def __post_init__(self) -> None:
+        validate_isinstance(self.target_names, tuple, name="target_names")
         for name in self.target_names:
             validate_in(name, self.frame.columns, name="target")
+        if len(set(self.target_names)) != len(self.target_names):
+            msg = f"target_names has repeated names: {self.target_names}"
+            raise ValueError(msg)
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, RawData):
+            return NotImplemented
+        return (
+            self.target_names == other.target_names
+            and self.license == other.license
+            and objects_are_equal(self.frame, other.frame, equal_nan=True)
+        )
+
+    def __repr__(self) -> str:
+        return (
+            f"{type(self).__qualname__}(shape={self.frame.shape}, target_names={self.target_names})"
+        )
 
     def show_summary(self, *, console: Console | None = None) -> None:
         r"""Print a summary of the dataset, see ``make_summary``.

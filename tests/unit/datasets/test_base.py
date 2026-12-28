@@ -177,6 +177,57 @@ def test_raw_data_incorrect_target() -> None:
         RawData(frame=pl.DataFrame({"x": [1]}), target_names=("y",), license="CC0 1.0")
 
 
+@pytest.mark.parametrize("target_names", ["y", ["y"]])
+def test_raw_data_target_names_not_a_tuple(target_names: Any) -> None:
+    with pytest.raises(TypeError, match=r"target_names"):
+        RawData(frame=pl.DataFrame({"y": [1]}), target_names=target_names, license="CC0 1.0")
+
+
+def test_raw_data_repeated_target() -> None:
+    with pytest.raises(ValueError, match=r"repeated names"):
+        RawData(frame=pl.DataFrame({"y": [1]}), target_names=("y", "y"), license="CC0 1.0")
+
+
+def make_raw(**kwargs: Any) -> RawData:
+    defaults: dict[str, Any] = {
+        "frame": pl.DataFrame({"x": [1.0, float("nan"), None], "y": [0, 1, 0]}),
+        "target_names": ("y",),
+        "license": "CC0 1.0",
+    }
+    return RawData(**(defaults | kwargs))
+
+
+def test_raw_data_equal() -> None:
+    assert make_raw() == make_raw()
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"frame": pl.DataFrame({"x": [1.0, 2.0, None], "y": [0, 1, 0]})},
+        {"frame": pl.DataFrame({"x": [None, float("nan"), 1.0], "y": [0, 1, 0]})},
+        {"frame": pl.DataFrame({"x": [1.0, float("nan"), None], "y": [0.0, 1.0, 0.0]})},
+        {"target_names": ("x",)},
+        {"license": "MIT"},
+    ],
+)
+def test_raw_data_not_equal(kwargs: dict[str, Any]) -> None:
+    assert make_raw() != make_raw(**kwargs)
+
+
+def test_raw_data_not_equal_other_type() -> None:
+    assert make_raw() != 1
+
+
+def test_raw_data_unhashable() -> None:
+    with pytest.raises(TypeError, match=r"unhashable"):
+        hash(make_raw())
+
+
+def test_raw_data_repr() -> None:
+    assert repr(make_raw()) == "RawData(shape=(3, 2), target_names=('y',))"
+
+
 #################################
 #     Tests for BaseDataset     #
 #################################
