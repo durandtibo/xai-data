@@ -932,9 +932,9 @@ time, saves it in a Parquet file, then reads that file. It returns a <code>RawDa
 in a <a href="https://pola.rs"><code>polars</code></a> DataFrame (<code>frame</code>), the names of the target columns
 (<code>target_names</code>) and the license (<code>license</code>). It needs the <code>sklearn</code> extra.</p>
 <p>The files are stored in <code>~/.cache/xaidata/datasets</code>. To use another directory, set the argument
-<code>data_dir</code>, the environment variable <code>XAIDATA_DATA_DIR</code>, or this variable in a <code>.env</code> file of the
+<code>data_dir</code>, the environment variable <code>XAI_DATA_DIR</code>, or this variable in a <code>.env</code> file of the
 current working directory (the parent directories are not searched):</p>
-<div class="highlight"><pre><span></span><code>XAIDATA_DATA_DIR=~/data/xaidata
+<div class="highlight"><pre><span></span><code>XAI_DATA_DIR=~/data/xaidata
 </code></pre></div>
 <p>The argument has the priority over the environment variable, which has the priority over the
 <code>.env</code> file. A file downloaded from a URL is
@@ -957,6 +957,11 @@ dataset are keyword arguments:</p>
 </code></pre></div>
 <p>Each dataset also has a typed function, such as <code>fetch_fico_heloc</code>, and a class, such as
 <code>FicoHelocDataset</code>.</p>
+<p><code>show_summary</code> prints a summary of a dataset: its size, targets and license and, for each column,
+its type, its numbers of nulls and of distinct values, and the range of the numbers and dates:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"compas"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span><span class="o">.</span><span class="n">show_summary</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+</code></pre></div>
 <h2 id="california-housing">California Housing<a class="headerlink" href="#california-housing" title="Permanent link">&para;</a></h2>
 <p>The block groups of the 1990 California census, used for example by the
 <a href="https://arxiv.org/pdf/2004.13912">NAM paper</a>. It has 20640 rows and 8 numerical features, and the
@@ -975,7 +980,9 @@ or to redistribute.</p>
 <a href="https://github.com/propublica/compas-analysis">"Machine Bias"</a>, used for example by the
 <a href="https://arxiv.org/pdf/2004.13912">NAM paper</a>. The frame has the 7214 rows and the columns of
 <code>compas-scores-two-years.csv</code>, and the target is <code>two_year_recid</code>. No row is filtered and no
-feature is selected, and some columns, such as <code>is_recid</code>, give the target away.</p>
+feature is selected, and some columns, such as <code>is_recid</code>, give the target away. The dates are
+parsed: <code>dob</code> and the other date columns are <code>pl.Date</code>, and <code>c_jail_in</code> and <code>c_jail_out</code> are
+<code>pl.Datetime</code>.</p>
 <p><img alt="⚠" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/26a0.svg" title=":warning:" /> The data has sensitive attributes (<code>sex</code>, <code>race</code>) and the names and dates of birth of
 real people, and it is known to be biased. Do not use a model trained on it to make decisions about
 people.</p>

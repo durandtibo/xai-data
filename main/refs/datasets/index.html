@@ -792,6 +792,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="RawData">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#xaidata.datasets.RawData.show_summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        show_summary
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -979,6 +996,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="RawData">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#xaidata.datasets.base.RawData.show_summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        show_summary
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -1221,6 +1255,34 @@
     <span class="md-ellipsis">
       
         list_datasets
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#xaidata.datasets.summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        summary
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="summary">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#xaidata.datasets.summary.make_summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        make_summary
       
     </span>
   </a>
@@ -1466,6 +1528,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="RawData">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#xaidata.datasets.RawData.show_summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        show_summary
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -1653,6 +1732,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="RawData">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#xaidata.datasets.base.RawData.show_summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        show_summary
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -1895,6 +1991,34 @@
     <span class="md-ellipsis">
       
         list_datasets
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#xaidata.datasets.summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        summary
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="summary">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#xaidata.datasets.summary.make_summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        make_summary
       
     </span>
   </a>
@@ -2581,8 +2705,11 @@ your use case.</p>
 <code>compas-scores-two-years.csv</code>. The target <code>two_year_recid</code> is 1
 if the defendant committed a new offense within two years, and 0
 otherwise. <code>sex</code>, <code>race</code>, <code>age_cat</code>, <code>c_charge_degree</code>,
-<code>score_text</code> and <code>v_score_text</code> are enums, the other columns
-have the values of the file. The file has two columns named
+<code>score_text</code> and <code>v_score_text</code> are enums. The columns of
+<code>DATE_COLUMNS</code> are dates and the ones of <code>DATETIME_COLUMNS</code>
+are datetimes without time zone. <code>violent_recid</code>, which is empty
+in the file, is an integer column of nulls. The other columns are
+integers or strings. The file has two columns named
 <code>decile_score</code> and two named <code>priors_count</code>: the second ones
 are suffixed with <code>_duplicated_0</code>.</p>
 <p>No row is filtered and no feature is selected. Some columns, such
@@ -3043,6 +3170,73 @@ your use case.</p>
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="xaidata.datasets.RawData.show_summary" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">xaidata.datasets.RawData.show_summary</span>
+
+
+<a href="#xaidata.datasets.RawData.show_summary" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">show_summary</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">console</span><span class="p">:</span> <span class="n"><span title="rich.console.Console">Console</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Print a summary of the dataset, see <code>make_summary</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>console</code>
+            </td>
+            <td>
+                  <code><span title="rich.console.Console">Console</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The <code>rich</code> console where the summary is printed.
+<code>None</code> means a new console on the standard output.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">io</span><span class="w"> </span><span class="kn">import</span> <span class="n">StringIO</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rich.console</span><span class="w"> </span><span class="kn">import</span> <span class="n">Console</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">RawData</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">RawData</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">frame</span><span class="o">=</span><span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"age"</span><span class="p">:</span> <span class="p">[</span><span class="mi">20</span><span class="p">],</span> <span class="s2">"label"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">]}),</span>
+<span class="gp">... </span>    <span class="n">target_names</span><span class="o">=</span><span class="p">(</span><span class="s2">"label"</span><span class="p">,),</span>
+<span class="gp">... </span>    <span class="n">license</span><span class="o">=</span><span class="s2">"CC0 1.0"</span><span class="p">,</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span><span class="o">.</span><span class="n">show_summary</span><span class="p">(</span><span class="n">console</span><span class="o">=</span><span class="n">Console</span><span class="p">(</span><span class="n">file</span><span class="o">=</span><span class="n">StringIO</span><span class="p">()))</span>
+</code></pre></div>
+</details>
+
+    </div>
+
+</div>
 
 
 
@@ -4091,7 +4285,7 @@ not available.</p>
               <div class="doc-md-description">
                 <p>The directory. <code>None</code> means the first value that
 is set and not empty among the environment variable
-<code>XAIDATA_DATA_DIR</code> and <code>XAIDATA_DATA_DIR</code> in the <code>.env</code>
+<code>XAI_DATA_DIR</code> and <code>XAI_DATA_DIR</code> in the <code>.env</code>
 file of the current working directory, otherwise
 <code>~/.cache/xaidata/datasets</code>.</p>
               </div>
@@ -4896,6 +5090,73 @@ your use case.</p>
 
 
 
+<div class="doc doc-object doc-function">
+
+
+<h4 id="xaidata.datasets.base.RawData.show_summary" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">xaidata.datasets.base.RawData.show_summary</span>
+
+
+<a href="#xaidata.datasets.base.RawData.show_summary" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">show_summary</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">console</span><span class="p">:</span> <span class="n"><span title="rich.console.Console">Console</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Print a summary of the dataset, see <code>make_summary</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>console</code>
+            </td>
+            <td>
+                  <code><span title="rich.console.Console">Console</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The <code>rich</code> console where the summary is printed.
+<code>None</code> means a new console on the standard output.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">io</span><span class="w"> </span><span class="kn">import</span> <span class="n">StringIO</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rich.console</span><span class="w"> </span><span class="kn">import</span> <span class="n">Console</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">RawData</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">RawData</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">frame</span><span class="o">=</span><span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"age"</span><span class="p">:</span> <span class="p">[</span><span class="mi">20</span><span class="p">],</span> <span class="s2">"label"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">]}),</span>
+<span class="gp">... </span>    <span class="n">target_names</span><span class="o">=</span><span class="p">(</span><span class="s2">"label"</span><span class="p">,),</span>
+<span class="gp">... </span>    <span class="n">license</span><span class="o">=</span><span class="s2">"CC0 1.0"</span><span class="p">,</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span><span class="o">.</span><span class="n">show_summary</span><span class="p">(</span><span class="n">console</span><span class="o">=</span><span class="n">Console</span><span class="p">(</span><span class="n">file</span><span class="o">=</span><span class="n">StringIO</span><span class="p">()))</span>
+</code></pre></div>
+</details>
+
+    </div>
+
+</div>
+
 
 
   </div>
@@ -5065,7 +5326,7 @@ your use case.</p>
               <div class="doc-md-description">
                 <p>The directory. <code>None</code> means the first value that
 is set and not empty among the environment variable
-<code>XAIDATA_DATA_DIR</code> and <code>XAIDATA_DATA_DIR</code> in the <code>.env</code>
+<code>XAI_DATA_DIR</code> and <code>XAI_DATA_DIR</code> in the <code>.env</code>
 file of the current working directory, otherwise
 <code>~/.cache/xaidata/datasets</code>.</p>
               </div>
@@ -6093,8 +6354,11 @@ use case.</p>
 <code>compas-scores-two-years.csv</code>. The target <code>two_year_recid</code> is 1
 if the defendant committed a new offense within two years, and 0
 otherwise. <code>sex</code>, <code>race</code>, <code>age_cat</code>, <code>c_charge_degree</code>,
-<code>score_text</code> and <code>v_score_text</code> are enums, the other columns
-have the values of the file. The file has two columns named
+<code>score_text</code> and <code>v_score_text</code> are enums. The columns of
+<code>DATE_COLUMNS</code> are dates and the ones of <code>DATETIME_COLUMNS</code>
+are datetimes without time zone. <code>violent_recid</code>, which is empty
+in the file, is an integer column of nulls. The other columns are
+integers or strings. The file has two columns named
 <code>decile_score</code> and two named <code>priors_count</code>: the second ones
 are suffixed with <code>_duplicated_0</code>.</p>
 <p>No row is filtered and no feature is selected. Some columns, such
@@ -6934,6 +7198,175 @@ not available.</p>
   <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">list_datasets</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="s2">"fico_heloc"</span> <span class="ow">in</span> <span class="n">list_datasets</span><span class="p">()</span>
 <span class="go">True</span>
+</code></pre></div>
+</details>
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="xaidata.datasets.summary" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">xaidata.datasets.summary</span>
+
+
+<a href="#xaidata.datasets.summary" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Contain the summary of a dataset, shown with <code>rich</code>.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="xaidata.datasets.summary.make_summary" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">xaidata.datasets.summary.make_summary</span>
+
+
+<a href="#xaidata.datasets.summary.make_summary" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">make_summary</span><span class="p">(</span>
+    <span class="n">frame</span><span class="p">:</span> <span class="n"><span title="polars.DataFrame">DataFrame</span></span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">target_names</span><span class="p">:</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">...</span><span class="p">],</span>
+    <span class="n">license_info</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="rich.console.Group">Group</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Make the summary of a dataset.</p>
+<p>It gives the number of rows and columns, the targets, the license
+and, for each column, its type, its numbers of nulls and of distinct
+values and, for numbers and dates, its minimum and maximum. No value
+of the other columns is shown.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>frame</code>
+            </td>
+            <td>
+                  <code><span title="polars.DataFrame">DataFrame</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The frame of the dataset.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>target_names</code>
+            </td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="str">str</span>, ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The names of the target columns.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>license_info</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The license of the dataset.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="rich.console.Group">Group</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The summary, to print with a <code>rich</code> console.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets.summary</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_summary</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">summary</span> <span class="o">=</span> <span class="n">make_summary</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"age"</span><span class="p">:</span> <span class="p">[</span><span class="mi">20</span><span class="p">],</span> <span class="s2">"label"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">]}),</span>
+<span class="gp">... </span>    <span class="n">target_names</span><span class="o">=</span><span class="p">(</span><span class="s2">"label"</span><span class="p">,),</span>
+<span class="gp">... </span>    <span class="n">license_info</span><span class="o">=</span><span class="s2">"CC0 1.0"</span><span class="p">,</span>
+<span class="gp">... </span><span class="p">)</span>
 </code></pre></div>
 </details>
 
