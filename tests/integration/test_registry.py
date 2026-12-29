@@ -4,12 +4,11 @@ disk."""
 from __future__ import annotations
 
 import hashlib
-from io import StringIO
+import logging
 from typing import TYPE_CHECKING
 
 import polars as pl
 import pytest
-from rich.console import Console
 
 from xaidata.core import BaseDataset, Column, DatasetInfo, RemoteFile
 from xaidata.datasets import (
@@ -92,7 +91,7 @@ def test_register_dataset_is_listed() -> None:
 
 
 @pytest.mark.usefixtures("local_dataset")
-def test_register_dataset_is_in_the_overview() -> None:
-    stream = StringIO()
-    show_overview(console=Console(file=stream, width=200))
-    assert " local " in stream.getvalue()
+def test_register_dataset_is_in_the_overview(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO)
+    show_overview()
+    assert "\nlocal " in caplog.text

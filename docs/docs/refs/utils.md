@@ -11,3 +11,5 @@
 ::: xaidata.utils.mapping
 
 ::: xaidata.utils.rows
+
+::: xaidata.utils.table

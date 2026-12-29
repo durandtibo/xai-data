@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import hashlib
 import io
+import logging
 import socket
-import sys
 import urllib.error
 import urllib.request
 from email.message import Message
@@ -12,8 +12,6 @@ from typing import TYPE_CHECKING, Any
 from unittest.mock import Mock, patch
 
 import pytest
-from rich.console import Console
-from rich.progress import Progress
 
 from xaidata.utils.download import _copy_url, _is_transient, download_file
 
@@ -178,34 +176,31 @@ def test_download_file_negative_delay(tmp_path: Path, url: str) -> None:
         download_file(url, tmp_path / "data.csv", sha256=SHA256, delay=-1)
 
 
-def make_console(stream: io.StringIO, *, interactive: bool = True) -> Console:
-    return Console(
-        file=stream,
-        width=120,
-        color_system=None,
-        force_terminal=True,
-        force_interactive=interactive,
-    )
+def test_download_file_logs(tmp_path: Path, url: str, caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO)
+    download_file(url, tmp_path / "data.csv", sha256=SHA256)
+    assert caplog.messages == ["Downloading data.csv", "Downloaded data.csv"]
 
 
-def test_download_file_progress_bar(tmp_path: Path, url: str) -> None:
-    stream = io.StringIO()
-    download_file(url, tmp_path / "data[1].csv", sha256=SHA256, console=make_console(stream))
-    assert "data[1].csv" in stream.getvalue()
-    assert "4/4 bytes" in stream.getvalue()
+@pytest.mark.usefixtures("sleep")
+def test_download_file_logs_each_new_attempt(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO)
+    errors = [TimeoutError("timed out")] * 2
+    with patch_copy(*errors, None), pytest.raises(RuntimeError, match=r"invalid hash value"):
+        download_file("https://example.com/data.csv", tmp_path / "data.csv", sha256="0" * 64)
+    assert caplog.messages == [
+        "Downloading data.csv",
+        "Download of data.csv failed (TimeoutError): new attempt in 1.0 s",
+        "Download of data.csv failed (TimeoutError): new attempt in 2.0 s",
+    ]
 
 
-def test_download_file_progress_bar_not_interactive(tmp_path: Path, url: str) -> None:
-    stream = io.StringIO()
-    console = make_console(stream, interactive=False)
-    download_file(url, tmp_path / "data.csv", sha256=SHA256, console=console)
-    assert stream.getvalue() == ""
-
-
-def test_download_file_without_console(
+def test_download_file_writes_nothing_to_the_standard_streams(
     tmp_path: Path, url: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    download_file(url, tmp_path / "data.csv", sha256=SHA256, console=None)
+    download_file(url, tmp_path / "data.csv", sha256=SHA256)
     assert capsys.readouterr() == ("", "")
 
 
@@ -240,30 +235,6 @@ def test_download_file_not_a_url(tmp_path: Path, url: str) -> None:
     with pytest.raises(ValueError, match=r"unknown url type"):
         download_file(url, tmp_path / "data.csv", sha256=SHA256)
     assert list(tmp_path.iterdir()) == []
-
-
-def test_download_file_progress_bar_name_is_not_markup(tmp_path: Path, url: str) -> None:
-    stream = io.StringIO()
-    download_file(url, tmp_path / "[bold].csv", sha256=SHA256, console=make_console(stream))
-    assert "[bold].csv" in stream.getvalue()
-
-
-def test_download_file_does_not_redirect_the_standard_output(tmp_path: Path) -> None:
-    streams = []
-
-    def copy(*args: Any, **kwargs: Any) -> None:
-        streams.append(sys.stdout)
-        write_content(*args, **kwargs)
-
-    stdout = sys.stdout
-    with patch("xaidata.utils.download._copy_url", side_effect=copy):
-        download_file(
-            "https://example.com/data.csv",
-            tmp_path / "data.csv",
-            sha256=SHA256,
-            console=make_console(io.StringIO()),
-        )
-    assert streams == [stdout]
 
 
 ###################################
@@ -313,16 +284,8 @@ def make_opener(content: bytes, length: int | None) -> Mock:
     return Mock(open=Mock(return_value=response))
 
 
-def copy(opener: Mock, path: Path, progress: Progress | None = None) -> None:
-    progress = progress or Progress(disable=True)
-    _copy_url(
-        opener,
-        "https://example.com/data.csv",
-        path,
-        timeout=5.0,
-        progress=progress,
-        task=progress.add_task("data.csv", total=None),
-    )
+def copy(opener: Mock, path: Path) -> None:
+    _copy_url(opener, "https://example.com/data.csv", path, timeout=5.0)
 
 
 @pytest.mark.parametrize("length", [4, None])
@@ -337,26 +300,3 @@ def test_copy_url_truncated(tmp_path: Path) -> None:
     opener = make_opener(CONTENT, 10)
     with pytest.raises(urllib.error.ContentTooShortError, match=r"received 4 of 10 bytes"):
         copy(opener, tmp_path / "data.csv")
-
-
-@pytest.mark.parametrize("length", [4, None])
-def test_copy_url_progress(tmp_path: Path, length: int | None) -> None:
-    progress = Progress(disable=True)
-    copy(make_opener(CONTENT, length), tmp_path / "data.csv", progress)
-    assert progress.tasks[0].completed == 4
-    assert progress.tasks[0].total == length
-
-
-def test_copy_url_progress_restarts(tmp_path: Path) -> None:
-    progress = Progress(disable=True)
-    task = progress.add_task("data.csv", total=None)
-    progress.advance(task, 3)
-    _copy_url(
-        make_opener(CONTENT, 4),
-        "https://example.com/data.csv",
-        tmp_path / "data.csv",
-        timeout=5.0,
-        progress=progress,
-        task=task,
-    )
-    assert progress.tasks[0].completed == 4

@@ -8,17 +8,20 @@ from __future__ import annotations
 
 __all__ = ["CheckReport", "CheckResult", "check_frame"]
 
+import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import polars as pl
-from rich.console import Console
 
 from xaidata.core.display import make_check_report
 from xaidata.utils.dtype import describe_dtype
 
 if TYPE_CHECKING:
     from xaidata.core.info import Column, DatasetInfo
+
+
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -104,25 +107,21 @@ class CheckReport:
         msg = f"{data} does not pass the checks ({failures})"
         raise RuntimeError(msg)
 
-    def show(self, *, console: Console | None = None) -> None:
-        r"""Print the report, see ``make_check_report``.
+    def show(self) -> None:
+        r"""Log the report, see ``make_check_report``.
 
-        Args:
-            console: The ``rich`` console where the report is printed.
-                ``None`` means a new console on the standard output.
+        The report is logged at the ``INFO`` level, as one record, so
+        nothing is shown if ``logging`` is not configured.
 
         Example:
             ```pycon
-            >>> from io import StringIO
-            >>> from rich.console import Console
             >>> from xaidata.core import CheckReport, CheckResult
             >>> report = CheckReport("toy", (CheckResult("rows", passed=True, detail="1"),))
-            >>> report.show(console=Console(file=StringIO()))
+            >>> report.show()
 
             ```
         """
-        console = console or Console()
-        console.print(make_check_report(self))
+        logger.info("%s", make_check_report(self))
 
 
 def check_frame(frame: pl.DataFrame, info: DatasetInfo) -> CheckReport:

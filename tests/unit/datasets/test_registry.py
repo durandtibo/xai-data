@@ -1,14 +1,13 @@
 from __future__ import annotations
 
 import inspect
-from io import StringIO
+import logging
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 import polars as pl
 import pytest
 from coola.registry import AlreadyRegisteredError, Registry
-from rich.console import Console
 
 import xaidata.datasets
 from xaidata.core import BaseDataset, Column, DatasetInfo, RemoteFile
@@ -138,16 +137,16 @@ def test_list_datasets_sorted_with_registered() -> None:
 @pytest.mark.parametrize("download", [True, False])
 def test_fetch_dataset_calls_fetch(tmp_path: Path, download: bool) -> None:
     with patch.object(FicoHelocDataset, "fetch", autospec=True) as fetch:
-        raw = fetch_dataset("fico_heloc", data_dir=tmp_path, download=download, progress=False)
+        raw = fetch_dataset("fico_heloc", data_dir=tmp_path, download=download)
     assert raw is fetch.return_value
     assert fetch.call_args.args[0].path == tmp_path / "fico_heloc"
-    assert fetch.call_args.kwargs == {"download": download, "force": False, "progress": False}
+    assert fetch.call_args.kwargs == {"download": download, "force": False}
 
 
 def test_fetch_dataset_force(tmp_path: Path) -> None:
     with patch.object(FicoHelocDataset, "fetch", autospec=True) as fetch:
         fetch_dataset("fico_heloc", data_dir=tmp_path, force=True)
-    assert fetch.call_args.kwargs == {"download": True, "force": True, "progress": True}
+    assert fetch.call_args.kwargs == {"download": True, "force": True}
 
 
 def test_fetch_dataset_unknown_name() -> None:
@@ -161,19 +160,14 @@ def test_fetch_dataset_unknown_name() -> None:
 
 
 @pytest.mark.usefixtures("registry")
-def test_show_overview_registered_dataset() -> None:
+def test_show_overview_registered_dataset(caplog: pytest.LogCaptureFixture) -> None:
     register_dataset(ToyDataset)
-    stream = StringIO()
-    show_overview(console=Console(file=stream, width=200))
-    assert " toy " in stream.getvalue()
-
-
-def test_show_overview_console() -> None:
-    stream = StringIO()
-    show_overview(console=Console(file=stream, width=200))
-    assert " compas " in stream.getvalue()
-
-
-def test_show_overview_default_console(capsys: pytest.CaptureFixture[str]) -> None:
+    caplog.set_level(logging.INFO)
     show_overview()
-    assert "compas" in capsys.readouterr().out
+    assert "\ntoy " in caplog.text
+
+
+def test_show_overview(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO)
+    show_overview()
+    assert "\ncompas " in caplog.text

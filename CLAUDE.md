@@ -3,7 +3,7 @@
 ## Project
 
 `xaidata` prepares popular tabular datasets used in explainable AI (XAI) papers. It is at an early
-stage. The dependencies are `coola`, `polars` and `rich` (see `pyproject.toml`).
+stage. The dependencies are `coola` and `polars` (see `pyproject.toml`).
 
 ## Environment
 

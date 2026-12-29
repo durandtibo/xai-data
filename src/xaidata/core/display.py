@@ -1,5 +1,5 @@
 r"""Contain the summary of a dataset, the overview of the datasets and
-the report of the checks, shown with ``rich``.
+the report of the checks, in plain text.
 
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
@@ -12,15 +12,12 @@ __all__ = ["make_check_report", "make_overview", "make_summary"]
 
 from typing import TYPE_CHECKING
 
-from rich.console import Group
-from rich.table import Table
-from rich.text import Text
-
 from xaidata.core.info import (
     NON_FEATURE_ROLES,
     ColumnType,
 )
 from xaidata.core.missing import find_missing_codes
+from xaidata.utils.table import format_table
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -32,7 +29,7 @@ if TYPE_CHECKING:
     from xaidata.core.raw import RawData
 
 
-def make_summary(raw: RawData) -> Group:
+def make_summary(raw: RawData) -> str:
     r"""Make the summary of a dataset.
 
     It gives the number of rows and columns, the targets, the license,
@@ -48,7 +45,7 @@ def make_summary(raw: RawData) -> Group:
         raw: The dataset.
 
     Returns:
-        The summary, to print with a ``rich`` console.
+        The summary, on several lines.
 
     Example:
         ```pycon
@@ -61,38 +58,37 @@ def make_summary(raw: RawData) -> Group:
         ```
     """
     columns = raw.columns
-    table = Table()
-    table.add_column("column", overflow="fold")
-    table.add_column("type")
-    table.add_column("column type")
-    for header in ("nulls", "missing", "distinct", "min", "max"):
-        table.add_column(header, justify="right")
+    rows = []
     for series in raw.frame.iter_columns():
         minimum, maximum = _format_range(series)
         codes = find_missing_codes(series, columns[series.name].missing_codes)
-        table.add_row(
-            Text(series.name, style="bold green" if series.name in raw.target_names else ""),
-            series.dtype.base_type().__name__,
-            _format_type(columns[series.name]),
-            str(series.null_count()),
-            str(series.null_count() + codes.sum()),
-            str(series.drop_nulls().n_unique()),
-            minimum,
-            maximum,
+        rows.append(
+            [
+                series.name,
+                series.dtype.base_type().__name__,
+                _format_type(columns[series.name]),
+                str(series.null_count()),
+                str(series.null_count() + codes.sum()),
+                str(series.drop_nulls().n_unique()),
+                minimum,
+                maximum,
+            ]
         )
-    # ``Text`` is used so that brackets are not read as markup.
-    return Group(
-        Text(f"{raw.frame.height:,} rows, {raw.frame.width} columns"),
-        Text(f"targets: {', '.join(raw.target_names)}"),
-        *(_format_task(raw.frame[name], task) for name, task in raw.tasks.items()),
-        Text(f"license: {raw.license}"),
-        *([] if raw.info.source is None else [Text(f"source: {raw.info.source}")]),
-        Text("The license may be inaccurate or out of date: check the original source."),
-        table,
+    numbers = ("nulls", "missing", "distinct", "min", "max")
+    return "\n".join(
+        [
+            f"{raw.frame.height:,} rows, {raw.frame.width} columns",
+            f"targets: {', '.join(raw.target_names)}",
+            *(_format_task(raw.frame[name], task) for name, task in raw.tasks.items()),
+            f"license: {raw.license}",
+            *([] if raw.info.source is None else [f"source: {raw.info.source}"]),
+            "The license may be inaccurate or out of date: check the original source.",
+            format_table(["column", "type", "column type", *numbers], rows, right=numbers),
+        ]
     )
 
 
-def make_overview(infos: Iterable[DatasetInfo]) -> Group:
+def make_overview(infos: Iterable[DatasetInfo]) -> str:
     r"""Make the overview of datasets from what they declare.
 
     Nothing is downloaded or read. For each dataset, it gives its name,
@@ -107,7 +103,7 @@ def make_overview(infos: Iterable[DatasetInfo]) -> Group:
         infos: The declarations of the datasets.
 
     Returns:
-        The overview, to print with a ``rich`` console.
+        The overview, on several lines.
 
     Example:
         ```pycon
@@ -117,47 +113,44 @@ def make_overview(infos: Iterable[DatasetInfo]) -> Group:
 
         ```
     """
-    table = Table()
-    table.add_column("dataset", overflow="fold")
-    for header in ("rows", "features", "leaking"):
-        table.add_column(header, justify="right")
-    table.add_column("tasks", overflow="fold")
+    rows = []
     licenses = []
     for info in infos:
         features = info.feature_names(include_leakage=True)
         kept = info.feature_names()
-        tasks = info.tasks
-        # ``Text`` is used so that brackets are not read as markup.
-        table.add_row(
-            Text(info.name or ""),
-            "" if info.num_rows is None else f"{info.num_rows:,}",
-            str(len(features)),
-            str(len(features) - len(kept)),
-            Text(", ".join(f"{name}: {task}" for name, task in tasks.items())),
+        rows.append(
+            [
+                info.name or "",
+                "" if info.num_rows is None else f"{info.num_rows:,}",
+                str(len(features)),
+                str(len(features) - len(kept)),
+                ", ".join(f"{name}: {task}" for name, task in info.tasks.items()),
+            ]
         )
-        # ``Text`` keeps the whole license, wrapped on the width of the console.
-        licenses.append(Text(f"license of {info.name}: {info.license}"))
+        licenses.append(f"license of {info.name}: {info.license}")
         if info.source is not None:
-            licenses.append(Text(f"source of {info.name}: {info.source}"))
-    return Group(
-        Text("The licenses may be inaccurate or out of date: check the original sources."),
-        table,
-        *licenses,
+            licenses.append(f"source of {info.name}: {info.source}")
+    numbers = ("rows", "features", "leaking")
+    return "\n".join(
+        [
+            "The licenses may be inaccurate or out of date: check the original sources.",
+            format_table(["dataset", *numbers, "tasks"], rows, right=numbers),
+            *licenses,
+        ]
     )
 
 
-def make_check_report(report: CheckReport) -> Group:
+def make_check_report(report: CheckReport) -> str:
     r"""Make the display of the report of the checks of a dataset.
 
-    It gives the number of passed checks and, for each check, a green
-    ``✓`` if it passed and a red ``✗`` otherwise, its name and its
-    detail.
+    It gives the number of passed checks and, for each check, a ``✓`` if
+    it passed and a ``✗`` otherwise, its name and its detail.
 
     Args:
         report: The report.
 
     Returns:
-        The display, to print with a ``rich`` console.
+        The display, on several lines.
 
     Example:
         ```pycon
@@ -168,19 +161,14 @@ def make_check_report(report: CheckReport) -> Group:
 
         ```
     """
-    table = Table()
-    table.add_column("")
-    table.add_column("check")
-    table.add_column("detail", overflow="fold")
-    for result in report.results:
-        mark = Text("✓", style="green") if result.passed else Text("✗", style="red")
-        # ``Text`` is used so that brackets are not read as markup.
-        table.add_row(mark, Text(result.name), Text(result.detail))
+    rows = [
+        ["✓" if result.passed else "✗", result.name, result.detail] for result in report.results
+    ]
     passed = sum(result.passed for result in report.results)
     title = f"{passed} of {len(report.results)} checks passed"
     if report.dataset is not None:
         title = f"{report.dataset}: {title}"
-    return Group(Text(title), table)
+    return f"{title}\n{format_table(['', 'check', 'detail'], rows)}"
 
 
 def _format_type(column: Column) -> str:
@@ -207,7 +195,7 @@ def _format_type(column: Column) -> str:
     return str(column.type)
 
 
-def _format_task(series: pl.Series, task: TaskType) -> Text:
+def _format_task(series: pl.Series, task: TaskType) -> str:
     r"""Format the line of the task of a target.
 
     Args:
@@ -223,7 +211,7 @@ def _format_task(series: pl.Series, task: TaskType) -> Text:
         >>> import polars as pl
         >>> from xaidata.core.info import TaskType
         >>> from xaidata.core.display import _format_task
-        >>> _format_task(pl.Series("y", [1, 0, 1]), TaskType.BINARY_CLASSIFICATION).plain
+        >>> _format_task(pl.Series("y", [1, 0, 1]), TaskType.BINARY_CLASSIFICATION)
         'task of y: binary_classification (0: 1, 1: 2)'
 
         ```
@@ -234,7 +222,7 @@ def _format_task(series: pl.Series, task: TaskType) -> Text:
         counts = series.value_counts(name=f"{series.name}_count").sort(series.name)
         levels = ", ".join(f"{level}: {count:,}" for level, count in counts.iter_rows())
         line = f"{line} ({levels})"
-    return Text(line)
+    return line
 
 
 def _format_range(series: pl.Series) -> tuple[str, str]:

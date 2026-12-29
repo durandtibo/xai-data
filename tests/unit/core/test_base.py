@@ -234,17 +234,6 @@ def test_base_dataset_download(dataset: FakeDataset, download: Any) -> None:
     assert download.call_args.args[1].name == "data.csv"
     assert download.call_args.args[1].parent.parent == dataset.path
     assert download.call_args.kwargs["sha256"] == FILE.sha256
-    assert download.call_args.kwargs["console"].stderr
-
-
-def test_base_dataset_download_without_progress(dataset: FakeDataset, download: Any) -> None:
-    dataset.download(progress=False)
-    assert download.call_args.kwargs["console"] is None
-
-
-def test_base_dataset_fetch_without_progress(dataset: FakeDataset, download: Any) -> None:
-    dataset.fetch(progress=False)
-    assert download.call_args.kwargs["console"] is None
 
 
 @pytest.mark.usefixtures("download")

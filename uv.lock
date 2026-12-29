@@ -1667,7 +1667,6 @@ source = { editable = "." }
 dependencies = [
     { name = "coola" },
     { name = "polars" },
-    { name = "rich" },
 ]
 
 [package.optional-dependencies]
@@ -1711,7 +1710,6 @@ requires-dist = [
     { name = "coola", specifier = ">=2.0,<3.0" },
     { name = "polars", specifier = ">=2.0,<3.0" },
     { name = "python-dotenv", marker = "extra == 'dotenv'", specifier = ">=1.2,<2.0" },
-    { name = "rich", specifier = ">=15.0,<16.0" },
 ]
 provides-extras = ["dotenv"]
 
