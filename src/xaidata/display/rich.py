@@ -137,8 +137,8 @@ def print_overview(info: DatasetInfo, *, console: Console | None = None) -> None
     r"""Display the overview of a dataset from what it declares, with
     ``rich``.
 
-    It shows what ``format_overview`` gives, in a panel. Nothing is
-    downloaded or read.
+    It shows what ``format_overview`` gives, in a panel, with the levels
+    and the descriptions in the table. Nothing is downloaded or read.
 
     Args:
         info: The declaration of the dataset.

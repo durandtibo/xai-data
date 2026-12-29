@@ -223,7 +223,8 @@ def make_overview_report(info: DatasetInfo) -> Report:
         The description, with one row per column, in the order of the
             declaration. The table has a ``levels``, a ``missing codes``
             and a ``description`` column if at least one column has one.
-            The field of the targets gives their positive class.
+            ``levels`` and ``description`` are in ``Table.below``. The
+            field of the targets gives their positive class.
 
     Raises:
         TypeError: if ``info`` is not a ``DatasetInfo``.
@@ -277,7 +278,14 @@ def make_overview_report(info: DatasetInfo) -> Report:
             ("license", info.license),
             *(() if info.source is None else (("source", info.source),)),
         ),
-        tables=(Table(headers, rows),),
+        tables=(
+            Table(
+                headers,
+                rows,
+                # Long texts, which would widen the table of plain text.
+                below=tuple(name for name in headers if name in ("levels", "description")),
+            ),
+        ),
         notes=(_WARNING,),
     )
 
