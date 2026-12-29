@@ -100,7 +100,7 @@ date, so every dataset tells the user to check it. When you add a dataset:
 - Use `polars` for tabular data.
 - Follow the import layering of `[tool.importlinter]` in `pyproject.toml` (check it with
   `.venv/bin/lint-imports`).
-- Keep new options keyword-only (`*`).
+- Keep new options keyword-only (`*`), as `replace_missing_values` does.
 - Use `pathlib` (`Path`) for path manipulation and filesystem operations, not `os` or `os.path`
   (for example `Path.exists()`, `Path.mkdir(parents=True, exist_ok=True)`, `Path.read_text()`,
   `path / "name"`, not `os.path.exists`, `os.makedirs`, `os.path.join`).
@@ -113,7 +113,7 @@ date, so every dataset tells the user to check it. When you add a dataset:
   method it overrides (same behaviour, arguments and exceptions) has no docstring: it inherits the
   parent's. Document an override only when it adds something (for example a `Raises:` section).
 - Document the constructor arguments (`Args:`, `Raises:`) in the class docstring, not in a
-  docstring of `__init__`. Do not add a docstring to `__init__`
+  docstring of `__init__`, as the existing classes do. Do not add a docstring to `__init__`
   or to the other dunder methods (`__repr__`, `__str__`, `__eq__`, ...).
 - Keep docstrings and documentation up to date and comprehensive: update them whenever the
   behaviour, signature or options of the code change.
@@ -227,19 +227,32 @@ The workflows are in `.github/workflows/`; the composite actions are in `.github
 `.github/GUIDELINES.md` has the full table of workflows,
 triggers and conventions: read it and keep it up to date when you add, rename or remove a workflow.
 
-- The file name starts with a prefix that gives the role of the workflow: `ci-` for the quality and
-  test checks, `lib-` for the reusable helpers that compute an output for other workflows,
-  `nightly-` for the tests of the published package, `release-` for publishing to PyPI and the
-  documentation, `security-` for supply-chain scanning and `bot-` for the automation that opens
-  pull requests. The `release-` workflows do not run `ci.yaml`: check that CI passes before tagging.
-- `ci.yaml` is the entry point of the checks (pull request, push to `main`, nightly). To add a
-  check, create a `ci-<name>.yaml` reusable workflow and add a job in `ci.yaml`.
-- The Python versions and OS to test come from `lib-get-test-matrix.yaml`, which `ci.yaml` calls
-  once: do not hardcode them in a workflow.
-- Each workflow has a header comment that says what it does and when it runs, `permissions: {}` at
-  the workflow level, the minimum permissions on every job (including jobs that call a reusable
-  workflow), `timeout-minutes` on every job, and actions pinned to a commit SHA with a
-  `# ratchet:` comment.
+- The file name starts with a prefix that gives the role of the workflow:
+  - `ci-`: quality and test checks of the repository source. Most are reusable workflows
+    (`workflow_call`, plus `workflow_dispatch` to run one alone for some) called from `ci.yaml`.
+    `ci-downloads.yaml` (weekly) and `ci-verify-workflows.yaml` (pull requests and pushes to
+    `main`) are standalone and not called from `ci.yaml`.
+  - `lib-`: reusable helpers that compute an output for other workflows (test matrix, package
+    name and extras, dependency versions).
+  - `nightly-`: scheduled tests of the _published_ PyPI package, not of the source.
+    `nightly-package.yaml` is the entry point; the other `nightly-test-*` are called by it.
+  - `bot-`: scheduled automation, mostly opening pull requests (dependency updates, pinning
+    actions, formatting, ...) with the `ci-bot` GitHub App token.
+  - `release-`: publishing to PyPI and the documentation, triggered by version tags
+    (`v*.*.*`), by a push to `main` (development documentation) or manually; they do not run
+    `ci.yaml`, so check that CI passes on the commit before tagging.
+  - `security-`: dependency review of PRs, scheduled dependency audit and scorecard.
+- `ci.yaml` is the single entry point of the checks (pull request, push to `main`, nightly).
+  It calls `lib-get-test-matrix.yaml` once and passes the matrix (`test-matrix` input) to the
+  workflows that need it, so the Python versions and OS are defined in one place. To add a check,
+  create a `ci-<name>.yaml` reusable workflow and add a job in `ci.yaml`.
+- The Python versions and OS to test come from `lib-get-test-matrix.yaml`: do not hardcode them
+  in a test matrix. The name and extras of the package come from `lib-get-package-extras.yaml`.
+- Conventions: a header comment that says what the workflow does and when it runs;
+  `permissions: {}` at the workflow level (it grants nothing), never a grant; the minimum
+  permissions on every job (including jobs that call a reusable workflow); `timeout-minutes` on
+  every job that runs steps; actions pinned to a commit SHA with a `# ratchet:` comment
+  (`bot-pin-action.yaml` maintains them).
 - `ci-verify-workflows.yaml` lints the workflows: check your changes with `actionlint` when
   available.
 
