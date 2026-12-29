@@ -15,16 +15,28 @@ use case.
 
 from __future__ import annotations
 
-__all__ = ["print_catalog", "print_check_report", "print_overview", "print_summary"]
+__all__ = [
+    "print_catalog",
+    "print_check_report",
+    "print_overview",
+    "print_status",
+    "print_summary",
+]
 
 from typing import TYPE_CHECKING
 
 from coola.utils.imports import check_rich, is_rich_available
 
-from xaidata.display.stats import compute_catalog, compute_summary, resolve_infos
+from xaidata.display.stats import (
+    compute_catalog,
+    compute_status,
+    compute_summary,
+    resolve_infos,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+    from pathlib import Path
 
     from rich.console import Console, RenderableType
 
@@ -229,6 +241,67 @@ def print_catalog(
         ),
         console=console,
     )
+
+
+def print_status(
+    names: Iterable[str] | None = None,
+    *,
+    data_dir: Path | str | None = None,
+    console: Console | None = None,
+) -> None:
+    r"""Display the status of datasets on the disk with ``rich``.
+
+    It shows what ``format_status`` gives, in a panel. Nothing is
+    downloaded, and the files are not read.
+
+    Args:
+        names: The names of the datasets. ``None`` means the ones of
+            the registered datasets.
+        data_dir: The directory of the datasets, see ``get_data_dir``.
+        console: The console to write to. ``None`` means the current
+            console of ``rich``.
+
+    Raises:
+        MissingPackageError: if ``rich`` is not installed.
+        ValueError: if a name is unknown, if ``data_dir`` is ``None``
+            and ``XAI_DATA_DIR`` is not defined, or if ``data_dir`` is
+            not a valid directory, see ``get_data_dir``.
+
+    Example:
+        ```pycon
+        >>> from io import StringIO
+        >>> from tempfile import TemporaryDirectory
+        >>> from rich.console import Console
+        >>> from xaidata.display import print_status
+        >>> with TemporaryDirectory() as directory:
+        ...     print_status(data_dir=directory, console=Console(file=StringIO()))
+        ...
+
+        ```
+    """
+    check_rich()
+    statuses = compute_status(names, data_dir=data_dir)
+    table = _make_table()
+    table.add_column("name", style="bold", overflow="fold", no_wrap=True)
+    table.add_column("downloaded", justify="center", overflow="fold", no_wrap=True)
+    table.add_column("downloaded at (UTC)", style="green", overflow="fold")
+    for name in ("version", "size"):
+        table.add_column(name, justify="right", overflow="fold", no_wrap=True)
+    table.add_column("path", style="magenta", overflow="fold")
+    for status in statuses:
+        mark = Text("✓", style="bold green") if status.downloaded else Text("✗", style="bold red")
+        table.add_row(
+            Text(status.name),
+            mark,
+            Text(status.downloaded_at),
+            Text(str(status.version)),
+            Text(status.size),
+            Text(status.path),
+        )
+    downloaded = sum(status.downloaded for status in statuses)
+    title = _make_title("dataset status")
+    title.append(f": {downloaded} of {len(statuses)} downloaded", style="bold cyan")
+    _print_panel(title, table, console=console)
 
 
 def print_check_report(report: CheckReport, *, console: Console | None = None) -> None:

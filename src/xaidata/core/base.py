@@ -5,11 +5,13 @@ from __future__ import annotations
 __all__ = ["BaseDataset", "RemoteFile"]
 
 import hashlib
+import json
 import logging
 import re
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, ClassVar
@@ -78,7 +80,8 @@ class BaseDataset(ABC):
 
     ``download`` downloads the files of the dataset in a temporary
     directory, builds the raw ``polars`` DataFrame and saves it in a
-    Parquet file, the only file that stays on the disk.
+    Parquet file. Beside it, a small JSON file records when the download
+    was completed. No other file stays on the disk.
 
     A child class sets the class attributes ``info``, the declaration
     of the dataset, and ``files``, the files to download, and
@@ -233,6 +236,56 @@ class BaseDataset(ABC):
         key = hashlib.sha256(digests.encode()).hexdigest()[:8]
         return self.path / f"data-v{self.info.version}-{key}.parquet"
 
+    @property
+    def metadata_path(self) -> Path:
+        r"""The path of the JSON file that records the download.
+
+        It is beside the Parquet file, with the same name and the
+        suffix ``.json``.
+
+        Example:
+            ```pycon
+            >>> from xaidata.datasets import get_dataset_class
+            >>> get_dataset_class("fico_heloc")(data_dir="/tmp/datasets").metadata_path.suffix
+            '.json'
+
+            ```
+        """
+        return self.cache_path.with_suffix(".json")
+
+    def download_time(self) -> datetime | None:
+        r"""Return when the download of the dataset was completed.
+
+        Returns:
+            The time, in UTC. ``None`` if the dataset is not on the
+                disk, or if the time is not known: its JSON file is
+                missing, for example for a Parquet file written by an
+                earlier version of ``xaidata``, or cannot be read.
+
+        Example:
+            ```pycon
+            >>> from tempfile import TemporaryDirectory
+            >>> from xaidata.datasets import get_dataset_class
+            >>> with TemporaryDirectory() as directory:
+            ...     print(get_dataset_class("fico_heloc")(data_dir=directory).download_time())
+            ...
+            None
+
+            ```
+        """
+        if not self.is_downloaded():
+            return None
+        try:
+            metadata = json.loads(self.metadata_path.read_text(encoding="utf-8"))
+            time_ = datetime.fromisoformat(metadata["downloaded_at"])
+        # A file that is missing, damaged or written by hand gives no time.
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+        # A time without time zone would be read as a local time.
+        if time_.tzinfo is None:
+            return None
+        return time_.astimezone(UTC)
+
     def is_downloaded(self) -> bool:
         r"""Indicate if the dataset is on the disk.
 
@@ -258,7 +311,8 @@ class BaseDataset(ABC):
         does not exist.
 
         The data is checked before it is saved, see
-        ``xaidata.core.check.check_frame``. Each step is logged at the
+        ``xaidata.core.check.check_frame``. Once the Parquet file is
+        saved, the time is recorded, see ``download_time``. Each step is logged at the
         ``INFO`` level, with the path of the Parquet file.
 
         Args:
@@ -330,7 +384,13 @@ class BaseDataset(ABC):
             # The file is moved in place once complete, so a partial one is never loaded.
             path = Path(directory) / self.cache_path.name
             frame.write_parquet(path)
+            # The time of the file that is replaced must not stay with the new one.
+            self.metadata_path.unlink(missing_ok=True)
             path.replace(self.cache_path)
+            metadata = {"downloaded_at": datetime.now(tz=UTC).isoformat()}
+            metadata_path = Path(directory) / self.metadata_path.name
+            metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+            metadata_path.replace(self.metadata_path)
         logger.info(
             "Saved dataset %r to %s (%s bytes) in %.1f s and deleted the downloaded files",
             self.info.name,

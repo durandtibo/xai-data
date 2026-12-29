@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from io import StringIO
+from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import polars as pl
@@ -10,7 +11,7 @@ from coola.utils.imports import MissingPackageError, is_rich_available
 
 from tests.conftest import rich_available
 from xaidata.core import CheckReport, CheckResult, Column, DatasetInfo, RawData
-from xaidata.datasets import list_datasets
+from xaidata.datasets import CompasDataset, list_datasets
 from xaidata.display.rich import (
     _make_box,
     _make_count,
@@ -22,8 +23,12 @@ from xaidata.display.rich import (
     print_catalog,
     print_check_report,
     print_overview,
+    print_status,
     print_summary,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 if is_rich_available():
     from rich.console import Console
@@ -423,3 +428,40 @@ def test_print_panel_default_console() -> None:
     with patch(f"{MODULE}.get_console", return_value=console):
         _print_panel(Text("title"), "text")
     assert "text" in get_output(console)
+
+
+##################################
+#     Tests for print_status     #
+##################################
+
+
+@pytest.mark.parametrize("value", ["0 of 1 downloaded", "compas", "✗", "downloaded at (UTC)"])
+def test_print_status_not_downloaded(tmp_path: Path, value: str) -> None:
+    console = make_console(width=200)
+    print_status(["compas"], data_dir=tmp_path, console=console)
+    assert value in get_output(console)
+
+
+@pytest.mark.parametrize("value", ["1 of 1 downloaded", "✓", "unknown", "1 B", ".parquet"])
+def test_print_status_downloaded(tmp_path: Path, value: str) -> None:
+    dataset = CompasDataset(data_dir=tmp_path)
+    dataset.path.mkdir()
+    dataset.cache_path.write_bytes(b"x")
+    console = make_console(width=300)
+    print_status(["compas"], data_dir=tmp_path, console=console)
+    assert value in get_output(console)
+
+
+def test_print_status_default_console(tmp_path: Path) -> None:
+    console = make_console()
+    with patch(f"{MODULE}.get_console", return_value=console):
+        print_status(["compas"], data_dir=tmp_path)
+    assert "0 of 1 downloaded" in get_output(console)
+
+
+def test_print_status_without_rich() -> None:
+    with (
+        patch(f"{MODULE}.check_rich", side_effect=MissingPackageError("rich is missing")),
+        pytest.raises(MissingPackageError, match=r"rich is missing"),
+    ):
+        print_status()

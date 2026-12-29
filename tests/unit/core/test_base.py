@@ -4,6 +4,7 @@ import hashlib
 import logging
 import traceback
 from dataclasses import FrozenInstanceError, replace
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
@@ -244,7 +245,10 @@ def test_base_dataset_download_sorts_the_columns(tmp_path: Path) -> None:
 @pytest.mark.usefixtures("download")
 def test_base_dataset_download_keeps_only_the_parquet_file(dataset: FakeDataset) -> None:
     dataset.download()
-    assert [path.name for path in dataset.path.iterdir()] == ["data-v1-c9744479.parquet"]
+    assert sorted(path.name for path in dataset.path.iterdir()) == [
+        "data-v1-c9744479.json",
+        "data-v1-c9744479.parquet",
+    ]
 
 
 def test_base_dataset_download_available(downloaded: FakeDataset, download: Any) -> None:
@@ -643,3 +647,84 @@ def test_base_dataset_load_logs(downloaded: FakeDataset, caplog: pytest.LogCaptu
         f"Loading dataset 'fake' from {downloaded.cache_path}",
         "Loaded dataset 'fake': 1 rows, 2 columns",
     ]
+
+
+###################################
+#     Tests for metadata_path     #
+###################################
+
+
+def test_metadata_path(dataset: FakeDataset) -> None:
+    assert dataset.metadata_path == dataset.cache_path.with_suffix(".json")
+
+
+###################################
+#     Tests for download_time     #
+###################################
+
+
+@pytest.mark.usefixtures("download")
+def test_download_time_is_the_time_of_completion(dataset: FakeDataset) -> None:
+    before = datetime.now(tz=UTC)
+    dataset.download()
+    time_ = dataset.download_time()
+    assert time_ is not None
+    assert before <= time_ <= datetime.now(tz=UTC)
+
+
+def test_download_time_is_in_utc(downloaded: FakeDataset) -> None:
+    downloaded.metadata_path.write_text('{"downloaded_at": "2026-01-02T05:04:05+02:00"}')
+    assert str(downloaded.download_time()) == "2026-01-02 03:04:05+00:00"
+
+
+def test_download_time_not_downloaded(dataset: FakeDataset) -> None:
+    dataset.path.mkdir()
+    dataset.metadata_path.write_text('{"downloaded_at": "2026-01-02T03:04:05+00:00"}')
+    assert dataset.download_time() is None
+
+
+def test_download_time_without_metadata(downloaded: FakeDataset) -> None:
+    assert downloaded.download_time() is None
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "junk",
+        "[]",
+        "{}",
+        '{"downloaded_at": 1}',
+        '{"downloaded_at": "yesterday"}',
+        '{"downloaded_at": "2026-01-02T03:04:05"}',
+    ],
+)
+def test_download_time_invalid_metadata(downloaded: FakeDataset, content: str) -> None:
+    downloaded.metadata_path.write_text(content)
+    assert downloaded.download_time() is None
+
+
+@pytest.mark.usefixtures("download")
+def test_download_again_keeps_the_time(dataset: FakeDataset) -> None:
+    dataset.download()
+    first = dataset.download_time()
+    dataset.download()
+    assert dataset.download_time() == first
+
+
+@pytest.mark.usefixtures("download")
+def test_download_force_replaces_the_time(dataset: FakeDataset) -> None:
+    dataset.download()
+    dataset.metadata_path.write_text('{"downloaded_at": "2000-01-01T00:00:00+00:00"}')
+    dataset.download(force=True)
+    time_ = dataset.download_time()
+    assert time_ is not None
+    assert time_.year > 2000
+
+
+def test_download_failure_records_no_time(dataset: FakeDataset) -> None:
+    with (
+        patch("xaidata.core.base.download_file", side_effect=OSError("offline")),
+        pytest.raises(OSError, match=r"offline"),
+    ):
+        dataset.download()
+    assert not dataset.metadata_path.exists()

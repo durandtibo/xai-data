@@ -14,10 +14,12 @@ from xaidata.datasets import CaliforniaHousingDataset
 from xaidata.display import (
     format_catalog,
     format_check_report,
+    format_status,
     format_summary,
     print_catalog,
     print_check_report,
     print_overview,
+    print_status,
     print_summary,
 )
 
@@ -105,6 +107,18 @@ def test_print_overview_shows_the_declaration(value: str) -> None:
 
 
 ##################################
+#     Tests for print_status     #
+##################################
+
+
+@rich_available
+@pytest.mark.parametrize("value", ["compas", "fico_heloc", "0 of 4"])
+def test_print_status_shows_the_values_of_format_status(value: str) -> None:
+    assert value in format_status()
+    assert value in capture(print_status)
+
+
+##################################
 #     Tests without ``rich``     #
 ##################################
 
@@ -119,6 +133,12 @@ def test_print_summary_without_rich(raw: RawData) -> None:
 def test_print_overview_without_rich() -> None:
     with pytest.raises(MissingPackageError, match=r"rich"):
         print_overview(CaliforniaHousingDataset.info)
+
+
+@rich_not_available
+def test_print_status_without_rich() -> None:
+    with pytest.raises(MissingPackageError, match=r"rich"):
+        print_status()
 
 
 @rich_not_available

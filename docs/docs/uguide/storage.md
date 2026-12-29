@@ -29,6 +29,22 @@ It loads all the variables of the file in the environment. A variable that is al
 environment is kept, unless `override=True`. Give the path: without it, `load_dotenv` does not
 necessarily read the file of the current working directory.
 
+## The status of the datasets
+
+`print_status` shows, for each dataset, if it is downloaded, when the download was completed (in
+UTC), the version and the size of its Parquet file and the path of this file. It needs
+[`rich`](https://github.com/Textualize/rich); `format_status` returns the same information as plain
+text:
+
+```pycon
+>>> from xaidata.display import format_status, print_status
+>>> print_status()  # doctest: +SKIP
+>>> text = format_status(["compas"], data_dir="~/data/xaidata")  # doctest: +SKIP
+
+```
+
+Nothing is downloaded or read, so a file shown as downloaded can be damaged, see `check`.
+
 ## Downloads
 
 A file downloaded from a URL is
@@ -67,3 +83,7 @@ answered by an old Parquet file. `xaidata` deletes no file that an earlier versi
 Parquet files can be removed by hand. The files of the source are downloaded in a
 temporary directory and deleted once converted, so a new version of the Parquet file of a dataset,
 or a damaged one, needs the network again.
+
+Beside the Parquet file, a JSON file of the same name records when the download was completed. A
+Parquet file written before this record existed has an `unknown` time, until it is downloaded again
+with `force=True`.
