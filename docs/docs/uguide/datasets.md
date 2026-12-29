@@ -18,7 +18,7 @@ are the properties that the package is designed to keep.
 
 It has three deliberate exceptions, where another property wins:
 
-- **Sensitive columns are features** (`sex`, `race`, `age` and `age_cat` of COMPAS). Fairness and
+- **Sensitive columns are features** (`sex`, `race` and `age` of COMPAS). Fairness and
   explanation studies need them, and leaving them out does not remove their proxies.
   `exclude_roles=("sensitive",)` leaves them out.
 - **The rows are sorted, not shuffled,** so a split by slicing is biased (the first 1000 rows of
@@ -50,7 +50,7 @@ it is not covered by this property. It is kept wherever you send it.
 | Typed columns           | Every column has a type, unless it is an `identifier`, a `date` or a `text`, and every target has a task.               | `DatasetInfo`                                    |
 | Declared once           | Everything about a column is in its `Column`, and everything derived from it is computed by one implementation.         | `Column`, `DatasetInfo`                          |
 | Consistent declarations | A declaration that is contradictory or of the wrong type raises when it is created. It is never silently reinterpreted. | `Column`, `DatasetInfo`, `RemoteFile`, `RawData` |
-| Safe features           | The default features have no column declared as leaking the target, constant or a copy of another feature.              | `DatasetInfo.feature_names`                      |
+| Safe features           | The default features have no column that leaks the target, is constant, or is a copy or a function of another column.   | `DatasetInfo.feature_names`                      |
 | Honest about licenses   | `license` states only what the source declares, and every display of it gives the page of the original source.          | `DatasetInfo`, the displays                      |
 | Stated order            | The targets and their tasks are in the declared order of `targets`; the other columns are sorted by name.              | `DatasetInfo`                                    |
 | Immutable declarations  | `DatasetInfo`, `Column` and the check reports are frozen and hashable.                                                  | dataclasses, `FrozenDict`                        |
@@ -120,7 +120,7 @@ it is not covered by this property. It is kept wherever you send it.
 | Dataset                                   | Name                 |   Rows | Features | Task                  | Declared license    |
 | ----------------------------------------- | -------------------- | -----: | -------: | --------------------- | ------------------- |
 | [California Housing](#california-housing) | `california_housing` |  20640 |        8 | regression            | none                |
-| [COMPAS](#compas)                         | `compas`             |   7214 |       15 | binary classification | none                |
+| [COMPAS](#compas)                         | `compas`             |   7214 |       12 | binary classification | none                |
 | [Credit Card Fraud](#credit-card-fraud)   | `credit_card_fraud`  | 284807 |       30 | binary classification | ODbL 1.0 / DbCL 1.0 |
 | [FICO HELOC](#fico-heloc)                 | `fico_heloc`         |  10459 |       23 | binary classification | none                |
 
@@ -255,10 +255,12 @@ them out by default. `is_recid`, `is_violent_recid`, `event` and `two_year_recid
 parsed: `dob` and the other date columns are `pl.Date`, and `c_jail_in` and `c_jail_out` are
 `pl.Datetime`.
 
-Five columns are never features, because they have the `redundant` role:
+Eight columns are never features, because they have the `redundant` role:
 `decile_score_duplicated_0` and `priors_count_duplicated_0` are copies of `decile_score` and
-`priors_count`, and `type_of_assessment`, `v_type_of_assessment` and `violent_recid` (only nulls) are
-constant.
+`priors_count`, `type_of_assessment`, `v_type_of_assessment` and `violent_recid` (only nulls) are
+constant, and `age_cat`, `score_text` and `v_score_text` are the binnings of `age`, `decile_score`
+and `v_decile_score`. A model that had both would split the effect of one quantity between them.
+`raw.frame.select` gets them by name.
 
 :warning: The data has sensitive attributes (`sex`, `race`, `age`) and the names and dates of birth
 of real people, and it is known to be biased. Do not use a model trained on it to make decisions about

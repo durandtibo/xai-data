@@ -13,6 +13,9 @@ import pytest
 from tests.conftest import downloads_enabled
 from xaidata.datasets import CompasDataset, fetch_dataset
 
+# The redundant columns that are the binning of another one.
+BINNED_COLUMNS = {"age_cat": "age", "score_text": "decile_score", "v_score_text": "v_decile_score"}
+
 
 # The dataset is downloaded once for the tests of the module.
 @pytest.fixture(scope="module")
@@ -243,10 +246,21 @@ def test_fetch_compas_sums(frame: pl.DataFrame) -> None:
 @downloads_enabled
 @pytest.mark.parametrize(
     "name",
-    [name for name, column in CompasDataset.info.columns.items() if "redundant" in column.roles],
+    [
+        name
+        for name, column in CompasDataset.info.columns.items()
+        if "redundant" in column.roles and name not in BINNED_COLUMNS
+    ],
 )
 def test_fetch_compas_redundant_column(frame: pl.DataFrame, name: str) -> None:
     series = frame[name]
     constant = series.n_unique() == 1
     copy = any(series.equals(frame[other]) for other in frame.columns if other != name)
     assert constant or copy
+
+
+@downloads_enabled
+@pytest.mark.parametrize(("name", "source"), list(BINNED_COLUMNS.items()))
+def test_fetch_compas_binned_column(frame: pl.DataFrame, name: str, source: str) -> None:
+    # Each value of the source gives one value only, so the column is a function of it.
+    assert frame.group_by(source).agg(pl.col(name).n_unique())[name].max() == 1

@@ -78,12 +78,13 @@ class CompasDataset(BaseDataset):
     ``decile_score`` and two named ``priors_count``: the second ones
     are suffixed with ``_duplicated_0``.
 
-    Five columns have the ``redundant`` role, so they are never
+    Eight columns have the ``redundant`` role, so they are never
     features: ``decile_score_duplicated_0`` and
     ``priors_count_duplicated_0`` are copies of ``decile_score`` and
-    ``priors_count``, and ``type_of_assessment``,
-    ``v_type_of_assessment`` and ``violent_recid`` are constant. The
-    frame still has them.
+    ``priors_count``, ``type_of_assessment``, ``v_type_of_assessment``
+    and ``violent_recid`` are constant, and ``age_cat``, ``score_text``
+    and ``v_score_text`` are functions (a binning) of ``age``,
+    ``decile_score`` and ``v_decile_score``. The frame still has them.
 
     Each column that is not an identifier, a date or free text has a
     column type, a judgement to check. The positive class of the target
@@ -102,9 +103,9 @@ class CompasDataset(BaseDataset):
     computed at the screening, but they are predictions of another
     model.
 
-    The sensitive columns ``sex``, ``race``, ``age`` and ``age_cat``
-    are features, because fairness and explanation studies need them,
-    and leaving them out does not remove their proxies.
+    The sensitive columns ``sex``, ``race`` and ``age`` are features,
+    because fairness and explanation studies need them, and leaving
+    them out does not remove their proxies.
     ``feature_names(exclude_roles=("sensitive",))`` leaves them out.
 
     The data has sensitive attributes and the names and dates of birth
@@ -152,7 +153,7 @@ class CompasDataset(BaseDataset):
             "age_cat": Column(
                 pl.Enum(["Less than 25", "25 - 45", "Greater than 45"]),
                 "ordinal",
-                roles=("sensitive",),
+                roles=("sensitive", "redundant"),
             ),
             "race": Column(
                 pl.Enum(
@@ -213,11 +214,15 @@ class CompasDataset(BaseDataset):
             "vr_charge_desc": Column(pl.String, roles=("text", "leakage")),
             "type_of_assessment": Column(pl.String, "categorical", roles=("redundant",)),
             "decile_score_duplicated_0": Column(pl.Int64, "ordinal", roles=("redundant",)),
-            "score_text": Column(pl.Enum(["Low", "Medium", "High"]), "ordinal"),
+            "score_text": Column(
+                pl.Enum(["Low", "Medium", "High"]), "ordinal", roles=("redundant",)
+            ),
             "screening_date": Column(pl.Date, roles=("date",)),
             "v_type_of_assessment": Column(pl.String, "categorical", roles=("redundant",)),
             "v_decile_score": Column(pl.Int64, "ordinal"),
-            "v_score_text": Column(pl.Enum(["Low", "Medium", "High"]), "ordinal"),
+            "v_score_text": Column(
+                pl.Enum(["Low", "Medium", "High"]), "ordinal", roles=("redundant",)
+            ),
             "v_screening_date": Column(pl.Date, roles=("date",)),
             "in_custody": Column(pl.Date, roles=("date", "leakage")),
             "out_custody": Column(pl.Date, roles=("date", "leakage")),

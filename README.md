@@ -63,11 +63,11 @@ True
 >>> len(info.columns)
 53
 >>> len(info.feature_names())  # no identifier, date, text, redundant or leaking column
-15
+12
 >>> len(info.feature_names(include_leakage=True))
-23
+20
 >>> len(info.feature_names(exclude_roles=("sensitive",)))
-11
+9
 
 ```
 
@@ -104,7 +104,7 @@ data directory: give `data_dir` or set the environment variable `XAI_DATA_DIR`.
 | Dataset            | Name                 |    Rows | Features | Task                  | Declared license    |
 | ------------------ | -------------------- | ------: | -------: | --------------------- | ------------------- |
 | California Housing | `california_housing` |   20640 |        8 | regression            | none                |
-| COMPAS             | `compas`             |    7214 |       15 | binary classification | none                |
+| COMPAS             | `compas`             |    7214 |       12 | binary classification | none                |
 | Credit Card Fraud  | `credit_card_fraud`  |  284807 |       30 | binary classification | ODbL 1.0 / DbCL 1.0 |
 | FICO HELOC         | `fico_heloc`         |   10459 |       23 | binary classification | none                |
 

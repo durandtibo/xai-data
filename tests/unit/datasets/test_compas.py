@@ -161,7 +161,6 @@ def test_compas_dataset_roles(name: str, roles: tuple[str, ...]) -> None:
 def test_compas_dataset_feature_names() -> None:
     assert CompasDataset.info.feature_names() == (
         "age",
-        "age_cat",
         "c_charge_degree",
         "c_days_from_compas",
         "days_b_screening_arrest",
@@ -171,17 +170,14 @@ def test_compas_dataset_feature_names() -> None:
         "juv_other_count",
         "priors_count",
         "race",
-        "score_text",
         "sex",
         "v_decile_score",
-        "v_score_text",
     )
 
 
 def test_compas_dataset_feature_names_include_leakage() -> None:
     assert CompasDataset.info.feature_names(include_leakage=True) == (
         "age",
-        "age_cat",
         "c_charge_degree",
         "c_days_from_compas",
         "days_b_screening_arrest",
@@ -197,11 +193,9 @@ def test_compas_dataset_feature_names_include_leakage() -> None:
         "r_charge_degree",
         "r_days_from_arrest",
         "race",
-        "score_text",
         "sex",
         "start",
         "v_decile_score",
-        "v_score_text",
         "vr_charge_degree",
     )
 
@@ -219,7 +213,7 @@ def test_compas_dataset_every_role() -> None:
         "sex": ("sensitive",),
         "dob": ("date", "sensitive"),
         "age": ("sensitive",),
-        "age_cat": ("sensitive",),
+        "age_cat": ("sensitive", "redundant"),
         "race": ("sensitive",),
         "c_jail_in": ("date",),
         "c_jail_out": ("date",),
@@ -243,7 +237,9 @@ def test_compas_dataset_every_role() -> None:
         "vr_charge_desc": ("text", "leakage"),
         "type_of_assessment": ("redundant",),
         "decile_score_duplicated_0": ("redundant",),
+        "score_text": ("redundant",),
         "screening_date": ("date",),
+        "v_score_text": ("redundant",),
         "v_type_of_assessment": ("redundant",),
         "priors_count_duplicated_0": ("redundant",),
         "v_screening_date": ("date",),
@@ -260,9 +256,12 @@ def test_compas_dataset_redundant_columns() -> None:
         name for name, column in CompasDataset.info.columns.items() if "redundant" in column.roles
     ]
     assert redundant == [
+        "age_cat",
         "decile_score_duplicated_0",
         "priors_count_duplicated_0",
+        "score_text",
         "type_of_assessment",
+        "v_score_text",
         "v_type_of_assessment",
         "violent_recid",
     ]
