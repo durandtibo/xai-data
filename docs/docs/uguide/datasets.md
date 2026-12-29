@@ -35,21 +35,32 @@ frame and seed give the same order. It returns a frame, not a `RawData`, which w
 
 ## Splitting a dataset
 
-`xaidata` makes no split: papers use different protocols (holdout, k-fold, stratified, by time), and
-other libraries support them. For a random holdout split, shuffle the rows, then slice:
+`xaidata` makes no protocol of split: papers use different ones (holdout, k-fold, stratified, by
+time), and other libraries support them. For a random holdout split, `split_frame` shuffles the rows
+with a seed, then slices them in parts of the given sizes:
 
 ```pycon
 >>> from xaidata.datasets import fetch_dataset
->>> from xaidata.utils.rows import shuffle_rows
+>>> from xaidata.utils.rows import split_frame
 >>> raw = fetch_dataset("fico_heloc")  # doctest: +SKIP
->>> frame = shuffle_rows(raw.frame, seed=42)  # doctest: +SKIP
->>> size = int(0.8 * frame.height)  # doctest: +SKIP
->>> train, test = frame[:size], frame[size:]  # doctest: +SKIP
+>>> size = int(0.8 * raw.frame.height)  # doctest: +SKIP
+>>> train, test = split_frame(raw.frame, [size, raw.frame.height - size], seed=42)  # doctest: +SKIP
 
 ```
 
 This split is not stratified, which matters for a rare class: only 492 of the 284807 transactions of
 Credit Card Fraud are frauds.
+
+Some datasets have duplicated rows, which are values of their source: Credit Card Fraud has 1,081
+copies and FICO HELOC 587, and `show_summary` counts them. A random split can put copies of a row in
+both the train and the test sets, so the test error is then measured partly on rows seen in
+training. Nothing is removed by default, because papers report results on all the rows. Drop the
+copies before the split if this matters for your experiment:
+
+```pycon
+>>> frame = raw.frame.unique(maintain_order=True)  # doctest: +SKIP
+
+```
 
 ## Where the files are stored
 
@@ -153,7 +164,7 @@ name:
 
 ```
 
-`show_summary` logs a summary of a dataset: its size, targets, tasks, license and source and, for each
+`show_summary` logs a summary of a dataset: its size, number of duplicated rows, targets, tasks, license and source and, for each
 column, its types, its numbers of nulls, of missing values (nulls and codes) and of distinct values,
 and the range of the numbers and dates:
 
@@ -493,7 +504,7 @@ It has three deliberate exceptions, where another property wins:
   `exclude_roles=("sensitive",)` leaves them out.
 - **The rows are sorted, not shuffled,** so a split by slicing is biased (the first 1000 rows of
   California Housing have the lowest `AveBedrms`). A default shuffle would need a hidden seed.
-  `shuffle_rows` comes first.
+  `shuffle_rows` and `split_frame` take an explicit one.
 - **Codes of missing values stay in the frame** (-7, -8 and -9 of FICO HELOC look like numbers),
   because the values are the ones of the source. `replace_missing_values` replaces them.
 
@@ -560,6 +571,8 @@ is not covered by this property. It is kept wherever the logs go.
 - **The messages of the code of a dataset.** `read` of a user's dataset raises what it raises, apart
   from the errors of `polars`, which `download` replaces.
 - **That a default is fair or fit for a model.** See the exceptions above.
+- **Unique rows.** Duplicates of the source are kept, see [Splitting a dataset](#splitting-a-dataset).
 - **The immutability of the frame.** `RawData` does not copy it.
 - **The order of the source.** It is not kept.
-- **Splits, encodings and tensors.** They depend on the model and the experiment.
+- **Splits, encodings and tensors.** `split_frame` is a random holdout: the protocol of a paper
+  belongs to the experiment.
