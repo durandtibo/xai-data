@@ -394,6 +394,7 @@ package is designed to keep:
 | Verifiable               | A user can ask at any time whether the data passes the checks, and gets one line per check, passed or failed. Asking changes nothing and raises nothing for bad data.               | `check`                            |
 | Complete report          | A failure does not hide another one: every check runs, and a check that cannot run fails.                                                                                           | `check_frame`                      |
 | No value shown           | A check report, its error and a `repr` give names, types and counts, never a value of the data.                                                                                     | review, tests                      |
+| Cross-checked sources    | When a dataset has several independent sources, a weekly test says if they still give the same data.                                                                                | `tests/downloads/`                 |
 | Offline after download   | A downloaded dataset is loaded and checked without the network, and `download=False` never uses it.                                                                                 | `BaseDataset`                      |
 | No partial file          | The Parquet file is moved in place once complete and checked.                                                                                                                       | `BaseDataset`                      |
 | Parquet only             | The data directory holds Parquet files. The files of the source are deleted once converted.                                                                                         | `BaseDataset`                      |
@@ -413,6 +414,8 @@ Not guaranteed:
   the targets and the levels. A changed value that keeps them is not seen; `download(force=True)`
   builds the file again from the pinned source. Anyone who can write in the data directory (or in a
   `.env` file that points to it) chooses what is loaded.
+- **That a second source is right.** Two sources that agree can both be copies of one wrong file.
+  COMPAS has no second source.
 - **The availability of a source.** A file that moves or changes makes the download fail.
 - **The immutability of the frame.** `RawData` does not protect it.
 - **The order of the source.** It is not kept.

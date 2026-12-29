@@ -1,6 +1,7 @@
 # Downloads workflow.
 # Downloads every dataset of xaidata.datasets from its real source
-# (tests/downloads/), so that a broken link or a changed file is seen. Not part
+# (tests/downloads/), so that a broken link or a changed file is seen, and
+# compares the datasets that have a second source with it. Not part
 # of the PR checks, which would become flaky: runs weekly on its own schedule,
 # and can also be triggered manually.
 
