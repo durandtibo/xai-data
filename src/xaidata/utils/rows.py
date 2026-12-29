@@ -2,11 +2,16 @@ r"""Contain functions to order the rows of a ``polars`` DataFrame."""
 
 from __future__ import annotations
 
-__all__ = ["shuffle_rows", "sort_rows"]
+__all__ = ["shuffle_rows", "sort_rows", "split_frame"]
 
 import random
+from typing import TYPE_CHECKING
 
 import polars as pl
+from coola.validation import validate_ge, validate_range
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 def sort_rows(frame: pl.DataFrame) -> pl.DataFrame:
@@ -70,3 +75,41 @@ def shuffle_rows(frame: pl.DataFrame, *, seed: int) -> pl.DataFrame:
     rng = random.Random(seed)  # noqa: S311
     keys = pl.Series([rng.random() for _ in range(frame.height)], dtype=pl.Float64)
     return frame[keys.arg_sort()]
+
+
+def split_frame(frame: pl.DataFrame, sizes: Sequence[int], *, seed: int) -> list[pl.DataFrame]:
+    r"""Split a frame at random in parts of given sizes.
+
+    The rows of a ``RawData`` are sorted, so they are shuffled with
+    ``shuffle_rows`` before they are sliced.
+
+    Args:
+        frame: The frame to split, which is not changed.
+        sizes: The number of rows of each part. They must sum to the
+            number of rows of ``frame``.
+        seed: The seed of the shuffle.
+
+    Returns:
+        The parts, in the order of ``sizes``.
+
+    Raises:
+        ValueError: if a size is negative or the sizes do not sum to
+            the number of rows.
+
+    Example:
+        ```pycon
+        >>> import polars as pl
+        >>> from xaidata.utils.rows import split_frame
+        >>> train, val, test = split_frame(
+        ...     pl.DataFrame({"x": [1, 2, 3, 4, 5]}), [3, 1, 1], seed=42
+        ... )
+        >>> (train.height, val.height, test.height)
+        (3, 1, 1)
+
+        ```
+    """
+    for size in sizes:
+        validate_ge(size, 0, name="size")
+    validate_range(sum(sizes), frame.height, frame.height, name="sum of sizes")
+    shuffled = shuffle_rows(frame, seed=seed)
+    return [shuffled.slice(sum(sizes[:i]), size) for i, size in enumerate(sizes)]

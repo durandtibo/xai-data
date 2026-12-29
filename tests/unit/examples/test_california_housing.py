@@ -7,12 +7,10 @@ from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import polars as pl
-from coola.equality import objects_are_equal
 from examples.california_housing import (
     compute_baseline_rmse,
     compute_correlations,
     main,
-    split_frame,
 )
 
 from xaidata.core import Column, DatasetInfo, RawData
@@ -21,33 +19,6 @@ if TYPE_CHECKING:
     import pytest
 
 SCRIPT = Path(__file__).resolve().parents[3] / "examples" / "california_housing.py"
-FRAME = pl.DataFrame({"x": list(range(10))})
-
-
-#################################
-#     Tests for split_frame     #
-#################################
-
-
-def test_split_frame_sizes() -> None:
-    train, test = split_frame(FRAME, seed=1)
-    assert train.shape == (8, 1)
-    assert test.shape == (2, 1)
-
-
-def test_split_frame_keeps_every_row() -> None:
-    train, test = split_frame(FRAME, seed=1)
-    assert objects_are_equal(pl.concat([train, test]).sort("x"), FRAME)
-
-
-def test_split_frame_same_seed() -> None:
-    assert objects_are_equal(split_frame(FRAME, seed=1), split_frame(FRAME, seed=1))
-
-
-def test_split_frame_empty() -> None:
-    train, test = split_frame(FRAME.clear(), seed=1)
-    assert train.shape == (0, 1)
-    assert test.shape == (0, 1)
 
 
 ##########################################

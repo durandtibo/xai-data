@@ -17,7 +17,7 @@ allow your use case.
 
 from __future__ import annotations
 
-__all__ = ["compute_baseline_rmse", "compute_correlations", "main", "split_frame"]
+__all__ = ["compute_baseline_rmse", "compute_correlations", "main"]
 
 import logging
 from typing import TYPE_CHECKING
@@ -26,41 +26,13 @@ import polars as pl
 from coola.display.colorlog import configure_colorlog_logging
 
 from xaidata.datasets import fetch_dataset
-from xaidata.utils.rows import shuffle_rows
+from xaidata.utils.rows import split_frame
 from xaidata.utils.table import format_table
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 logger: logging.Logger = logging.getLogger(__name__)
-
-
-def split_frame(frame: pl.DataFrame, *, seed: int) -> tuple[pl.DataFrame, pl.DataFrame]:
-    r"""Split a frame at random in 80% for training and 20% for testing.
-
-    The rows of a ``RawData`` are sorted, so they are shuffled before
-    they are sliced.
-
-    Args:
-        frame: The frame to split.
-        seed: The seed of the shuffle.
-
-    Returns:
-        The training and the test frames.
-
-    Example:
-        ```pycon
-        >>> import polars as pl
-        >>> from examples.california_housing import split_frame
-        >>> train, test = split_frame(pl.DataFrame({"x": [1, 2, 3, 4, 5]}), seed=42)
-        >>> (train.height, test.height)
-        (4, 1)
-
-        ```
-    """
-    shuffled = shuffle_rows(frame, seed=seed)
-    size = int(0.8 * shuffled.height)
-    return shuffled[:size], shuffled[size:]
 
 
 def compute_correlations(
@@ -146,7 +118,9 @@ def main(
 
     target = raw.target_names[0]
     features = raw.feature_names()
-    train, test = split_frame(raw.frame, seed=seed)
+    # 80% of the rows for training and the rest for testing.
+    train_size = int(0.8 * raw.frame.height)
+    train, test = split_frame(raw.frame, [train_size, raw.frame.height - train_size], seed=seed)
     logger.info(
         "%d features, %s training rows, %s test rows",
         len(features),
