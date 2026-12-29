@@ -84,17 +84,17 @@ fails for a temporary reason, such as a timeout or a server error, is tried agai
 
 `xaidata` reports with the standard `logging` module. At the `INFO` level, it logs:
 
-- the URL and the destination of each download, each new attempt, and the size and duration of the
-  saved file,
+- the URL and the destination of each download, and the size and duration of the saved file,
 - whether a dataset is already in the cache or has to be built, and the path of its Parquet file,
 - the reading, checking, saving and loading of the data, with its number of rows and columns,
 - the output of `show`, `show_summary` and `show_overview`.
 
-The `DEBUG` level adds where the data directory comes from, the verified digests, the number of
+A failed download attempt that is tried again is logged at the `WARNING` level, so it is shown even
+if `logging` is not configured. The `DEBUG` level adds where the data directory comes from, the verified digests, the number of
 checks that passed and the registered datasets. The user information and the query of a URL, which
 can hold a secret, are not logged.
 
-Nothing is shown until `logging` is configured, for example with:
+Nothing else is shown until `logging` is configured, for example with:
 
 ```pycon
 >>> import logging

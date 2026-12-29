@@ -208,4 +208,4 @@ def show_overview() -> None:
 
         ```
     """
-    logger.info("%s", make_overview(get_dataset_class(name).info for name in list_datasets()))
+    logger.info("\n%s", make_overview(get_dataset_class(name).info for name in list_datasets()))

@@ -95,10 +95,10 @@ def main() -> None:
         ```
     """
     names = list_datasets()
-    logger.info("%d datasets: %s", len(names), ", ".join(names))
+    logger.info("Datasets (%d): %s", len(names), ", ".join(names))
     show_overview()
     for name in names:
-        logger.info("%s", make_dataset_overview(get_dataset_class(name).info))
+        logger.info("\n%s", make_dataset_overview(get_dataset_class(name).info))
 
 
 if __name__ == "__main__":

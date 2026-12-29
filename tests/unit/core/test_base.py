@@ -602,14 +602,15 @@ def test_base_dataset_read_cache_not_downloaded(dataset: FakeDataset) -> None:
 @pytest.mark.usefixtures("download")
 def test_base_dataset_download_logs(dataset: FakeDataset, caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO, logger="xaidata")
-    dataset.download()
+    with patch("xaidata.core.base.time.perf_counter", side_effect=[1.0, 3.5]):
+        dataset.download()
     assert caplog.messages == [
-        f"Building dataset 'fake' (1 files to download, force=False): {dataset.cache_path}",
+        f"Building dataset 'fake' from 1 downloaded file(s): {dataset.cache_path}",
         "Reading the files of dataset 'fake'",
         "Checking the data of dataset 'fake': 1 rows, 2 columns",
         (
             f"Saved dataset 'fake' to {dataset.cache_path} "
-            f"({dataset.cache_path.stat().st_size:,} bytes) and deleted the downloaded files"
+            f"({dataset.cache_path.stat().st_size:,} bytes) in 2.5 s and deleted the downloaded files"
         ),
     ]
 

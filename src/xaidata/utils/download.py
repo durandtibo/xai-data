@@ -159,9 +159,10 @@ def download_file(
     5xx) is tried again. The other failures, such as a missing file
     (404) or an unexpected content, are not.
 
-    The start of the download (the URL and ``path``), each new attempt
-    and the saved file (its size and the duration) are logged at the
-    ``INFO`` level, and the verified digest at the ``DEBUG`` level. The
+    The start of the download (the URL and ``path``) and the saved file
+    (its size and the duration) are logged at the ``INFO`` level, each
+    failure that is tried again at the ``WARNING`` level, and the
+    verified digest at the ``DEBUG`` level. The
     user information and the query of the URL, which can hold a secret,
     are not logged.
 
@@ -222,8 +223,13 @@ def download_file(
                 reason = type(error).__name__
                 if isinstance(error, urllib.error.HTTPError):
                     reason = f"{reason} {error.code}"
-                logger.info(
-                    "Download of %s failed (%s): new attempt %d of %d in %s s",
+                elif isinstance(error, urllib.error.URLError) and isinstance(
+                    error.reason, Exception
+                ):
+                    # Only the class names: a message can hold the URL, which can hold a secret.
+                    reason = f"{reason}: {type(error.reason).__name__}"
+                logger.warning(
+                    "Download of %s failed (%s): retry %d of %d in %.1f s",
                     path.name,
                     reason,
                     attempt + 1,

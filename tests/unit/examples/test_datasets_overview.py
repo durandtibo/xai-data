@@ -63,7 +63,7 @@ def test_main_shows_the_list(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO)
     with patch("xaidata.datasets.list_datasets", return_value=("compas",)):
         runpy.run_path(str(SCRIPT))["main"]()
-    assert "1 datasets: compas" in caplog.text
+    assert "Datasets (1): compas" in caplog.text
 
 
 def test_main_shows_each_dataset(caplog: pytest.LogCaptureFixture) -> None:
