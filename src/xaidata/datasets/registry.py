@@ -27,6 +27,7 @@ from coola.registry import Registry
 from coola.validation import validate_in, validate_isinstance
 
 from xaidata.core.base import BaseDataset
+from xaidata.datasets.abalone import AbaloneDataset
 from xaidata.datasets.adult import AdultDataset
 from xaidata.datasets.bank_marketing import BankMarketingDataset
 from xaidata.datasets.bike_sharing import BikeSharingDataset
@@ -51,6 +52,7 @@ _REGISTRY: Registry[str, type[BaseDataset]] = Registry(
     {
         cls.validate_info(): cls
         for cls in (
+            AbaloneDataset,
             AdultDataset,
             BankMarketingDataset,
             BikeSharingDataset,
