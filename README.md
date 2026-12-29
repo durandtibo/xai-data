@@ -101,25 +101,13 @@ data directory: give `data_dir` or set the environment variable `XAI_DATA_DIR`.
 
 ## Datasets
 
-| Dataset               | Name                    |   Rows | Features | Task                      | Declared license    |
-| --------------------- | ----------------------- | -----: | -------: | ------------------------- | ------------------- |
-| Abalone               | `abalone`               |   4177 |        8 | regression                | CC BY 4.0           |
-| Adult                 | `adult`                 |  48842 |       13 | binary classification     | CC BY 4.0           |
-| Bank Marketing        | `bank_marketing`        |  45211 |       15 | binary classification     | CC BY 4.0           |
-| Bike Sharing          | `bike_sharing`          |  17379 |       12 | regression                | CC BY 4.0           |
-| California Housing    | `california_housing`    |  20640 |        8 | regression                | none                |
-| Communities and Crime | `communities_and_crime` |   1994 |      122 | regression                | CC BY 4.0           |
-| COMPAS                | `compas`                |   7214 |       12 | binary classification     | none                |
-| Covertype             | `covertype`             | 581012 |       54 | multiclass classification | CC BY 4.0           |
-| Credit Card Fraud     | `credit_card_fraud`     | 284807 |       30 | binary classification     | ODbL 1.0 / DbCL 1.0 |
-| FICO HELOC            | `fico_heloc`            |  10459 |       23 | binary classification     | none                |
-| SUPPORT2              | `support2`              |   9105 |       34 | binary classification     | none                |
-| Wine Quality          | `wine_quality`          |   6497 |       12 | ordinal regression        | CC BY 4.0           |
+The [datasets guide](docs/docs/uguide/datasets.md#available-datasets) lists the datasets, with their
+numbers of rows and of features, their task and their declared license.
 
 :warning: The information about a dataset (license, source, terms of use, description) may be
 inaccurate or out of date, and it is not legal advice. Check the original source of a dataset, and
 that its terms allow your use case. A dataset with no declared license is not free to use by
-default. See the [datasets guide](docs/docs/uguide/datasets.md).
+default.
 
 :warning: COMPAS describes real people and is known to be biased. Do not use a model trained on it
 to make decisions about people.

@@ -88,7 +88,7 @@ it is not covered by this property. It is kept wherever you send it.
 | Discoverable           | What is needed to load, describe and split a dataset is in `xaidata.datasets`, `core` and `display`. | the exports                                 |
 | Extensible             | A new dataset is one class with `info`, `files` and `read`. It gets the checks and displays for free. | `BaseDataset`, the registry                 |
 | Shared reading         | A delimited file is read by one function. A `read` has only what is particular to its source.       | `xaidata.utils.csv.read_csv`                |
-| Documented once        | A fact of the documentation is written in one place, and the tables of datasets give what they declare. | the guides, an integration test             |
+| Documented once        | A fact of the documentation is written in one place, and a table of datasets gives what they declare. | the guides, an integration test             |
 | Layered                | `display` uses `datasets`, then `core`, then `utils`, never the reverse.                            | import-linter                               |
 
 ## Not guaranteed

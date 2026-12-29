@@ -45,138 +45,6 @@ belong to their respective owners and are not covered by the license of `xaidata
 This applies to the sections below and to the `license` of a `DatasetInfo`. A dataset with no
 declared license is not free to use by default.
 
-## Adult
-
-The [Adult (Census Income) dataset](https://archive.ics.uci.edu/dataset/2/adult) of the UCI Machine
-Learning Repository: adults of the 1994 US census database, used for example by NODE-GAM. It has
-48842 rows and 13 features, and the target `income` is `<=50K` or `>50K`. The rows of the published
-training and test files are put together, and which file a row comes from is not kept.
-
-`workclass`, `occupation` and `native-country` use `?` for a missing value: it is their
-`missing_codes`, and [`replace_missing_values`](raw_data.md#missing-values) replaces it by nulls.
-`education` is not a feature, because `education-num` is the same information as an integer.
-
-:warning: The data has sensitive attributes (`age`, `sex`, `race`, `native-country`) and it is known
-to be biased. Do not use a model trained on it to make decisions about people.
-
-UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-
-```pycon
->>> from xaidata.datasets import fetch_dataset
->>> raw = fetch_dataset("adult")  # doctest: +SKIP
->>> raw.frame.shape  # doctest: +SKIP
-(48842, 15)
-
-```
-
-## Bike Sharing
-
-The [Bike Sharing dataset](https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset) of the UCI
-Machine Learning Repository, by hour: the bikes rented in the Capital Bikeshare system in 2011 and
-2012, used for example by NODE-GAM and GAMI-Net. It has 17379 rows, one per hour, and 12 features,
-and the target `cnt` is the number of rented bikes. The daily counts of the archive are not included.
-
-`casual` and `registered` add up to `cnt`, so they have the `leakage` role and are not features by
-default. The rows are in the [canonical order](raw_data.md#order-of-the-columns-and-rows), not in the
-order of time: sort by `instant` before a split by time.
-
-UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The README of
-the archive also asks to cite Fanaee-T and Gama (2013) in publications.
-
-```pycon
->>> from xaidata.datasets import fetch_dataset
->>> raw = fetch_dataset("bike_sharing")  # doctest: +SKIP
->>> raw.frame.shape  # doctest: +SKIP
-(17379, 17)
-
-```
-
-## Bank Marketing
-
-The [Bank Marketing dataset](https://archive.ics.uci.edu/dataset/222/bank+marketing) of the UCI
-Machine Learning Repository: the phone calls of the marketing campaigns of a Portuguese bank, used
-for example by GAMI-Net. It is the file `bank-full.csv`, with 45211 rows and 15 features, and the
-target `y` is `yes` if the client subscribed a term deposit.
-
-`duration`, the length of the call, is only known after the call, so it has the `leakage` role and is
-not a feature by default. `job`, `education`, `contact` and `poutcome` use `unknown`, and `pdays`
-uses -1, for a missing value: they are their `missing_codes`.
-
-UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The archive also
-asks to cite Moro et al. (2011).
-
-```pycon
->>> from xaidata.datasets import fetch_dataset
->>> raw = fetch_dataset("bank_marketing")  # doctest: +SKIP
->>> raw.frame.shape  # doctest: +SKIP
-(45211, 17)
-
-```
-
-## Covertype
-
-The [Covertype dataset](https://archive.ics.uci.edu/dataset/31/covertype) of the UCI Machine Learning
-Repository: 30 x 30 meter cells of the Roosevelt National Forest (Colorado), used for example by NBM
-and GRAND-SLAMIN. It has 581012 rows and 54 integer features (10 quantitative ones, 4 binary columns
-of the wilderness area and 40 of the soil type), and the target `Cover_Type` is one of 7 forest cover
-types.
-
-UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The file
-`covtype.info` of the archive also asks to keep the copyright notice of Jock A. Blackard and Colorado
-State University.
-
-The descriptions and units of the columns follow `covtype.info`.
-
-```pycon
->>> from xaidata.datasets import fetch_dataset
->>> raw = fetch_dataset("covertype")  # doctest: +SKIP
->>> raw.frame.shape  # doctest: +SKIP
-(581012, 55)
-
-```
-
-## Abalone
-
-The [Abalone dataset](https://archive.ics.uci.edu/dataset/1/abalone) of the UCI Machine Learning
-Repository: physical measurements of abalones, used for example by NAMLSS and NAMformer. It has 4177
-rows and 8 features (the sex and 7 measurements, which the source divided by 200), and the target
-`Rings` is the number of rings: adding 1.5 gives the age in years.
-
-UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-
-```pycon
->>> from xaidata.datasets import fetch_dataset
->>> raw = fetch_dataset("abalone")  # doctest: +SKIP
->>> raw.frame.shape  # doctest: +SKIP
-(4177, 9)
-
-```
-
-## Communities and Crime
-
-The [Communities and Crime dataset](https://archive.ics.uci.edu/dataset/183/communities+and+crime)
-of the UCI Machine Learning Repository: communities of the United States, with the 1990 census, a
-survey of law enforcement and the 1995 FBI crime reports, used for example by IGANN Sparse. It has
-1994 rows and 122 features, and the target `ViolentCrimesPerPop` is the number of violent crimes per
-population. The source normalized the numerical values, the target included, between 0 and 1.
-
-`state`, `county`, `community`, `communityname` and `fold` are not predictive according to the
-source, so they are identifiers. The source writes a missing value as `?`, which is read as a null:
-many columns of the police survey are mostly missing.
-
-:warning: The data has the racial composition of the communities, in `sensitive` columns, and it is
-known to be biased. Do not use a model trained on it to make decisions about people.
-
-UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-
-```pycon
->>> from xaidata.datasets import fetch_dataset
->>> raw = fetch_dataset("communities_and_crime")  # doctest: +SKIP
->>> raw.frame.shape  # doctest: +SKIP
-(1994, 128)
-
-```
-
 ## Loading a dataset
 
 `fetch_dataset` loads a dataset by its name, and `list_datasets` gives the names:
@@ -246,6 +114,91 @@ installs, and write to the current console of `rich`, or to the one given by `co
 
 ```
 
+## Abalone
+
+The [Abalone dataset](https://archive.ics.uci.edu/dataset/1/abalone) of the UCI Machine Learning
+Repository: physical measurements of abalones, used for example by NAMLSS and NAMformer. It has 4177
+rows and 8 features (the sex and 7 measurements, which the source divided by 200), and the target
+`Rings` is the number of rings: adding 1.5 gives the age in years.
+
+UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+```pycon
+>>> from xaidata.datasets import fetch_dataset
+>>> raw = fetch_dataset("abalone")  # doctest: +SKIP
+>>> raw.frame.shape  # doctest: +SKIP
+(4177, 9)
+
+```
+
+## Adult
+
+The [Adult (Census Income) dataset](https://archive.ics.uci.edu/dataset/2/adult) of the UCI Machine
+Learning Repository: adults of the 1994 US census database, used for example by NODE-GAM. It has
+48842 rows and 13 features, and the target `income` is `<=50K` or `>50K`. The rows of the published
+training and test files are put together, and which file a row comes from is not kept.
+
+`workclass`, `occupation` and `native-country` use `?` for a missing value: it is their
+`missing_codes`, and [`replace_missing_values`](raw_data.md#missing-values) replaces it by nulls.
+`education` is not a feature, because `education-num` is the same information as an integer.
+
+:warning: The data has sensitive attributes (`age`, `sex`, `race`, `native-country`) and it is known
+to be biased. Do not use a model trained on it to make decisions about people.
+
+UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+```pycon
+>>> from xaidata.datasets import fetch_dataset
+>>> raw = fetch_dataset("adult")  # doctest: +SKIP
+>>> raw.frame.shape  # doctest: +SKIP
+(48842, 15)
+
+```
+
+## Bank Marketing
+
+The [Bank Marketing dataset](https://archive.ics.uci.edu/dataset/222/bank+marketing) of the UCI
+Machine Learning Repository: the phone calls of the marketing campaigns of a Portuguese bank, used
+for example by GAMI-Net. It is the file `bank-full.csv`, with 45211 rows and 15 features, and the
+target `y` is `yes` if the client subscribed a term deposit.
+
+`duration`, the length of the call, is only known after the call, so it has the `leakage` role and is
+not a feature by default. `job`, `education`, `contact` and `poutcome` use `unknown`, and `pdays`
+uses -1, for a missing value: they are their `missing_codes`.
+
+UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The archive also
+asks to cite Moro et al. (2011).
+
+```pycon
+>>> from xaidata.datasets import fetch_dataset
+>>> raw = fetch_dataset("bank_marketing")  # doctest: +SKIP
+>>> raw.frame.shape  # doctest: +SKIP
+(45211, 17)
+
+```
+
+## Bike Sharing
+
+The [Bike Sharing dataset](https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset) of the UCI
+Machine Learning Repository, by hour: the bikes rented in the Capital Bikeshare system in 2011 and
+2012, used for example by NODE-GAM and GAMI-Net. It has 17379 rows, one per hour, and 12 features,
+and the target `cnt` is the number of rented bikes. The daily counts of the archive are not included.
+
+`casual` and `registered` add up to `cnt`, so they have the `leakage` role and are not features by
+default. The rows are in the [canonical order](raw_data.md#order-of-the-columns-and-rows), not in the
+order of time: sort by `instant` before a split by time.
+
+UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The README of
+the archive also asks to cite Fanaee-T and Gama (2013) in publications.
+
+```pycon
+>>> from xaidata.datasets import fetch_dataset
+>>> raw = fetch_dataset("bike_sharing")  # doctest: +SKIP
+>>> raw.frame.shape  # doctest: +SKIP
+(17379, 17)
+
+```
+
 ## California Housing
 
 The block groups of the 1990 California census, used for example by the
@@ -275,6 +228,31 @@ or to redistribute.
 
 The descriptions of the columns follow the
 [description of scikit-learn](https://github.com/scikit-learn/scikit-learn/blob/main/sklearn/datasets/descr/california_housing.rst).
+
+## Communities and Crime
+
+The [Communities and Crime dataset](https://archive.ics.uci.edu/dataset/183/communities+and+crime)
+of the UCI Machine Learning Repository: communities of the United States, with the 1990 census, a
+survey of law enforcement and the 1995 FBI crime reports, used for example by IGANN Sparse. It has
+1994 rows and 122 features, and the target `ViolentCrimesPerPop` is the number of violent crimes per
+population. The source normalized the numerical values, the target included, between 0 and 1.
+
+`state`, `county`, `community`, `communityname` and `fold` are not predictive according to the
+source, so they are identifiers. The source writes a missing value as `?`, which is read as a null:
+many columns of the police survey are mostly missing.
+
+:warning: The data has the racial composition of the communities, in `sensitive` columns, and it is
+known to be biased. Do not use a model trained on it to make decisions about people.
+
+UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+```pycon
+>>> from xaidata.datasets import fetch_dataset
+>>> raw = fetch_dataset("communities_and_crime")  # doctest: +SKIP
+>>> raw.frame.shape  # doctest: +SKIP
+(1994, 128)
+
+```
 
 ## COMPAS
 
@@ -313,6 +291,28 @@ redistribute.
 Only some columns have a description: the README of ProPublica describes none, so they follow
 section 4.1.1 of [Chen and Zhang](https://arxiv.org/pdf/2301.07060). The paper names the features of
 a simplified dataset `x1`, `x2`, ..., so the match with each column is a judgement.
+
+## Covertype
+
+The [Covertype dataset](https://archive.ics.uci.edu/dataset/31/covertype) of the UCI Machine Learning
+Repository: 30 x 30 meter cells of the Roosevelt National Forest (Colorado), used for example by NBM
+and GRAND-SLAMIN. It has 581012 rows and 54 integer features (10 quantitative ones, 4 binary columns
+of the wilderness area and 40 of the soil type), and the target `Cover_Type` is one of 7 forest cover
+types.
+
+UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The file
+`covtype.info` of the archive also asks to keep the copyright notice of Jock A. Blackard and Colorado
+State University.
+
+The descriptions and units of the columns follow `covtype.info`.
+
+```pycon
+>>> from xaidata.datasets import fetch_dataset
+>>> raw = fetch_dataset("covertype")  # doctest: +SKIP
+>>> raw.frame.shape  # doctest: +SKIP
+(581012, 55)
+
+```
 
 ## Credit Card Fraud
 

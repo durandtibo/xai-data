@@ -100,5 +100,4 @@ temporary directory and deleted once converted, so a new version of the Parquet 
 or a damaged one, needs the network again.
 
 No other file is written. The modification time of the Parquet file is the download time that
-`download_time` and the status display give, so a copy that does not preserve times changes it. An
-earlier version of `xaidata` also wrote a JSON file of the same name, which can be removed by hand.
+`download_time` and the status display give, so a copy that does not preserve times changes it.
