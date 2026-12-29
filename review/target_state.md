@@ -90,7 +90,7 @@ shuffled, and the codes of missing values stay in the frame.
 Not guaranteed: the correctness of the declarations, the values of a cached file changed by hand, the
 availability of a source, the order of the source, unique rows, the immutability
 of the frame, and splits other than a random holdout. The
-[user guide](../docs/docs/uguide/datasets.md#not-guaranteed) gives the details.
+[user guide](../docs/docs/uguide/properties.md#not-guaranteed) gives the details.
 
 ## 2. Constraints
 

@@ -51,7 +51,7 @@ fetch_dataset(name) -> BaseDataset.fetch
   declared ones.
 
 The properties that this design keeps are listed in
-[the datasets guide](../uguide/datasets.md#properties).
+[the properties](../uguide/properties.md).
 
 ## Tests
 

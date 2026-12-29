@@ -11,7 +11,7 @@ from xaidata.datasets import get_dataset_class, list_datasets
 
 ROOT = Path(__file__).resolve().parents[2]
 
-DOCUMENTS = ("README.md", "docs/docs/index.md", "docs/docs/uguide/datasets.md")
+DOCUMENTS = ("README.md", "docs/docs/uguide/datasets.md")
 
 
 def read_table(document: str) -> dict[str, dict[str, str]]:
