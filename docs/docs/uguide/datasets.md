@@ -90,15 +90,6 @@ fails for a temporary reason, such as a timeout or a server error, is tried agai
 - the reading, checking, saving and loading of the data, with its number of rows and columns,
 - the output of `show`, `show_summary` and `show_overview`.
 
-These three outputs are drawn with `rich`, as tables and boxes, and logged as plain text. To also get
-colours in a terminal, call `color_displays` after `logging` is configured. Files keep the plain text:
-
-```pycon
->>> from xaidata.utils.render import color_displays
->>> color_displays()
-
-```
-
 The `DEBUG` level adds where the data directory comes from, the verified digests, the number of
 checks that passed and the registered datasets. The user information and the query of a URL, which
 can hold a secret, are not logged.

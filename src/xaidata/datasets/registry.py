@@ -24,12 +24,11 @@ from coola.registry import Registry
 from coola.validation import validate_in
 
 from xaidata.core.base import BaseDataset
-from xaidata.core.display import build_overview
+from xaidata.core.display import make_overview
 from xaidata.datasets.california import CaliforniaHousingDataset
 from xaidata.datasets.compas import CompasDataset
 from xaidata.datasets.credit import CreditCardFraudDataset
 from xaidata.datasets.fico import FicoHelocDataset
-from xaidata.utils.render import log_renderable
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -209,4 +208,4 @@ def show_overview() -> None:
 
         ```
     """
-    log_renderable(logger, build_overview(get_dataset_class(name).info for name in list_datasets()))
+    logger.info("%s", make_overview(get_dataset_class(name).info for name in list_datasets()))

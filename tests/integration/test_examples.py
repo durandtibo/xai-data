@@ -43,4 +43,4 @@ OVERVIEW_SCRIPT = SCRIPT.with_name("datasets_overview.py")
 def test_datasets_overview_example(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO)
     runpy.run_path(str(OVERVIEW_SCRIPT), run_name="__main__")
-    assert "─ california_housing ─" in caplog.text
+    assert "=== california_housing ===" in caplog.text

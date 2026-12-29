@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import polars as pl
-from examples.datasets_overview import build_dataset_overview, main, make_dataset_overview
+from examples.datasets_overview import main, make_dataset_overview
 
 from xaidata.core import Column, DatasetInfo
 
@@ -35,18 +35,15 @@ def test_make_dataset_overview() -> None:
         },
     )
     assert make_dataset_overview(info) == (
-        "╭─ toy ──────────────────────────────────────────╮\n"
-        "│ rows: 1,000                                    │\n"
-        "│ targets: y (regression)                        │\n"
-        "│ license: CC0 1.0                               │\n"
-        "│ source: https://example.com                    │\n"
-        "│                                                │\n"
-        "│   column   type      column type   roles       │\n"
-        "│  ────────────────────────────────────────────  │\n"
-        "│   sex      String    categorical   sensitive   │\n"
-        "│   y        Float64   numerical                 │\n"
-        "│                                                │\n"
-        "╰────────────────────────────────────────────────╯"
+        "=== toy ===\n"
+        "rows: 1,000\n"
+        "targets: y (regression)\n"
+        "license: CC0 1.0\n"
+        "source: https://example.com\n"
+        "column  type     column type  roles\n"
+        "------  -------  -----------  ---------\n"
+        "sex     String   categorical  sensitive\n"
+        "y       Float64  numerical"
     )
 
 
@@ -54,17 +51,7 @@ def test_make_dataset_overview_target_without_task() -> None:
     info = DatasetInfo(
         name="toy", license="CC0 1.0", targets=("y",), columns={"y": Column(pl.Int64)}
     )
-    assert "targets: y " in make_dataset_overview(info)
-
-
-############################################
-#     Tests for build_dataset_overview     #
-############################################
-
-
-def test_build_dataset_overview_title() -> None:
-    info = DatasetInfo(name="toy", license="CC0 1.0")
-    assert str(build_dataset_overview(info).title) == "toy"
+    assert "targets: y\n" in make_dataset_overview(info)
 
 
 ##########################
@@ -82,10 +69,10 @@ def test_main_shows_the_list(caplog: pytest.LogCaptureFixture) -> None:
 def test_main_shows_each_dataset(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO)
     main()
-    assert "─ fico_heloc ─" in caplog.text
+    assert "=== fico_heloc ===" in caplog.text
 
 
 def test_run_as_a_script(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO)
     runpy.run_path(str(SCRIPT), run_name="__main__")
-    assert "─ compas ─" in caplog.text
+    assert "=== compas ===" in caplog.text

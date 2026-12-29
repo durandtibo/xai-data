@@ -1,5 +1,5 @@
 r"""Contain the summary of a dataset, the overview of the datasets and
-the report of the checks, built with ``rich``.
+the report of the checks, in plain text.
 
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
@@ -8,32 +8,21 @@ use case.
 
 from __future__ import annotations
 
-__all__ = [
-    "build_check_report",
-    "build_overview",
-    "build_summary",
-    "make_check_report",
-    "make_overview",
-    "make_summary",
-]
+__all__ = ["make_check_report", "make_overview", "make_summary"]
 
 from typing import TYPE_CHECKING
-
-from rich.console import Group
-from rich.text import Text
 
 from xaidata.core.info import (
     NON_FEATURE_ROLES,
     ColumnType,
 )
 from xaidata.core.missing import find_missing_codes
-from xaidata.utils.render import make_panel, make_table, render_text
+from xaidata.utils.table import format_table
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
     import polars as pl
-    from rich.panel import Panel
 
     from xaidata.core.check import CheckReport
     from xaidata.core.info import Column, DatasetInfo, TaskType
@@ -41,31 +30,7 @@ if TYPE_CHECKING:
 
 
 def make_summary(raw: RawData) -> str:
-    r"""Make the summary of a dataset, as text without colours.
-
-    Args:
-        raw: The dataset.
-
-    Returns:
-        The rendering of ``build_summary``, on several lines.
-
-    Example:
-        ```pycon
-        >>> import polars as pl
-        >>> from xaidata.core import DatasetInfo, RawData
-        >>> from xaidata.core.display import make_summary
-        >>> raw = RawData(pl.DataFrame({"age": [20]}), DatasetInfo(license="CC0 1.0"))
-        >>> summary = make_summary(raw)
-
-        ```
-    """
-    return render_text(build_summary(raw))
-
-
-def build_summary(raw: RawData) -> Panel:
-    r"""Build the summary of a dataset.
-
-    It is a box with the name of the dataset.
+    r"""Make the summary of a dataset.
 
     It gives the number of rows and columns, the targets, the license,
     the source if it is declared
@@ -80,15 +45,15 @@ def build_summary(raw: RawData) -> Panel:
         raw: The dataset.
 
     Returns:
-        The summary.
+        The summary, on several lines.
 
     Example:
         ```pycon
         >>> import polars as pl
         >>> from xaidata.core import DatasetInfo, RawData
-        >>> from xaidata.core.display import build_summary
+        >>> from xaidata.core.display import make_summary
         >>> raw = RawData(pl.DataFrame({"age": [20]}), DatasetInfo(license="CC0 1.0"))
-        >>> summary = build_summary(raw)
+        >>> summary = make_summary(raw)
 
         ```
     """
@@ -110,42 +75,21 @@ def build_summary(raw: RawData) -> Panel:
             ]
         )
     numbers = ("nulls", "missing", "distinct", "min", "max")
-    content = Group(
-        *[
+    return "\n".join(
+        [
             f"{raw.frame.height:,} rows, {raw.frame.width} columns",
             f"targets: {', '.join(raw.target_names)}",
             *(_format_task(raw.frame[name], task) for name, task in raw.tasks.items()),
             f"license: {raw.license}",
             *([] if raw.info.source is None else [f"source: {raw.info.source}"]),
             "The license may be inaccurate or out of date: check the original source.",
-            make_table(["column", "type", "column type", *numbers], rows, right=numbers),
+            format_table(["column", "type", "column type", *numbers], rows, right=numbers),
         ]
     )
-    return make_panel(content, title=raw.info.name or "dataset")
 
 
 def make_overview(infos: Iterable[DatasetInfo]) -> str:
-    r"""Make the overview of datasets, as text without colours.
-
-    Args:
-        infos: The declarations of the datasets.
-
-    Returns:
-        The rendering of ``build_overview``, on several lines.
-
-    Example:
-        ```pycon
-        >>> from xaidata.core import DatasetInfo
-        >>> from xaidata.core.display import make_overview
-        >>> overview = make_overview([DatasetInfo(name="toy", license="CC0 1.0")])
-
-        ```
-    """
-    return render_text(build_overview(infos))
-
-
-def build_overview(infos: Iterable[DatasetInfo]) -> Group:
-    r"""Build the overview of datasets from what they declare.
+    r"""Make the overview of datasets from what they declare.
 
     Nothing is downloaded or read. For each dataset, it gives its name,
     its numbers of rows, of features and of features with the
@@ -159,13 +103,13 @@ def build_overview(infos: Iterable[DatasetInfo]) -> Group:
         infos: The declarations of the datasets.
 
     Returns:
-        The overview.
+        The overview, on several lines.
 
     Example:
         ```pycon
         >>> from xaidata.core import DatasetInfo
-        >>> from xaidata.core.display import build_overview
-        >>> overview = build_overview([DatasetInfo(name="toy", license="CC0 1.0")])
+        >>> from xaidata.core.display import make_overview
+        >>> overview = make_overview([DatasetInfo(name="toy", license="CC0 1.0")])
 
         ```
     """
@@ -187,21 +131,26 @@ def build_overview(infos: Iterable[DatasetInfo]) -> Group:
         if info.source is not None:
             licenses.append(f"source of {info.name}: {info.source}")
     numbers = ("rows", "features", "leaking")
-    return Group(
-        "The licenses may be inaccurate or out of date: check the original sources.",
-        make_table(["dataset", *numbers, "tasks"], rows, right=numbers),
-        *licenses,
+    return "\n".join(
+        [
+            "The licenses may be inaccurate or out of date: check the original sources.",
+            format_table(["dataset", *numbers, "tasks"], rows, right=numbers),
+            *licenses,
+        ]
     )
 
 
 def make_check_report(report: CheckReport) -> str:
-    r"""Make the display of a report of checks, as text without colours.
+    r"""Make the display of the report of the checks of a dataset.
+
+    It gives the number of passed checks and, for each check, a ``✓`` if
+    it passed and a ``✗`` otherwise, its name and its detail.
 
     Args:
         report: The report.
 
     Returns:
-        The rendering of ``build_check_report``, on several lines.
+        The display, on several lines.
 
     Example:
         ```pycon
@@ -212,49 +161,14 @@ def make_check_report(report: CheckReport) -> str:
 
         ```
     """
-    return render_text(build_check_report(report))
-
-
-def build_check_report(report: CheckReport) -> Panel:
-    r"""Build the display of the report of the checks of a dataset.
-
-    It is a box. Its title gives the number of passed checks and, for
-    each check, it has a ``✓`` if it passed and a ``✗`` otherwise, its
-    name and its detail. In colour, the border is green if every check
-    passed and red otherwise.
-
-    Args:
-        report: The report.
-
-    Returns:
-        The display.
-
-    Example:
-        ```pycon
-        >>> from xaidata.core import CheckReport, CheckResult
-        >>> from xaidata.core.display import build_check_report
-        >>> report = CheckReport("toy", (CheckResult("rows", passed=True, detail="1"),))
-        >>> display = build_check_report(report)
-
-        ```
-    """
     rows = [
-        [
-            Text("✓", style="green") if result.passed else Text("✗", style="red"),
-            result.name,
-            result.detail,
-        ]
-        for result in report.results
+        ["✓" if result.passed else "✗", result.name, result.detail] for result in report.results
     ]
     passed = sum(result.passed for result in report.results)
     title = f"{passed} of {len(report.results)} checks passed"
     if report.dataset is not None:
         title = f"{report.dataset}: {title}"
-    return make_panel(
-        make_table(["", "check", "detail"], rows),
-        title=title,
-        border_style="green" if report.passed else "red",
-    )
+    return f"{title}\n{format_table(['', 'check', 'detail'], rows)}"
 
 
 def _format_type(column: Column) -> str:
