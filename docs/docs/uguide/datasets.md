@@ -82,7 +82,7 @@ it is not covered by this property. It is kept wherever you send it.
 | Contained              | Nothing is written outside the data directory, and it is never the current directory by accident.   | `get_data_dir`, `DatasetInfo`, `RemoteFile` |
 | Offline after download | A downloaded dataset is loaded and checked without the network, and `download=False` never uses it. | `BaseDataset`                               |
 | No partial file        | The Parquet file is moved in place once complete and checked.                                       | `BaseDataset`                               |
-| Parquet only           | After a download, its directory holds no file of the source.                                        | `BaseDataset`                               |
+| One file               | After a download, the directory of a dataset has gained one Parquet file and nothing else.          | `BaseDataset`                               |
 | Logged steps           | Downloads, the cache and loading are logged, without data values or secrets of a URL.               | `download_file`, `BaseDataset`              |
 | Configurable directory | The data directory is the argument, else `XAI_DATA_DIR`. There is no default.                       | `get_data_dir`                              |
 | Light                  | Only `xaidata.display` imports an optional library, and a plain install loads every dataset.        | lazy imports, package checks                |

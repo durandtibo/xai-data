@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from dataclasses import replace
 from io import StringIO
 from typing import TYPE_CHECKING
@@ -510,12 +511,14 @@ def test_print_status_not_downloaded(tmp_path: Path, value: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "value", ["1 of 1 datasets downloaded", "yes", "unknown", "1 B", ".parquet"]
+    "value", ["1 of 1 datasets downloaded", "yes", "2026-01-02 03:04:05", "1 B", ".parquet"]
 )
 def test_print_status_downloaded(tmp_path: Path, value: str) -> None:
     dataset = CompasDataset(data_dir=tmp_path)
     dataset.path.mkdir()
     dataset.cache_path.write_bytes(b"x")
+    # 2026-01-02 03:04:05 UTC.
+    os.utime(dataset.cache_path, (1767323045, 1767323045))
     console = make_console(width=300)
     print_status(["compas"], data_dir=tmp_path, console=console)
     assert value in get_output(console)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from dataclasses import replace
 from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING, Any
@@ -547,7 +548,8 @@ def get_names(report: Report) -> list[str]:
 
 def test_make_status_report_downloaded(tmp_path: Path) -> None:
     dataset = make_downloaded(tmp_path)
-    dataset.metadata_path.write_text('{"downloaded_at": "2026-01-02T03:04:05+00:00"}')
+    # 2026-01-02 03:04:05 UTC.
+    os.utime(dataset.cache_path, (1767323045, 1767323045))
     row = (
         Cell("compas"),
         Cell("yes", "good"),
@@ -560,12 +562,6 @@ def test_make_status_report_downloaded(tmp_path: Path) -> None:
         title="1 of 1 datasets downloaded",
         tables=(Table(STATUS_HEADERS, (row,), right=("version", "size")),),
     )
-
-
-def test_make_status_report_unknown_time(tmp_path: Path) -> None:
-    make_downloaded(tmp_path)
-    report = make_status_report(["compas"], data_dir=tmp_path)
-    assert report.tables[0].rows[0][2] == Cell("unknown")
 
 
 def test_make_status_report_not_downloaded(tmp_path: Path) -> None:
