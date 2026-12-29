@@ -93,7 +93,7 @@ def test_california_housing_dataset_read_not_a_number(tmp_path: Path) -> None:
 
 def test_california_housing_dataset_cache_path(tmp_path: Path) -> None:
     name = CaliforniaHousingDataset(data_dir=tmp_path).cache_path.name
-    assert name == "data-v3-2c3fd180.parquet"
+    assert name == "data-v1-2c3fd180.parquet"
 
 
 def test_california_housing_dataset_number_of_rows() -> None:

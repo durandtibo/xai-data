@@ -116,7 +116,6 @@ class CompasDataset(BaseDataset):
 
     info = DatasetInfo(
         name="compas",
-        version=5,
         source="https://github.com/propublica/compas-analysis",
         license="No license declared by ProPublica (https://github.com/propublica/compas-analysis).",
         targets=(TARGET_NAME,),

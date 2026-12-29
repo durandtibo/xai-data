@@ -67,7 +67,6 @@ class CreditCardFraudDataset(BaseDataset):
 
     info = DatasetInfo(
         name="credit_card_fraud",
-        version=3,
         source="https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud",
         license="Open Database License (ODbL) 1.0, contents under the Database Contents License 1.0",
         targets=(TARGET_NAME,),

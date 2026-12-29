@@ -278,4 +278,4 @@ def test_compas_dataset_target() -> None:
 
 
 def test_compas_dataset_cache_path(tmp_path: Path) -> None:
-    assert CompasDataset(data_dir=tmp_path).cache_path.name == "data-v5-551ee472.parquet"
+    assert CompasDataset(data_dir=tmp_path).cache_path.name == "data-v1-551ee472.parquet"
