@@ -212,15 +212,12 @@ def make_empty_raw(cls: type[BaseDataset]) -> RawData:
 def test_download_refuses_a_lazy_frame(tmp_path: Path) -> None:
     dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
 
-    class LazyDataset(BaseDataset):
-        info = dataset.info
-        files = dataset.files
+    def read(_self: BaseDataset, paths: Mapping[str, Path]) -> pl.LazyFrame:
+        return pl.scan_csv(paths["data.csv"])
 
-        def read(self, paths: Mapping[str, Path]) -> pl.LazyFrame:
-            return pl.scan_csv(paths["data.csv"])
-
+    lazy_class = type("LazyDataset", (type(dataset),), {"read": read})
     with pytest.raises(TypeError, match=r"frame returned by read of 'local' must be an instance"):
-        LazyDataset(data_dir=tmp_path / "data").download()
+        lazy_class(data_dir=tmp_path / "data").download()
     assert not dataset.is_downloaded()
 
 
