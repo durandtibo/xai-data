@@ -37,10 +37,10 @@ if TYPE_CHECKING:
 def to_text(report: Report) -> str:
     r"""Write the description of a display in plain text.
 
-    The title comes first, then one ``label: value`` line per field, the
-    notes and the tables. The columns of ``Table.below`` are listed
-    under their table, without their empty cells, then come its notes.
-    The tones are ignored.
+    The title comes first, then one ``label: value`` line per field and
+    the tables. The columns of ``Table.below`` are listed under their
+    table, without their empty cells, then come its notes. The notes of
+    the report are last. The tones are ignored.
 
     Args:
         report: The description.
@@ -60,7 +60,7 @@ def to_text(report: Report) -> str:
 
         ```
     """
-    lines = [report.title, *(f"{label}: {value}" for label, value in report.fields), *report.notes]
+    lines = [report.title, *(f"{label}: {value}" for label, value in report.fields)]
     for table in report.tables:
         kept = [i for i, header in enumerate(table.headers) if header not in table.below]
         headers = [table.headers[i] for i in kept]
@@ -73,6 +73,7 @@ def to_text(report: Report) -> str:
             if header in table.below and cell.text
         )
         lines.extend(table.notes)
+    lines.extend(report.notes)
     return "\n".join(lines)
 
 

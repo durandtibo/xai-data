@@ -75,7 +75,7 @@ class Report:
         fields: The label and the value of each line under the title,
             such as the license.
         tables: The tables, from top to bottom.
-        notes: The warnings, shown after the fields.
+        notes: The warnings, shown at the bottom.
         tone: The tone of the whole display, as for a ``Cell``.
 
     Example:

@@ -18,6 +18,7 @@ from xaidata.display.rich import (
     _make_field,
     _make_report_table,
     _make_table,
+    _make_table_parts,
     _make_warning,
     _print_panel,
     print_catalog,
@@ -37,6 +38,7 @@ if TYPE_CHECKING:
 
 if is_rich_available():
     from rich.console import Console
+    from rich.rule import Rule
     from rich.text import Text
 
 pytestmark = rich_available
@@ -96,10 +98,11 @@ def test_write_report() -> None:
     assert get_output(console) == (
         "╭─ toy [bold] ─────╮\n"
         "│ license: CC0 [1] │\n"
-        "│ careful          │\n"
         "│ name  rows       │\n"
         "│ ──────────       │\n"
         "│ a        5       │\n"
+        "│ ──────────────── │\n"
+        "│ careful          │\n"
         "╰──────────────────╯\n"
     )
 
@@ -170,6 +173,25 @@ def test_make_report_table_does_not_read_markup() -> None:
     assert first_cell(table).plain == "[red]a[/red]"
 
 
+#######################################
+#     Tests for _make_table_parts     #
+#######################################
+
+
+def test_make_table_parts_without_notes() -> None:
+    assert len(_make_table_parts(Table(("x",), ()))) == 1
+
+
+def test_make_table_parts_separator_before_notes() -> None:
+    parts = _make_table_parts(Table(("x",), (), notes=("a",)))
+    assert isinstance(parts[1], Rule)
+
+
+def test_make_table_parts_notes() -> None:
+    parts = _make_table_parts(Table(("x",), (), notes=("a", "[b]c")))
+    assert [str(part) for part in parts[2:]] == ["a", "[b]c"]
+
+
 ###################################
 #     Tests for print_summary     #
 ###################################
@@ -185,11 +207,12 @@ def test_print_summary() -> None:
         "│ task of y: binary_classification (0: 1, 1: 2)                                         │\n"
         "│ license: CC0                                                                          │\n"
         "│ source: https://example.com                                                           │\n"
-        "│ The license and metadata may be inaccurate or out of date: check the original source. │\n"
         "│ column  type   column type  nulls  missing  distinct  min   max  mean   std           │\n"
         "│ ───────────────────────────────────────────────────────────────────────────           │\n"
         "│ age     Int64  numerical        1        1         2   30  2000  1015  1393           │\n"
         "│ y       Int64  categorical      0        0         2    0     1                       │\n"
+        "│ ───────────────────────────────────────────────────────────────────────────────────── │\n"
+        "│ The license and metadata may be inaccurate or out of date: check the original source. │\n"
         "╰───────────────────────────────────────────────────────────────────────────────────────╯\n"
     )
 
@@ -237,11 +260,13 @@ def test_print_catalog(register_infos: RegisterInfos) -> None:
     print_catalog(register_infos(INFO), console=console)
     assert get_output(console) == (
         "╭─ dataset catalog: 1 dataset ────────────────────────────────────────────────────────────╮\n"
-        "│ The licenses and metadata may be inaccurate or out of date: check the original sources. │\n"
         "│ name  rows  features  tasks                     license                                 │\n"
         "│ ───────────────────────────────────────────────────────                                 │\n"
         "│ toy      3         1  y: binary_classification  CC0                                     │\n"
+        "│ ─────────────────────────────────────────────────────────────────────────────────────── │\n"
         "│ source of toy: https://example.com                                                      │\n"
+        "│ ─────────────────────────────────────────────────────────────────────────────────────── │\n"
+        "│ The licenses and metadata may be inaccurate or out of date: check the original sources. │\n"
         "╰─────────────────────────────────────────────────────────────────────────────────────────╯\n"
     )
 
