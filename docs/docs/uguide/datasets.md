@@ -9,6 +9,7 @@ a [`polars`](https://pola.rs) DataFrame (`frame`) and what is declared about the
 | Dataset                                   | Name                 |   Rows | Features | Task                  | Declared license    |
 | ----------------------------------------- | -------------------- | -----: | -------: | --------------------- | ------------------- |
 | [Adult](#adult)                           | `adult`              |  48842 |       13 | binary classification | CC BY 4.0           |
+| [Bike Sharing](#bike-sharing)             | `bike_sharing`       |  17379 |       12 | regression            | CC BY 4.0           |
 | [California Housing](#california-housing) | `california_housing` |  20640 |        8 | regression            | none                |
 | [COMPAS](#compas)                         | `compas`             |   7214 |       12 | binary classification | none                |
 | [Credit Card Fraud](#credit-card-fraud)   | `credit_card_fraud`  | 284807 |       30 | binary classification | ODbL 1.0 / DbCL 1.0 |
@@ -59,6 +60,28 @@ UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0
 >>> raw = fetch_dataset("adult")  # doctest: +SKIP
 >>> raw.frame.shape  # doctest: +SKIP
 (48842, 15)
+
+```
+
+## Bike Sharing
+
+The [Bike Sharing dataset](https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset) of the UCI
+Machine Learning Repository, by hour: the bikes rented in the Capital Bikeshare system in 2011 and
+2012, used for example by NODE-GAM and GAMI-Net. It has 17379 rows, one per hour, and 12 features,
+and the target `cnt` is the number of rented bikes. The daily counts of the archive are not included.
+
+`casual` and `registered` add up to `cnt`, so they have the `leakage` role and are not features by
+default. The rows are in the [canonical order](raw_data.md#order-of-the-columns-and-rows), not in the
+order of time: sort by `instant` before a split by time.
+
+UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The README of
+the archive also asks to cite Fanaee-T and Gama (2013) in publications.
+
+```pycon
+>>> from xaidata.datasets import fetch_dataset
+>>> raw = fetch_dataset("bike_sharing")  # doctest: +SKIP
+>>> raw.frame.shape  # doctest: +SKIP
+(17379, 17)
 
 ```
 
