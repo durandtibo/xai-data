@@ -28,8 +28,8 @@ from coola.display.colorlog import configure_colorlog_logging
 from dotenv import load_dotenv
 
 from xaidata.datasets import fetch_dataset
+from xaidata.utils.render import color_displays, log_renderable, make_table
 from xaidata.utils.rows import split_frame
-from xaidata.utils.table import format_table
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -135,11 +135,12 @@ def main(
         [name, f"{correlation:+.3f}"]
         for name, correlation in compute_correlations(train, features, target)
     ]
-    logger.info("%s", format_table(["feature", f"correlation with {target}"], rows))
+    log_renderable(logger, make_table(["feature", f"correlation with {target}"], rows))
     logger.info("baseline RMSE on the test rows: %.3f", compute_baseline_rmse(train, test, target))
 
 
 if __name__ == "__main__":
     configure_colorlog_logging(level=logging.INFO)
+    color_displays()
     load_dotenv(".env")
     main()

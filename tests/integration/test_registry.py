@@ -94,4 +94,4 @@ def test_register_dataset_is_listed() -> None:
 def test_register_dataset_is_in_the_overview(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO)
     show_overview()
-    assert "\nlocal " in caplog.text
+    assert "\n  local " in caplog.text

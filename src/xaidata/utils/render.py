@@ -9,6 +9,7 @@ from __future__ import annotations
 
 __all__ = [
     "RichColorFormatter",
+    "color_displays",
     "log_renderable",
     "make_panel",
     "make_table",
@@ -217,3 +218,26 @@ class RichColorFormatter(logging.Formatter):
             record.msg = "\n%s"
             record.args = (render_text(renderable, color=True),)
         return self._formatter.format(record)
+
+
+def color_displays(logger: logging.Logger | None = None) -> None:
+    r"""Add colours to the displays of the terminal handlers of a logger.
+
+    The formatter of each ``StreamHandler`` is wrapped in a
+    ``RichColorFormatter``. A handler that does not write to a terminal,
+    such as a ``FileHandler``, keeps the text without colours.
+
+    Args:
+        logger: The logger. ``None`` means the root logger.
+
+    Example:
+        ```pycon
+        >>> import logging
+        >>> from xaidata.utils.render import color_displays
+        >>> color_displays(logging.getLogger("example"))
+
+        ```
+    """
+    for handler in (logging.getLogger() if logger is None else logger).handlers:
+        if isinstance(handler, logging.StreamHandler):
+            handler.setFormatter(RichColorFormatter(handler.formatter, stream=handler.stream))
