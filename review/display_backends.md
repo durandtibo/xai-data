@@ -150,15 +150,35 @@ They follow the style of
 [`print_document` of docculus](https://github.com/durandtibo/docculus/blob/main/src/docculus/display/document.py):
 a panel with a title, tables and styles, a `console` argument and `check_rich()` first.
 
+`rich` is managed as in `coola` (`coola.display.rich`): it is imported at the top of
+`display/rich.py`, behind a guard, with stand-ins when it is not installed. There is no import
+inside a function.
+
 ```python
-def print_check_report(report: CheckReport, *, console: Console | None = None) -> None:
-    check_rich()  # from coola: a clear error if rich is not installed
-    from rich import box, get_console
+from typing import TYPE_CHECKING
+
+from coola.utils.imports import check_rich, is_rich_available
+
+if TYPE_CHECKING:
+    from rich.console import Console
+
+if TYPE_CHECKING or is_rich_available():  # pragma: no cover
+    from rich import get_console
+    from rich.box import SIMPLE_HEAD
     from rich.panel import Panel
     from rich.table import Table
     from rich.text import Text
+else:  # pragma: no cover
+    from coola.utils.fallback.factory import make_fake_class
+    from coola.utils.fallback.rich import Panel, get_console
 
-    table = Table(box=box.SIMPLE_HEAD)
+    Table = Text = make_fake_class("rich")  # coola has no stand-in for these two
+    SIMPLE_HEAD = None
+
+
+def print_check_report(report: CheckReport, *, console: Console | None = None) -> None:
+    check_rich()  # a clear error if rich is not installed
+    table = Table(box=SIMPLE_HEAD)
     table.add_column("")
     table.add_column("check")
     table.add_column("detail", overflow="fold")
@@ -178,8 +198,9 @@ def print_check_report(report: CheckReport, *, console: Console | None = None) -
     )
 ```
 
-This function was run outside the repository, with a short and a long title. The two others were
-not prototyped. They would look like this:
+A prototype with this guard was run outside the repository: it printed the panel with `rich`, it
+could be loaded without `rich` and then raised `MissingPackageError` when called, and `ty` passed
+on it. The two other functions were not prototyped. They would look like this:
 
 | Function        | Layout                                                                                          |
 | --------------- | ----------------------------------------------------------------------------------------------- |
@@ -188,9 +209,6 @@ not prototyped. They would look like this:
 
 Rules for the three:
 
-- **`rich` is imported inside the functions,** unlike in `print_document`, which imports it at the
-  top of its module behind `is_rich_available()`. This repository imports optional libraries lazily,
-  and `tests/package/checks.py` checks it.
 - **Data goes through `Text`,** never through markup, so brackets in levels, sources or licenses
   stay as they are.
 - **Nothing is cut:** `overflow="fold"` on the columns that can be long. The default width is 80
@@ -209,6 +227,16 @@ rich = ["rich>=15.0,<16.0"]
 Install with `pip install xaidata[rich]`. `rich` is also added to the `dev` group. `ci-build.yaml`
 builds each extra and installs `all`, so `tests/package/checks.py` declares
 `EXTRAS = {"rich": ("rich", "rich")}`.
+
+The guard has two consequences:
+
+- **`import xaidata.display` imports `rich` when it is installed,** even to use `format_*` only.
+  `xaidata.core` and `xaidata.datasets` still do not import it.
+- **Two repository rules change.** `CLAUDE.md` says that optional libraries are not imported at
+  module level: it has to describe this guard instead. `check_lazy_imports` of
+  `tests/package/checks.py` imports every module and then fails if `rich` was imported: it has to
+  leave `xaidata.display` out of this check, and import it afterwards. The build without extra then
+  verifies that `xaidata.display` can be imported without `rich`.
 
 ## 5. Behaviour changes
 
@@ -245,13 +273,13 @@ doctests without output.
 | File                                            | Change                                                              |
 | ----------------------------------------------- | ------------------------------------------------------------------- |
 | `tests/unit/core/test_display.py`               | Split into `tests/unit/display/test_stats.py` and `test_text.py`; the exact outputs stay |
-| `tests/unit/display/test_rich.py` (new)         | `print_*` with a console of fixed width, and `rich` missing (patched) |
+| `tests/unit/display/test_rich.py` (new)         | `print_*` with a console of fixed width, and `rich` missing (`check_rich` patched) |
 | `tests/integration/test_display.py` (new)       | Real objects, without patch: `print_*` shows the names and numbers of `format_*` |
 | `tests/unit/core/test_check.py`, `test_raw.py`  | Remove the tests of `show` and `show_summary`                       |
 | `tests/unit/datasets/test_registry.py`          | Remove the tests of `show_overview`                                 |
 | `tests/integration/test_registry.py`            | Use `format_catalog()`                                              |
 | `tests/unit/examples/`, `tests/integration/test_examples.py` | Still pass if the examples log the `str`               |
-| `tests/package/checks.py`                       | Add `rich` to `EXTRAS`                                              |
+| `tests/package/checks.py`                       | Add `rich` to `EXTRAS`; leave `xaidata.display` out of the lazy import check |
 | `tests/conftest.py`                             | Markers `rich_available` and `rich_not_available`                   |
 
 ### 6.3 Documentation, examples and configuration
@@ -267,6 +295,7 @@ doctests without output.
 | `docs/docs/dev/architecture.md`                               | The `display` layer                           |
 | `examples/california_housing.py`, `datasets_overview.py`      | Log the `str` of `format_*`, so they run without `rich` |
 | `pyproject.toml`, `uv.lock`                                   | The layer and the extras                      |
+| `CLAUDE.md`                                                   | The rule on optional libraries                |
 | `review/target_state.md`                                      | Update the two mentions of `show_summary`     |
 
 ## 7. Steps
