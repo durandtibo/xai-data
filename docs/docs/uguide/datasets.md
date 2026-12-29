@@ -53,6 +53,7 @@ it is not covered by this property. It is kept wherever you send it.
 | Safe features           | The default features have no column declared as leaking the target, constant or a copy of another feature.              | `DatasetInfo.feature_names`                      |
 | Honest about licenses   | `license` states only what the source declares, and every display of it gives the page of the original source.          | `DatasetInfo`, the displays                      |
 | Immutable declarations  | `DatasetInfo`, `Column` and the check reports are frozen and hashable.                                                  | dataclasses, `FrozenDict`                        |
+| Described when known    | A column has the description that a cited source gives. It is never guessed: none means not known.                      | `Column`, the dataset rules                      |
 
 ### Verification and errors
 
@@ -231,6 +232,9 @@ or to redistribute.
 
 ```
 
+The descriptions of the columns follow the
+[description of scikit-learn](https://github.com/scikit-learn/scikit-learn/blob/main/sklearn/datasets/descr/california_housing.rst).
+
 ## COMPAS
 
 The defendants of Broward County (Florida) that ProPublica studied in
@@ -262,6 +266,10 @@ redistribute.
 
 ```
 
+Only some columns have a description: the README of ProPublica describes none, so they follow
+section 4.1.1 of [Chen and Zhang](https://arxiv.org/pdf/2301.07060). The paper names the features of
+a simplified dataset `x1`, `x2`, ..., so the match with each column is a judgement.
+
 ## Credit Card Fraud
 
 The card transactions of European cardholders collected by the
@@ -282,6 +290,9 @@ and its contents under the
 (284807, 31)
 
 ```
+
+The descriptions of the columns follow the ones of the
+[page of the source](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud).
 
 ## FICO HELOC
 
@@ -319,3 +330,7 @@ The rows of this frame are in the order of `raw.frame`, so they stay aligned wit
 
 The three codes become the same null, so the reason is lost. `ExternalRiskEstimate` also has codes:
 if you use it as a regression target, drop the rows where it is null.
+
+The descriptions of the columns follow the
+[data dictionary](https://github.com/5teffen/FICO-xML-Challenge/tree/056ca9505910db184c10d20457551ab48925e317/xML%20Challenge%20Dataset%20and%20Data%20Dictionary)
+of the public copy of the challenge data.

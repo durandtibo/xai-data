@@ -139,21 +139,26 @@ class Column:
             value, in a tuple. The codes are values of ``dtype``. A null
             is not listed, in ``levels`` either, and ``NaN`` is not a
             code.
+        description: One short sentence that says what the column is, or
+            ``None`` if it is not known. It is information only: no
+            check, cached file or feature selection depends on it.
 
     Raises:
         TypeError: if ``dtype`` is not a type of ``polars``, if it is
             a ``pl.Enum``, ``pl.List``, ``pl.Array`` or ``pl.Struct``
             without its parameters, or if
             ``roles``, ``levels`` or ``missing_codes`` is not a tuple,
-            so that a string is not read as its characters.
+            so that a string is not read as its characters, or if
+            ``description`` is neither a ``str`` nor ``None``.
         ValueError: if the type or a role is unknown, if a role is
             written twice, if ``None`` is one of the levels or of the
             codes, if the column has
             less than two levels or a repeated level (except a
             ``pl.Enum``), if the levels of a ``pl.Enum`` are not its
             categories, if a level or a code is
-            not a value of ``dtype``, if a code is ``NaN``, or if the
-            positive class is not one of the levels.
+            not a value of ``dtype``, if a code is ``NaN``, if the
+            positive class is not one of the levels, or if ``description``
+            is empty or made of blanks.
 
     Example:
         ```pycon
@@ -172,6 +177,7 @@ class Column:
     levels: tuple[Any, ...] | None = None
     positive_class: Any = None
     missing_codes: tuple[Any, ...] = ()
+    description: str | None = None
 
     def __post_init__(self) -> None:
         validate_isinstance(self.dtype, (pl.DataType, pl.datatypes.DataTypeClass), name="dtype")
@@ -179,6 +185,7 @@ class Column:
         validate_isinstance(self.missing_codes, tuple, name="missing_codes")
         if self.levels is not None:
             validate_isinstance(self.levels, tuple, name="levels")
+        self._check_description()
         # A class would match every type of its family.
         object.__setattr__(self, "dtype", to_exact_dtype(self.dtype))
         # The values are converted, so an unknown one raises.
@@ -213,6 +220,27 @@ class Column:
                 f"got {self.positive_class!r}"
             )
             raise ValueError(msg)
+
+    def _check_description(self) -> None:
+        r"""Check the description, if there is one.
+
+        Raises:
+            TypeError: if ``description`` is not a ``str``.
+            ValueError: if ``description`` is empty or made of blanks.
+
+        Example:
+            ```pycon
+            >>> import polars as pl
+            >>> from xaidata.core import Column
+            >>> Column(pl.Int64, "numerical", description="Age.")._check_description()
+
+            ```
+        """
+        if self.description is None:
+            return
+        validate_isinstance(self.description, str, name="description")
+        # A description made of blanks says nothing.
+        validate_not_empty(self.description.strip(), name="description")
 
     def _check_roles_and_nulls(self) -> None:
         r"""Check that no role is written twice and that no null is

@@ -289,6 +289,30 @@ def test_column_null_listed(name: str) -> None:
 #################################
 
 
+def test_column_description() -> None:
+    assert Column(pl.Int64, "numerical", description="Age.").description == "Age."
+
+
+def test_column_description_default() -> None:
+    assert Column(pl.Int64, "numerical").description is None
+
+
+@pytest.mark.parametrize("description", ["", " ", "\t\n"])
+def test_column_blank_description(description: str) -> None:
+    with pytest.raises(ValueError, match=r"description must not be empty"):
+        Column(pl.Int64, "numerical", description=description)
+
+
+@pytest.mark.parametrize("description", [1, b"Age.", ("Age.",)])
+def test_column_description_not_a_str(description: Any) -> None:
+    with pytest.raises(TypeError, match=r"description must be an instance of str"):
+        Column(pl.Int64, "numerical", description=description)
+
+
+def test_column_description_is_part_of_the_equality() -> None:
+    assert Column(pl.Int64, "numerical", description="Age.") != Column(pl.Int64, "numerical")
+
+
 def make_info(**kwargs: Any) -> DatasetInfo:
     defaults: dict[str, Any] = {
         "license": "CC0 1.0",
@@ -693,3 +717,28 @@ def test_column_check_roles_and_nulls_null_code() -> None:
     object.__setattr__(column, "missing_codes", (None,))
     with pytest.raises(ValueError, match=r"None cannot be in missing_codes"):
         column._check_roles_and_nulls()
+
+
+###############################################
+#     Tests for Column._check_description     #
+###############################################
+
+
+@pytest.mark.parametrize("description", [None, "Age."])
+def test_column_check_description(description: str | None) -> None:
+    column = Column(pl.Int64, "numerical", description=description)
+    assert column._check_description() is None
+
+
+def test_column_check_description_blank() -> None:
+    column = Column(pl.Int64, "numerical")
+    object.__setattr__(column, "description", " ")
+    with pytest.raises(ValueError, match=r"description must not be empty"):
+        column._check_description()
+
+
+def test_column_check_description_not_a_str() -> None:
+    column = Column(pl.Int64, "numerical")
+    object.__setattr__(column, "description", 1)
+    with pytest.raises(TypeError, match=r"description must be an instance of str"):
+        column._check_description()

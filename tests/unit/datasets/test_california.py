@@ -106,3 +106,18 @@ def test_california_housing_dataset_source() -> None:
 
 def test_california_housing_dataset_targets() -> None:
     assert CaliforniaHousingDataset.info.targets == ("MedHouseVal",)
+
+
+##################################################################
+#     Tests for the descriptions of CaliforniaHousingDataset     #
+##################################################################
+
+
+def test_californiahousing_description() -> None:
+    description = CaliforniaHousingDataset.info.columns["AveOccup"].description
+    assert description == "Mean number of people in a household."
+
+
+@pytest.mark.parametrize("name", list(CaliforniaHousingDataset.info.columns))
+def test_californiahousing_every_column_has_a_description(name: str) -> None:
+    assert CaliforniaHousingDataset.info.columns[name].description is not None
