@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import polars as pl
+import pytest
 
 from xaidata.datasets import CreditCardFraudDataset
 from xaidata.datasets.credit import FILENAME
@@ -29,3 +30,23 @@ def test_credit_card_fraud_dataset_read(tmp_path: Path) -> None:
     assert frame.columns == COLUMNS
     assert frame.rows() == [(*[0.0] * 30, 0), (*[1.5] * 30, 1)]
     assert frame.dtypes == [pl.Float64] * 30 + [pl.Int64]
+
+
+def test_credit_card_fraud_dataset_declaration() -> None:
+    info = CreditCardFraudDataset.info
+    assert list(info.columns) == COLUMNS
+    assert info.targets == ("Class",)
+    assert info.columns["Class"].positive_class == 1
+    assert info.num_rows == 284807
+
+
+def test_credit_card_fraud_dataset_cache_path(tmp_path: Path) -> None:
+    name = CreditCardFraudDataset(data_dir=tmp_path).cache_path.name
+    assert name == "data-v2-1bfe953b.parquet"
+
+
+def test_credit_card_fraud_dataset_read_not_a_number(tmp_path: Path) -> None:
+    path = tmp_path / FILENAME
+    path.write_text(f"{','.join(COLUMNS)}\nhigh,{','.join(['0'] * 30)}\n")
+    with pytest.raises(pl.exceptions.ComputeError, match=r"could not parse"):
+        CreditCardFraudDataset().read({FILENAME: path})

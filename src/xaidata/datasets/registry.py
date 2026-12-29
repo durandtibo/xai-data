@@ -165,14 +165,17 @@ def fetch_dataset(
         The dataset.
 
     Raises:
-        ValueError: if the name is unknown, or if ``force`` is ``True``
-            and ``download`` is ``False``.
+        ValueError: if the name is unknown, if ``force`` is ``True``
+            and ``download`` is ``False``, or if ``data_dir`` is not a
+            valid directory, see ``get_data_dir``.
         MissingPackageError: if an optional package that is needed is
             not installed.
-        OSError: if the data cannot be downloaded.
+        OSError: if the data cannot be downloaded, or the Parquet file
+            cannot be written.
         RuntimeError: if a downloaded file does not have the expected
-            content, or if ``download`` is ``False`` and the dataset is
-            not available.
+            content, if ``download`` is ``False`` and the dataset is not
+            available, if the data does not pass the checks, or if its
+            Parquet file cannot be read, see ``BaseDataset.fetch``.
 
     Example:
         ```pycon

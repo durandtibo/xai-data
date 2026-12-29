@@ -61,3 +61,51 @@ def test_fico_heloc_dataset_read_unknown_class(path: Path) -> None:
     path.write_text(path.read_text().replace("Bad,", "Ugly,"))
     with pytest.raises(pl.exceptions.InvalidOperationError, match=r"Ugly"):
         FicoHelocDataset().read({FILENAME: path})
+
+
+def test_fico_heloc_dataset_columns() -> None:
+    assert list(FicoHelocDataset.info.columns) == [
+        "RiskPerformance",
+        "ExternalRiskEstimate",
+        "MSinceOldestTradeOpen",
+        "MSinceMostRecentTradeOpen",
+        "AverageMInFile",
+        "NumSatisfactoryTrades",
+        "NumTrades60Ever2DerogPubRec",
+        "NumTrades90Ever2DerogPubRec",
+        "PercentTradesNeverDelq",
+        "MSinceMostRecentDelq",
+        "MaxDelq2PublicRecLast12M",
+        "MaxDelqEver",
+        "NumTotalTrades",
+        "NumTradesOpeninLast12M",
+        "PercentInstallTrades",
+        "MSinceMostRecentInqexcl7days",
+        "NumInqLast6M",
+        "NumInqLast6Mexcl7days",
+        "NetFractionRevolvingBurden",
+        "NetFractionInstallBurden",
+        "NumRevolvingTradesWBalance",
+        "NumInstallTradesWBalance",
+        "NumBank2NatlTradesWHighUtilization",
+        "PercentTradesWBalance",
+    ]
+
+
+def test_fico_heloc_dataset_missing_codes() -> None:
+    codes = {column.missing_codes for column in list(FicoHelocDataset.info.columns.values())[1:]}
+    assert codes == {(-9, -8, -7)}
+
+
+def test_fico_heloc_dataset_mixed_columns() -> None:
+    assert FicoHelocDataset.info.feature_names(types=("mixed",)) == (
+        "MaxDelq2PublicRecLast12M",
+        "MaxDelqEver",
+    )
+
+
+def test_fico_heloc_dataset_target() -> None:
+    info = FicoHelocDataset.info
+    assert info.targets == ("RiskPerformance",)
+    assert info.columns["RiskPerformance"].positive_class == "Bad"
+    assert info.num_rows == 10459

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import traceback
-from dataclasses import replace
+from dataclasses import FrozenInstanceError, replace
 from io import StringIO
 from typing import Any
 
@@ -270,6 +270,18 @@ def test_raw_data_levels_that_contradict_an_enum() -> None:
     info = make_info(columns={"y": Column(levels=("x", "y"))})
     with pytest.raises(ValueError, match=r"column 'y' .* levels of a pl.Enum"):
         RawData(frame, info)
+
+
+def test_raw_data_frozen() -> None:
+    raw = make_raw()
+    with pytest.raises(FrozenInstanceError, match=r"frame"):
+        raw.frame = pl.DataFrame()  # ty: ignore[invalid-assignment]
+
+
+def test_raw_data_unsortable_column() -> None:
+    frame = pl.DataFrame({"x": pl.Series([object(), object()], dtype=pl.Object)})
+    with pytest.raises(pl.exceptions.InvalidOperationError, match=r"does not support sorting"):
+        RawData(frame, DatasetInfo(license="CC0 1.0"))
 
 
 ##############################################

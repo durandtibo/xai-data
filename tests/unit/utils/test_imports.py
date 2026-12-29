@@ -67,3 +67,11 @@ def test_check_package_missing(package: str) -> None:
         pytest.raises(MissingPackageError, match=rf"'{package}' package is required"),
     ):
         getattr(imports, f"check_{package}")()
+
+
+def test_check_dotenv_missing_names_the_extra() -> None:
+    with (
+        patch(f"{MODULE}.module_available", return_value=False),
+        pytest.raises(MissingPackageError, match=r"xaidata\[dotenv\]"),
+    ):
+        imports.check_dotenv()

@@ -109,6 +109,21 @@ def test_make_summary_task() -> None:
     assert "task of y: binary_classification (0: 1, 1: 2)" in output
 
 
+def test_make_summary_column_headers() -> None:
+    output = summarize(pl.DataFrame({"age": [30]}))
+    header = next(line for line in output.splitlines() if "nulls" in line)
+    assert [cell.strip() for cell in header.split("┃")[1:-1]] == [
+        "column",
+        "type",
+        "column type",
+        "nulls",
+        "missing",
+        "distinct",
+        "min",
+        "max",
+    ]
+
+
 ###################################
 #     Tests for make_overview     #
 ###################################
@@ -230,6 +245,22 @@ def test_make_overview_without_source() -> None:
         make_overview([DatasetInfo(name="toy", license="CC0 1.0")])
     )
     assert "source of" not in stream.getvalue()
+
+
+def test_make_overview_column_headers() -> None:
+    header = next(line for line in render(make_overview([INFO])).splitlines() if "tasks" in line)
+    assert [cell.strip() for cell in header.split("┃")[1:-1]] == [
+        "dataset",
+        "rows",
+        "features",
+        "leaking",
+        "tasks",
+    ]
+
+
+def test_make_overview_without_name() -> None:
+    output = render(make_overview([DatasetInfo(license="CC0 1.0")]))
+    assert "license of None: CC0 1.0" in output
 
 
 #######################################

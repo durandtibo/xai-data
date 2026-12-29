@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import runpy
 from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import Mock, patch
@@ -101,3 +102,19 @@ def test_main_overwrites_existing_file(tmp_path: Path, monkeypatch: pytest.Monke
     with patch.object(module, "fetch_package_versions", return_value={"rich": ["15.0"]}):
         module.main()
     assert json.loads(path.read_text()) == {"rich": ["15.0"]}
+
+
+def test_run_as_a_script() -> None:
+    with (
+        patch("feu.version.read_pyproject_bounds", return_value={}),
+        patch("feu.version.fetch_package_versions", return_value={}),
+        patch("feu.version.fetch_latest_versions", return_value=MINORS),
+        patch("feu.version.get_package_bounds", return_value=Mock(lower="2.0")),
+        patch("feu.utils.io.save_json") as save_json,
+    ):
+        runpy.run_path(str(SCRIPT), run_name="__main__")
+    save_json.assert_called_once_with(
+        {"polars": ["2.0", "2.3", "2.4"]},
+        SCRIPT.parent / "config" / "package_versions.json",
+        exist_ok=True,
+    )

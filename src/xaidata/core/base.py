@@ -116,7 +116,11 @@ class BaseDataset(ABC):
     Raises:
         ValueError: if the class has no ``info``, if ``info`` has no
             name, no columns or a column without ``dtype``, if the class has
-            no file or if two files have the same name.
+            no file or if two files have the same name, or if ``data_dir``
+            is not a valid directory, see ``get_data_dir``.
+        MissingPackageError: if ``data_dir`` is ``None`` and reading the
+            ``.env`` file needs ``python-dotenv``, which is not
+            installed, see ``get_data_dir``.
 
     Example:
         ```pycon
@@ -230,7 +234,19 @@ class BaseDataset(ABC):
         r"""Indicate if the dataset is on the disk.
 
         Returns:
-            ``True`` if the Parquet file exists.
+            ``True`` if the Parquet file exists. It is not read, see
+                ``check`` to know if it can be loaded.
+
+        Example:
+            ```pycon
+            >>> from tempfile import TemporaryDirectory
+            >>> from xaidata.datasets import get_dataset_class
+            >>> with TemporaryDirectory() as directory:
+            ...     get_dataset_class("fico_heloc")(data_dir=directory).is_downloaded()
+            ...
+            False
+
+            ```
         """
         return self.cache_path.is_file()
 
@@ -248,13 +264,24 @@ class BaseDataset(ABC):
                 progress of the download on the standard error.
 
         Raises:
-            OSError: if the data cannot be downloaded.
+            OSError: if the data cannot be downloaded, or a file cannot
+                be written.
             RuntimeError: if a downloaded file does not have the
                 expected SHA-256 digest (it is not saved), if ``polars``
                 fails in ``read``, or if the data does not pass the checks
                 (the Parquet file is not written). The message names the
                 failed checks or the class of the error of ``polars``,
                 never a value of the data.
+
+        The other errors of ``read`` are raised as they are. After an
+        error, the Parquet file that was there before is unchanged.
+
+        Example:
+            ```pycon
+            >>> from xaidata.datasets import get_dataset_class
+            >>> get_dataset_class("fico_heloc")().download()  # doctest: +SKIP
+
+            ```
         """
         if not force and self.is_downloaded():
             return
@@ -293,6 +320,13 @@ class BaseDataset(ABC):
                 (damaged, without permission, ...) or its data does not pass
                 the checks of ``download``. The message names every failed
                 check.
+
+        Example:
+            ```pycon
+            >>> from xaidata.datasets import get_dataset_class
+            >>> raw = get_dataset_class("fico_heloc")().load()  # doctest: +SKIP
+
+            ```
         """
         report, frame = self._read_cache()
         failure = None
@@ -366,6 +400,13 @@ class BaseDataset(ABC):
                 and the dataset is not available, if the data does not
                 pass the checks of ``download``, or if its Parquet file
                 cannot be read or does not pass them.
+
+        Example:
+            ```pycon
+            >>> from xaidata.datasets import get_dataset_class
+            >>> raw = get_dataset_class("fico_heloc")().fetch()  # doctest: +SKIP
+
+            ```
         """
         if force and not download:
             msg = "force=True downloads the data, so it cannot be used with download=False"

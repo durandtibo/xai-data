@@ -207,6 +207,31 @@ def test_column_hash_of_equal_types(dtype: Any, other: Any) -> None:
     assert hash(Column(dtype)) == hash(Column(other))
 
 
+@pytest.mark.parametrize(("levels", "positive"), [((0, 1), 0), ((False, True), False)])
+def test_column_positive_class_that_is_falsy(levels: tuple[int, ...], positive: int) -> None:
+    assert Column(levels=levels, positive_class=positive).positive_class is positive
+
+
+def test_column_float_code_that_is_not_nan() -> None:
+    assert Column(pl.Float64, missing_codes=(-9.0,)).missing_codes == (-9.0,)
+
+
+def test_column_levels_of_several_types_without_dtype() -> None:
+    assert Column(levels=(1, "a")).levels == (1, "a")
+
+
+@pytest.mark.parametrize("name", ["levels", "missing_codes"])
+def test_column_text_for_an_integer_type(name: str) -> None:
+    kwargs: dict[str, Any] = {name: ("0", "1")}
+    with pytest.raises(ValueError, match=r"are not values of Int64"):
+        Column(pl.Int64, **kwargs)
+
+
+def test_column_code_out_of_the_range_of_the_type() -> None:
+    with pytest.raises(ValueError, match=r"missing codes \(1000,\) are not values of Int8"):
+        Column(pl.Int8, missing_codes=(1000,))
+
+
 #################################
 #     Tests for DatasetInfo     #
 #################################
@@ -337,6 +362,17 @@ def test_dataset_info_tasks() -> None:
 def test_dataset_info_tasks_not_a_target() -> None:
     info = DatasetInfo(license="CC0 1.0", columns={"a": Column(type="numerical")})
     assert info.tasks == {}
+
+
+def test_dataset_info_is_keyword_only() -> None:
+    with pytest.raises(TypeError, match=r"positional argument"):
+        DatasetInfo("CC0 1.0")  # ty: ignore[missing-argument, too-many-positional-arguments]
+
+
+def test_dataset_info_ordinal_target_with_one_level() -> None:
+    column = Column(pl.Enum(["a"]), "ordinal")
+    info = DatasetInfo(license="CC0 1.0", targets=("y",), columns={"y": column})
+    assert info.targets == ("y",)
 
 
 ###############################################

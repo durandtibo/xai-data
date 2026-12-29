@@ -86,5 +86,8 @@ class CreditCardFraudDataset(BaseDataset):
         Returns:
             The features as ``Float64`` columns and the target as an
                 ``Int64`` column.
+
+        Raises:
+            polars.exceptions.ComputeError: if a value is not a number.
         """
         return read_csv(paths[FILENAME], self.info.schema)

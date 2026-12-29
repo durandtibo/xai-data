@@ -51,7 +51,9 @@ RAW_COLUMNS = (
 class CaliforniaHousingDataset(BaseDataset):
     r"""The California Housing dataset.
 
-    It has 20640 block groups and 8 numerical features. The target
+    It has 20640 block groups and 8 numerical features: ``MedInc``,
+    ``HouseAge``, ``AveRooms``, ``AveBedrms``, ``Population``,
+    ``AveOccup``, ``Latitude`` and ``Longitude``. The target
     ``MedHouseVal`` is the median house value, in units of 100,000
     dollars. The columns are the ones of scikit-learn, which derives
     some features from the census values (for example the average
