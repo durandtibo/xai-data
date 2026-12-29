@@ -170,7 +170,7 @@ def test_format_summary() -> None:
         "task of y: binary_classification (0: 1, 1: 2)\n"
         "license: CC0\n"
         "source: https://example.com\n"
-        "The license may be inaccurate or out of date: check the original source.\n"
+        "The license and metadata may be inaccurate or out of date: check the original source.\n"
         "column  type   column type  nulls  missing  distinct  min   max\n"
         "------  -----  -----------  -----  -------  --------  ---  ----\n"
         "age     Int64  numerical        1        1         2   30  2000\n"
@@ -266,7 +266,7 @@ def test_format_catalog() -> None:
     )
     second = DatasetInfo(name="other", license="MIT", columns={"x": Column(pl.Int64, "numerical")})
     assert format_catalog([first, second]) == (
-        "The licenses may be inaccurate or out of date: check the original sources.\n"
+        "The licenses and metadata may be inaccurate or out of date: check the original sources.\n"
         "dataset   rows  features  leaking  tasks\n"
         "-------  -----  --------  -------  -------------\n"
         "toy      1,000         1        0  y: regression\n"

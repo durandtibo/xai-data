@@ -86,7 +86,7 @@ def format_summary(raw: RawData) -> str:
             *stats.tasks,
             f"license: {raw.info.license}",
             *([] if raw.info.source is None else [f"source: {raw.info.source}"]),
-            "The license may be inaccurate or out of date: check the original source.",
+            "The license and metadata may be inaccurate or out of date: check the original source.",
             format_table(["column", "type", "column type", *numbers], rows, right=numbers),
         ]
     )
@@ -140,7 +140,7 @@ def format_catalog(infos: Iterable[DatasetInfo] | None = None) -> str:
     numbers = ("rows", "features", "leaking")
     return "\n".join(
         [
-            "The licenses may be inaccurate or out of date: check the original sources.",
+            "The licenses and metadata may be inaccurate or out of date: check the original sources.",
             format_table(["dataset", *numbers, "tasks"], rows, right=numbers),
             *licenses,
         ]
