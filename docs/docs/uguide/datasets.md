@@ -142,8 +142,7 @@ True
 ```
 
 `format_catalog` gives what every dataset declares, without downloading anything: its number of
-rows, of features (the ones of `feature_names`) and of columns that give the target away, its tasks,
-its license and its source:
+rows and of features (the ones of `feature_names`), its tasks, its license and its source:
 
 ```pycon
 >>> from xaidata.display import format_catalog
@@ -173,11 +172,18 @@ the range of the numbers and dates, and the mean and standard deviation of the n
 
 ```
 
-`print_catalog` and `print_summary` show the same information with colors and tables (but
-`print_catalog` shows no number of leaking columns and no source), and
-`print_overview` shows what one dataset declares, with the roles of its columns. They need
-[`rich`](https://github.com/Textualize/rich), which `pip install xaidata[rich]` installs, and write to
-the current console of `rich`, or to the one given by `console`:
+`format_overview` gives what one dataset declares, with the roles of its columns, without
+downloading anything:
+
+```pycon
+>>> from xaidata.display import format_overview
+>>> print(format_overview(raw.info))  # doctest: +SKIP
+
+```
+
+Every `format_*` function has a `print_*` twin, which shows the same values and notes with colors
+and tables. They need [`rich`](https://github.com/Textualize/rich), which `pip install xaidata[rich]`
+installs, and write to the current console of `rich`, or to the one given by `console`:
 
 ```pycon
 >>> from xaidata.display import print_catalog, print_overview, print_summary

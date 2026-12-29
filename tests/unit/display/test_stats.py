@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import FrozenInstanceError
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING
 from unittest.mock import patch
@@ -27,19 +27,17 @@ from xaidata.datasets import (
 )
 from xaidata.display.report import Cell, Report, Table
 from xaidata.display.stats import (
-    CatalogRow,
-    ColumnStats,
-    SummaryStats,
     _format_moments,
     _format_range,
     _format_size,
     _format_task,
     _format_time,
     _format_type,
-    compute_catalog,
-    compute_summary,
+    make_catalog_report,
     make_check_report,
+    make_overview_report,
     make_status_report,
+    make_summary_report,
     resolve_infos,
 )
 
@@ -79,88 +77,160 @@ def registry() -> Iterator[None]:
         yield
 
 
-#################################
-#     Tests for ColumnStats     #
-#################################
+#########################################
+#     Tests for make_summary_report     #
+#########################################
+
+WARNING = "The license and metadata may be inaccurate or out of date: check the original source."
+SUMMARY_NUMBERS = ("nulls", "missing", "distinct", "min", "max", "mean", "std")
+SUMMARY_HEADERS = ("column", "type", "column type", *SUMMARY_NUMBERS)
 
 
-def test_column_stats_frozen() -> None:
-    stats = ColumnStats("x", "Int64", "numerical", 0, 0, 1, "1", "1", "1", "")
-    with pytest.raises(FrozenInstanceError, match=r"name"):
-        stats.name = "y"  # ty: ignore[invalid-assignment]
+def make_cells(*texts: str) -> tuple[Cell, ...]:
+    return tuple(Cell(text) for text in texts)
 
 
-##################################
-#     Tests for SummaryStats     #
-##################################
-
-
-def test_summary_stats_frozen() -> None:
-    stats = SummaryStats(1, 0, 0, (), ())
-    with pytest.raises(FrozenInstanceError, match=r"num_rows"):
-        stats.num_rows = 2  # ty: ignore[invalid-assignment]
-
-
-################################
-#     Tests for CatalogRow     #
-################################
-
-
-def test_catalog_row_frozen() -> None:
-    row = CatalogRow("toy", None, 1, 0, ())
-    with pytest.raises(FrozenInstanceError, match=r"name"):
-        row.name = "other"  # ty: ignore[invalid-assignment]
-
-
-#####################################
-#     Tests for compute_summary     #
-#####################################
-
-
-def test_compute_summary() -> None:
-    assert compute_summary(make_raw()) == SummaryStats(
-        num_rows=4,
-        num_columns=3,
-        num_duplicated_rows=1,
-        tasks=("task of y: binary_classification (0: 1, 1: 3)",),
-        columns=(
-            ColumnStats("leak", "Int64", "numerical", 0, 0, 2, "1", "2", "1.5", "0.57735"),
-            ColumnStats("x", "Int64", "numerical", 1, 2, 2, "-9", "3", "3", "0"),
-            ColumnStats("y", "Int64", "categorical", 0, 0, 2, "0", "1", "", ""),
+def test_make_summary_report() -> None:
+    rows = (
+        make_cells("leak", "Int64", "numerical", "0", "0", "2", "1", "2", "1.5", "0.57735"),
+        (
+            *make_cells("x", "Int64", "numerical"),
+            Cell("1", "notice"),
+            Cell("2", "notice"),
+            *make_cells("2", "-9", "3", "3", "0"),
         ),
+        make_cells("y", "Int64", "categorical", "0", "0", "2", "0", "1", "", ""),
+    )
+    assert make_summary_report(make_raw()) == Report(
+        title="toy: 4 rows, 3 columns",
+        fields=(
+            ("duplicated rows", "1"),
+            ("targets", "y"),
+            ("task of y", "binary_classification (0: 1, 1: 3)"),
+            ("license", "CC0 1.0"),
+        ),
+        tables=(Table(SUMMARY_HEADERS, rows, right=SUMMARY_NUMBERS),),
+        notes=(WARNING,),
     )
 
 
-def test_compute_summary_no_row() -> None:
+def test_make_summary_report_source() -> None:
+    raw = make_raw()
+    info = replace(raw.info, source="https://example.com")
+    report = make_summary_report(RawData(raw.frame, info))
+    assert report.fields[-1] == ("source", "https://example.com")
+
+
+def test_make_summary_report_no_row() -> None:
     info = DatasetInfo(license="CC0", name="toy", columns={"x": Column(pl.Int64, "numerical")})
-    stats = compute_summary(RawData(pl.DataFrame(schema={"x": pl.Int64}), info))
-    assert stats == SummaryStats(
-        0, 1, 0, (), (ColumnStats("x", "Int64", "numerical", 0, 0, 0, "", "", "", ""),)
+    report = make_summary_report(RawData(pl.DataFrame(schema={"x": pl.Int64}), info))
+    assert report.title == "toy: 0 rows, 1 columns"
+    assert report.tables[0].rows == (
+        make_cells("x", "Int64", "numerical", "0", "0", "0", "", "", "", ""),
     )
 
 
-def test_compute_summary_does_not_change_the_frame() -> None:
+def test_make_summary_report_does_not_change_the_frame() -> None:
     raw = make_raw()
     frame = raw.frame.clone()
-    compute_summary(raw)
+    make_summary_report(raw)
     assert raw.frame.equals(frame)
 
 
-#####################################
-#     Tests for compute_catalog     #
-#####################################
+##########################################
+#     Tests for make_overview_report     #
+##########################################
 
 
-def test_compute_catalog() -> None:
-    other = DatasetInfo(name="other", license="MIT", columns={"x": Column(pl.Int64, "numerical")})
-    assert compute_catalog([INFO, other]) == (
-        CatalogRow("toy", 1000, 1, 1, ("y: binary_classification",)),
-        CatalogRow("other", None, 1, 0, ()),
+def test_make_overview_report() -> None:
+    info = DatasetInfo(
+        name="toy",
+        license="CC0",
+        source="https://example.com",
+        targets=("y",),
+        num_rows=1000,
+        columns={
+            "id": Column(pl.Int64, roles=("identifier",)),
+            "sex": Column(pl.String, "categorical", roles=("sensitive", "leakage")),
+            "y": Column(pl.Int64, "numerical"),
+        },
+    )
+    assert make_overview_report(info) == Report(
+        title="dataset toy",
+        fields=(
+            ("rows", "1,000"),
+            ("targets", "y (regression)"),
+            ("license", "CC0"),
+            ("source", "https://example.com"),
+        ),
+        tables=(
+            Table(
+                ("column", "type", "column type", "roles"),
+                (
+                    make_cells("id", "Int64", "", "identifier"),
+                    make_cells("sex", "String", "categorical", "sensitive, leakage"),
+                    make_cells("y", "Int64", "numerical", ""),
+                ),
+            ),
+        ),
+        notes=(WARNING,),
     )
 
 
-def test_compute_catalog_empty() -> None:
-    assert compute_catalog([]) == ()
+def test_make_overview_report_without_rows_target_and_source() -> None:
+    info = DatasetInfo(name="toy", license="CC0", columns={"x": Column(pl.Int64, "numerical")})
+    assert make_overview_report(info).fields == (("targets", "none"), ("license", "CC0"))
+
+
+#########################################
+#     Tests for make_catalog_report     #
+#########################################
+
+CATALOG_WARNING = (
+    "The licenses and metadata may be inaccurate or out of date: check the original sources."
+)
+CATALOG_HEADERS = ("name", "rows", "features", "tasks", "license")
+
+
+def test_make_catalog_report() -> None:
+    other = DatasetInfo(
+        name="other",
+        license="MIT",
+        source="https://example.com",
+        columns={"x": Column(pl.Int64, "numerical")},
+    )
+    table = Table(
+        CATALOG_HEADERS,
+        (
+            make_cells("toy", "1,000", "1", "y: binary_classification", "CC0 1.0"),
+            make_cells("other", "", "1", "", "MIT"),
+        ),
+        right=("rows", "features"),
+        below=("license",),
+        notes=("source of other: https://example.com",),
+    )
+    assert make_catalog_report([INFO, other]) == Report(
+        title="dataset catalog: 2 datasets", tables=(table,), notes=(CATALOG_WARNING,)
+    )
+
+
+def test_make_catalog_report_one_dataset() -> None:
+    assert make_catalog_report([INFO]).title == "dataset catalog: 1 dataset"
+
+
+def test_make_catalog_report_empty() -> None:
+    report = make_catalog_report([])
+    assert report.title == "dataset catalog: 0 datasets"
+    assert report.tables[0].rows == ()
+
+
+def test_make_catalog_report_generator() -> None:
+    assert make_catalog_report(info for info in [INFO]) == make_catalog_report([INFO])
+
+
+def test_make_catalog_report_default_is_the_registered_datasets() -> None:
+    infos = [get_dataset_class(name).info for name in list_datasets()]
+    assert make_catalog_report() == make_catalog_report(infos)
 
 
 ###################################
@@ -240,27 +310,27 @@ def test_format_type(column: Column, expected: str) -> None:
 @pytest.mark.parametrize(
     ("values", "task", "expected"),
     [
-        ([1.5, 2.0], TaskType.REGRESSION, "task of y: regression"),
-        ([0, 1], TaskType.ORDINAL_REGRESSION, "task of y: ordinal_regression"),
+        ([1.5, 2.0], TaskType.REGRESSION, ("task of y", "regression")),
+        ([0, 1], TaskType.ORDINAL_REGRESSION, ("task of y", "ordinal_regression")),
         (
             ["b", "a", "b"],
             TaskType.MULTICLASS_CLASSIFICATION,
-            "task of y: multiclass_classification (a: 1, b: 2)",
+            ("task of y", "multiclass_classification (a: 1, b: 2)"),
         ),
         (
             [0] * 1000,
             TaskType.BINARY_CLASSIFICATION,
-            "task of y: binary_classification (0: 1,000)",
+            ("task of y", "binary_classification (0: 1,000)"),
         ),
     ],
 )
-def test_format_task(values: list[object], task: TaskType, expected: str) -> None:
+def test_format_task(values: list[object], task: TaskType, expected: tuple[str, str]) -> None:
     assert _format_task(pl.Series("y", values), task) == expected
 
 
 def test_format_task_target_named_count() -> None:
-    line = _format_task(pl.Series("count", [1, 0, 1]), TaskType.BINARY_CLASSIFICATION)
-    assert line == "task of count: binary_classification (0: 1, 1: 2)"
+    field = _format_task(pl.Series("count", [1, 0, 1]), TaskType.BINARY_CLASSIFICATION)
+    assert field == ("task of count", "binary_classification (0: 1, 1: 2)")
 
 
 ###################################

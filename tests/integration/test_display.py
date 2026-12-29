@@ -10,10 +10,11 @@ from coola.utils.imports import MissingPackageError, is_rich_available
 
 from tests.conftest import rich_available, rich_not_available
 from xaidata.core import RawData
-from xaidata.datasets import CaliforniaHousingDataset
+from xaidata.datasets import CaliforniaHousingDataset, get_dataset_class, list_datasets
 from xaidata.display import (
     format_catalog,
     format_check_report,
+    format_overview,
     format_status,
     format_summary,
     print_catalog,
@@ -53,7 +54,7 @@ def capture(display: Callable[[], None]) -> str:
 @pytest.mark.parametrize(
     "value",
     [
-        "3 rows, 9 columns",
+        "california_housing: 3 rows, 9 columns",
         "duplicated rows: 0",
         "targets: MedHouseVal",
         "task of MedHouseVal: regression",
@@ -104,7 +105,8 @@ def test_print_check_report_shows_the_values_of_format_check_report(
 
 @rich_available
 @pytest.mark.parametrize("value", ["california_housing", "20,640", "MedInc", "Float64"])
-def test_print_overview_shows_the_declaration(value: str) -> None:
+def test_print_overview_shows_the_values_of_format_overview(value: str) -> None:
+    assert value in format_overview(CaliforniaHousingDataset.info)
     assert value in capture(lambda: print_overview(CaliforniaHousingDataset.info))
 
 
@@ -118,6 +120,34 @@ def test_print_overview_shows_the_declaration(value: str) -> None:
 def test_print_status_shows_the_values_of_format_status(value: str) -> None:
     assert value in format_status()
     assert value in capture(print_status)
+
+
+##############################################
+#     Tests for every registered dataset     #
+##############################################
+
+
+@rich_available
+@pytest.mark.parametrize("name", list_datasets())
+def test_overview_of_every_dataset(name: str) -> None:
+    info = get_dataset_class(name).info
+    assert name in format_overview(info)
+    assert name in capture(lambda: print_overview(info))
+
+
+@rich_available
+@pytest.mark.parametrize("name", list_datasets())
+def test_summary_and_check_report_of_every_dataset(name: str) -> None:
+    info = get_dataset_class(name).info
+    frame = pl.DataFrame(
+        {column: pl.Series([None], dtype=dtype) for column, dtype in info.schema.items()}
+    )
+    raw = RawData(frame, info)
+    report = raw.check()
+    assert name in format_summary(raw)
+    assert name in capture(lambda: print_summary(raw))
+    assert name in format_check_report(report)
+    assert name in capture(lambda: print_check_report(report))
 
 
 ##################################

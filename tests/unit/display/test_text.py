@@ -13,6 +13,7 @@ from xaidata.display.report import Cell, Report, Table
 from xaidata.display.text import (
     format_catalog,
     format_check_report,
+    format_overview,
     format_status,
     format_summary,
     to_text,
@@ -82,6 +83,26 @@ def test_to_text() -> None:
     )
 
 
+def test_to_text_lists_the_columns_below_the_table_then_the_notes() -> None:
+    table = Table(
+        ("name", "license", "rows"),
+        ((Cell("a"), Cell("CC0"), Cell("1")), (Cell("b"), Cell("MIT"), Cell("2"))),
+        right=("rows",),
+        below=("license",),
+        notes=("source of a: x",),
+    )
+    assert to_text(Report("toy", tables=(table,))) == (
+        "toy\n"
+        "name  rows\n"
+        "----  ----\n"
+        "a        1\n"
+        "b        2\n"
+        "license of a: CC0\n"
+        "license of b: MIT\n"
+        "source of a: x"
+    )
+
+
 def test_to_text_title_only() -> None:
     assert to_text(Report("toy")) == "toy"
 
@@ -100,7 +121,7 @@ def test_to_text_ignores_the_tones(tone: str) -> None:
 def test_format_summary_header() -> None:
     frame = pl.DataFrame({"age": list(range(1000)), "label": [0] * 1000})
     output = summarize(frame, targets=("label",), license_info="CC0 [1.0]")
-    assert "1,000 rows, 2 columns" in output
+    assert output.startswith("toy: 1,000 rows, 2 columns\n")
     assert "targets: label" in output
     assert "license: CC0 [1.0]" in output
     assert "may be inaccurate or out of date" in output
@@ -210,7 +231,7 @@ def test_format_summary() -> None:
         },
     )
     assert format_summary(RawData(frame, info)) == (
-        "3 rows, 2 columns\n"
+        "toy: 3 rows, 2 columns\n"
         "duplicated rows: 0\n"
         "targets: y\n"
         "task of y: binary_classification (0: 1, 1: 2)\n"
@@ -273,7 +294,7 @@ def test_format_summary_source(source: str | None, expected: bool) -> None:
 
 def test_format_catalog_row() -> None:
     output = format_catalog([INFO])
-    assert get_row(output, "toy") == ["toy", "1,000", "1", "1", "y: regression"]
+    assert get_row(output, "toy") == ["toy", "1,000", "1", "y: regression"]
 
 
 def test_format_catalog_does_not_count_redundant_columns() -> None:
@@ -281,7 +302,7 @@ def test_format_catalog_does_not_count_redundant_columns() -> None:
         "copy": Column(pl.Int64, "numerical", roles=("redundant", "leakage"))
     }
     output = format_catalog([replace(INFO, columns=columns)])
-    assert get_row(output, "toy") == ["toy", "1,000", "1", "1", "y: regression"]
+    assert get_row(output, "toy") == ["toy", "1,000", "1", "y: regression"]
 
 
 def test_format_catalog_license() -> None:
@@ -323,14 +344,15 @@ def test_format_catalog() -> None:
     )
     second = DatasetInfo(name="other", license="MIT", columns={"x": Column(pl.Int64, "numerical")})
     assert format_catalog([first, second]) == (
+        "dataset catalog: 2 datasets\n"
         "The licenses and metadata may be inaccurate or out of date: check the original sources.\n"
-        "dataset   rows  features  leaking  tasks\n"
-        "-------  -----  --------  -------  -------------\n"
-        "toy      1,000         1        0  y: regression\n"
-        "other                  1        0\n"
+        "name    rows  features  tasks\n"
+        "-----  -----  --------  -------------\n"
+        "toy    1,000         1  y: regression\n"
+        "other                1\n"
         "license of toy: CC0\n"
-        "source of toy: https://example.com\n"
-        "license of other: MIT"
+        "license of other: MIT\n"
+        "source of toy: https://example.com"
     )
 
 
@@ -346,13 +368,28 @@ def test_format_catalog_without_source() -> None:
 
 def test_format_catalog_column_headers() -> None:
     header = next(line for line in format_catalog([INFO]).splitlines() if "tasks" in line)
-    assert header.split() == [
-        "dataset",
-        "rows",
-        "features",
-        "leaking",
-        "tasks",
-    ]
+    assert header.split() == ["name", "rows", "features", "tasks"]
+
+
+#####################################
+#     Tests for format_overview     #
+#####################################
+
+
+def test_format_overview() -> None:
+    assert format_overview(INFO) == (
+        "dataset toy\n"
+        "rows: 1,000\n"
+        "targets: y (regression)\n"
+        "license: CC0 [1.0]\n"
+        "The license and metadata may be inaccurate or out of date: check the original source.\n"
+        "column  type     column type  roles\n"
+        "------  -------  -----------  ----------\n"
+        "id      Int64                 identifier\n"
+        "leak    Int64    numerical    leakage\n"
+        "x       Float64  numerical\n"
+        "y       Int64    numerical"
+    )
 
 
 #########################################

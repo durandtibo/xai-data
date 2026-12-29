@@ -11,18 +11,15 @@ use case.
 from __future__ import annotations
 
 __all__ = [
-    "CatalogRow",
-    "ColumnStats",
-    "SummaryStats",
-    "compute_catalog",
-    "compute_summary",
+    "make_catalog_report",
     "make_check_report",
+    "make_overview_report",
     "make_status_report",
+    "make_summary_report",
     "resolve_infos",
 ]
 
 import math
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import polars as pl
@@ -42,101 +39,11 @@ if TYPE_CHECKING:
     from xaidata.core.raw import RawData
 
 
-@dataclass(frozen=True)
-class ColumnStats:
-    r"""The values shown for one column of a dataset.
-
-    Args:
-        name: The name of the column.
-        dtype: The name of its type in ``polars``.
-        column_type: Its column type, such as ``"categorical"``, or an
-            empty string for a column without type.
-        nulls: The number of nulls.
-        missing: The number of missing values: the nulls and the codes
-            of ``missing_codes``.
-        distinct: The number of distinct values, without the nulls.
-        minimum: The minimum of numbers and dates, else an empty string.
-        maximum: The maximum of numbers and dates, else an empty string.
-        mean: The mean of a numerical column of numbers, without the
-            missing values and ``NaN``, else an empty string.
-        std: The sample standard deviation of the same values, or an
-            empty string if there are fewer than two.
-
-    Example:
-        ```pycon
-        >>> from xaidata.display.stats import ColumnStats
-        >>> ColumnStats("age", "Int64", "numerical", 0, 0, 1, "20", "20", "20", "").name
-        'age'
-
-        ```
-    """
-
-    name: str
-    dtype: str
-    column_type: str
-    nulls: int
-    missing: int
-    distinct: int
-    minimum: str
-    maximum: str
-    mean: str
-    std: str
-
-
-@dataclass(frozen=True)
-class SummaryStats:
-    r"""The values shown for the summary of a dataset.
-
-    Args:
-        num_rows: The number of rows.
-        num_columns: The number of columns.
-        num_duplicated_rows: The number of copies of a row beyond the
-            first one.
-        tasks: One line per target with a task.
-        columns: The values of each column, in the order of the frame.
-
-    Example:
-        ```pycon
-        >>> from xaidata.display.stats import SummaryStats
-        >>> SummaryStats(1, 0, 0, (), ()).num_rows
-        1
-
-        ```
-    """
-
-    num_rows: int
-    num_columns: int
-    num_duplicated_rows: int
-    tasks: tuple[str, ...]
-    columns: tuple[ColumnStats, ...]
-
-
-@dataclass(frozen=True)
-class CatalogRow:
-    r"""The values shown for one dataset of the catalog.
-
-    Args:
-        name: The name of the dataset.
-        num_rows: The declared number of rows, or ``None``.
-        num_features: The number of names of ``feature_names``.
-        num_leaking: The number of columns that ``feature_names`` leaves
-            out only because of their ``leakage`` role.
-        tasks: The target and task of each target with a task.
-
-    Example:
-        ```pycon
-        >>> from xaidata.display.stats import CatalogRow
-        >>> CatalogRow("toy", None, 1, 0, ()).num_features
-        1
-
-        ```
-    """
-
-    name: str
-    num_rows: int | None
-    num_features: int
-    num_leaking: int
-    tasks: tuple[str, ...]
+# The warnings about what the datasets declare.
+_WARNING = "The license and metadata may be inaccurate or out of date: check the original source."
+_CATALOG_WARNING = (
+    "The licenses and metadata may be inaccurate or out of date: check the original sources."
+)
 
 
 def make_check_report(report: CheckReport) -> Report:
@@ -231,10 +138,10 @@ def make_status_report(
     )
 
 
-def compute_summary(raw: RawData) -> SummaryStats:
-    r"""Compute the values of the summary of a dataset.
+def make_summary_report(raw: RawData) -> Report:
+    r"""Describe the display of the summary of a dataset.
 
-    For each target with a task, the line gives the task and, for a
+    For each target with a task, a field gives the task and, for a
     classification, the number of rows of each level, and of nulls if
     the target has some.
 
@@ -242,90 +149,157 @@ def compute_summary(raw: RawData) -> SummaryStats:
         raw: The dataset.
 
     Returns:
-        The values.
+        The description, with one row per column, in the order of the
+            frame. The numbers of nulls and of missing values that are
+            not zero have the tone ``notice``.
 
     Example:
         ```pycon
         >>> import polars as pl
         >>> from xaidata.core import Column, DatasetInfo, RawData
-        >>> from xaidata.display.stats import compute_summary
+        >>> from xaidata.display.stats import make_summary_report
         >>> info = DatasetInfo(
         ...     license="CC0 1.0", name="toy", columns={"age": Column(pl.Int64, "numerical")}
         ... )
-        >>> compute_summary(RawData(pl.DataFrame({"age": [20]}), info)).num_rows
-        1
+        >>> make_summary_report(RawData(pl.DataFrame({"age": [20]}), info)).title
+        'toy: 1 rows, 1 columns'
 
         ```
     """
     declared = raw.info.columns
-    columns = []
+    rows = []
     for series in raw.frame.iter_columns():
         minimum, maximum = _format_range(series)
         column = declared[series.name]
         codes = find_missing_codes(series, column.missing_codes)
         # Numbers can encode categories, which have no mean.
         mean, std = _format_moments(series.filter(~codes) if column.type == "numerical" else None)
-        columns.append(
-            ColumnStats(
-                name=series.name,
-                dtype=series.dtype.base_type().__name__,
-                column_type=_format_type(column),
-                nulls=series.null_count(),
-                missing=series.null_count() + int(codes.sum()),
-                distinct=series.drop_nulls().n_unique(),
-                minimum=minimum,
-                maximum=maximum,
-                mean=mean,
-                std=std,
+        nulls = series.null_count()
+        missing = nulls + int(codes.sum())
+        rows.append(
+            (
+                Cell(series.name),
+                Cell(series.dtype.base_type().__name__),
+                Cell(_format_type(column)),
+                Cell(str(nulls), "notice" if nulls else ""),
+                Cell(str(missing), "notice" if missing else ""),
+                Cell(str(series.drop_nulls().n_unique())),
+                Cell(minimum),
+                Cell(maximum),
+                Cell(mean),
+                Cell(std),
             )
         )
-    return SummaryStats(
-        num_rows=raw.frame.height,
-        num_columns=raw.frame.width,
-        num_duplicated_rows=raw.frame.height - raw.frame.unique().height,
-        tasks=tuple(_format_task(raw.frame[name], task) for name, task in raw.info.tasks.items()),
-        columns=tuple(columns),
+    numbers = ("nulls", "missing", "distinct", "min", "max", "mean", "std")
+    duplicated = raw.frame.height - raw.frame.unique().height
+    return Report(
+        title=f"{raw.info.name}: {raw.frame.height:,} rows, {raw.frame.width} columns",
+        fields=(
+            ("duplicated rows", f"{duplicated:,}"),
+            ("targets", ", ".join(raw.target_names)),
+            *(_format_task(raw.frame[name], task) for name, task in raw.info.tasks.items()),
+            ("license", raw.info.license),
+            *(() if raw.info.source is None else (("source", raw.info.source),)),
+        ),
+        tables=(Table(("column", "type", "column type", *numbers), tuple(rows), right=numbers),),
+        notes=(_WARNING,),
     )
 
 
-def compute_catalog(infos: Iterable[DatasetInfo]) -> tuple[CatalogRow, ...]:
-    r"""Compute the values of the catalog from what datasets declare.
+def make_overview_report(info: DatasetInfo) -> Report:
+    r"""Describe the display of what a dataset declares.
 
     Nothing is downloaded or read.
 
     Args:
-        infos: The declarations of the datasets.
+        info: The declaration of the dataset.
 
     Returns:
-        One row per declaration, in the order of ``infos``.
+        The description, with one row per column, in the order of the
+            declaration.
 
     Example:
         ```pycon
         >>> import polars as pl
         >>> from xaidata.core import Column, DatasetInfo
-        >>> from xaidata.display.stats import compute_catalog
+        >>> from xaidata.display.stats import make_overview_report
         >>> info = DatasetInfo(
         ...     license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64, "numerical")}
         ... )
-        >>> compute_catalog([info])
-        (CatalogRow(name='toy', num_rows=None, num_features=1, num_leaking=0, tasks=()),)
+        >>> make_overview_report(info).title
+        'dataset toy'
 
         ```
     """
-    rows = []
-    for info in infos:
-        features = info.feature_names()
-        with_leakage = info.feature_names(include_leakage=True)
-        rows.append(
-            CatalogRow(
-                name=info.name,
-                num_rows=info.num_rows,
-                num_features=len(features),
-                num_leaking=len(with_leakage) - len(features),
-                tasks=tuple(f"{name}: {task}" for name, task in info.tasks.items()),
-            )
+    tasks = info.tasks
+    targets = ", ".join(f"{name} ({tasks[name]})" for name in info.targets)
+    rows = tuple(
+        (
+            Cell(name),
+            Cell(info.schema[name].base_type().__name__),
+            Cell(_format_type(column)),
+            Cell(", ".join(column.roles)),
         )
-    return tuple(rows)
+        for name, column in info.columns.items()
+    )
+    return Report(
+        title=f"dataset {info.name}",
+        fields=(
+            *(() if info.num_rows is None else (("rows", f"{info.num_rows:,}"),)),
+            ("targets", targets or "none"),
+            ("license", info.license),
+            *(() if info.source is None else (("source", info.source),)),
+        ),
+        tables=(Table(("column", "type", "column type", "roles"), rows),),
+        notes=(_WARNING,),
+    )
+
+
+def make_catalog_report(infos: Iterable[DatasetInfo] | None = None) -> Report:
+    r"""Describe the display of the catalog of datasets.
+
+    Nothing is downloaded or read.
+
+    Args:
+        infos: The declarations of the datasets. ``None`` means the
+            ones of the registered datasets.
+
+    Returns:
+        The description, with one row per declaration, in the order of
+            ``infos``. The sources are notes of the table.
+
+    Example:
+        ```pycon
+        >>> from xaidata.display.stats import make_catalog_report
+        >>> make_catalog_report([]).title
+        'dataset catalog: 0 datasets'
+
+        ```
+    """
+    infos = resolve_infos(infos)
+    rows = tuple(
+        (
+            Cell(info.name),
+            Cell("" if info.num_rows is None else f"{info.num_rows:,}"),
+            Cell(str(len(info.feature_names()))),
+            Cell(", ".join(f"{name}: {task}" for name, task in info.tasks.items())),
+            Cell(info.license),
+        )
+        for info in infos
+    )
+    table = Table(
+        ("name", "rows", "features", "tasks", "license"),
+        rows,
+        right=("rows", "features"),
+        below=("license",),
+        notes=tuple(
+            f"source of {info.name}: {info.source}" for info in infos if info.source is not None
+        ),
+    )
+    noun = "dataset" if len(infos) == 1 else "datasets"
+    return Report(
+        title=f"dataset catalog: {len(infos)} {noun}", tables=(table,), notes=(_CATALOG_WARNING,)
+    )
 
 
 def resolve_infos(infos: Iterable[DatasetInfo] | None) -> tuple[DatasetInfo, ...]:
@@ -353,7 +327,7 @@ def resolve_infos(infos: Iterable[DatasetInfo] | None) -> tuple[DatasetInfo, ...
 
 
 def _format_type(column: Column) -> str:
-    r"""Format the column type of a column of the summary.
+    r"""Format the column type of a column.
 
     Args:
         column: The declaration of the column.
@@ -375,16 +349,16 @@ def _format_type(column: Column) -> str:
     return str(column.type or "")
 
 
-def _format_task(series: pl.Series, task: TaskType) -> str:
-    r"""Format the line of the task of a target.
+def _format_task(series: pl.Series, task: TaskType) -> tuple[str, str]:
+    r"""Format the field of the task of a target.
 
     Args:
         series: The values of the target.
         task: The task of the target.
 
     Returns:
-        The line, with the number of rows of each level for a
-            classification.
+        The label and the value of the field. The value has the number of
+            rows of each level for a classification.
 
     Example:
         ```pycon
@@ -392,17 +366,17 @@ def _format_task(series: pl.Series, task: TaskType) -> str:
         >>> from xaidata.core.info import TaskType
         >>> from xaidata.display.stats import _format_task
         >>> _format_task(pl.Series("y", [1, 0, 1]), TaskType.BINARY_CLASSIFICATION)
-        'task of y: binary_classification (0: 1, 1: 2)'
+        ('task of y', 'binary_classification (0: 1, 1: 2)')
 
         ```
     """
-    line = f"task of {series.name}: {task}"
+    value = str(task)
     if task.endswith("classification"):
         # The default name of the counts, ``count``, can be the name of the target.
         counts = series.value_counts(name=f"{series.name}_count").sort(series.name)
         levels = ", ".join(f"{level}: {count:,}" for level, count in counts.iter_rows())
-        line = f"{line} ({levels})"
-    return line
+        value = f"{value} ({levels})"
+    return f"task of {series.name}", value
 
 
 def _format_range(series: pl.Series) -> tuple[str, str]:

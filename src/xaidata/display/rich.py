@@ -2,8 +2,9 @@ r"""Contain the display of the overview and of the summary of a dataset,
 of the catalog of the datasets and of the report of the checks, with
 ``rich``.
 
-Each display is a panel with a bold title, and its parts are in panels
-of their own. The labels, the headers and the values are colored.
+Each display is a panel with a bold title, its fields, its notes and its
+tables, written from the same description as the plain text. The labels,
+the headers and the tones are colored.
 
 ``rich`` is an optional dependency: the functions of this module raise a
 ``MissingPackageError`` if it is not installed.
@@ -29,11 +30,11 @@ from typing import TYPE_CHECKING
 from coola.utils.imports import check_rich, is_rich_available
 
 from xaidata.display.stats import (
-    compute_catalog,
-    compute_summary,
+    make_catalog_report,
     make_check_report,
+    make_overview_report,
     make_status_report,
-    resolve_infos,
+    make_summary_report,
 )
 
 if TYPE_CHECKING:
@@ -63,8 +64,10 @@ def write_report(report: model.Report, *, console: Console | None = None) -> Non
     r"""Write the description of a display with ``rich``.
 
     It is a panel with the title, then one ``label: value`` line per
-    field, the notes and the tables. The tone of the report colors the
-    title and the border, and the tone of a cell colors it.
+    field, the notes and the tables, each one followed by its notes. A
+    table with ``below`` columns, which wrap, has a line between its
+    rows. The tone of the report colors the title and the border, and
+    the tone of a cell colors it.
 
     Args:
         report: The description.
@@ -90,7 +93,11 @@ def write_report(report: model.Report, *, console: Console | None = None) -> Non
         Text(report.title, style=f"bold {color}"),
         *(_make_field(label, value) for label, value in report.fields),
         *(_make_warning(note) for note in report.notes),
-        *(_make_report_table(table) for table in report.tables),
+        *(
+            part
+            for table in report.tables
+            for part in (_make_report_table(table), *(Text(note) for note in table.notes))
+        ),
         border_style=color,
         console=console,
     )
@@ -99,11 +106,8 @@ def write_report(report: model.Report, *, console: Console | None = None) -> Non
 def print_summary(raw: RawData, *, console: Console | None = None) -> None:
     r"""Display the summary of a dataset with ``rich``.
 
-    It shows what ``format_summary`` gives, in a panel with the
-    information about the dataset, the table of its columns and, if some
-    have a range, the table of their statistics. The
-    numbers of nulls and of missing values that are not zero are
-    highlighted.
+    It shows what ``format_summary`` gives, in a panel. The numbers of
+    nulls and of missing values that are not zero are highlighted.
 
     Args:
         raw: The dataset.
@@ -129,64 +133,15 @@ def print_summary(raw: RawData, *, console: Console | None = None) -> None:
         ```
     """
     check_rich()
-    stats = compute_summary(raw)
-    lines = [
-        Text(f"{stats.num_rows:,} rows, {stats.num_columns} columns", style="bold"),
-        _make_field("duplicated rows", f"{stats.num_duplicated_rows:,}"),
-        _make_field("targets", ", ".join(raw.target_names)),
-        *(_make_field(*task.split(": ", maxsplit=1)) for task in stats.tasks),
-        _make_field("license", raw.info.license),
-        *([] if raw.info.source is None else [_make_field("source", raw.info.source)]),
-        _make_warning(
-            "The license and metadata may be inaccurate or out of date: check the original source."
-        ),
-    ]
-    table = _make_table()
-    table.add_column("column", style="bold", overflow="fold")
-    # The types and the counts are short, so they are not wrapped: the other columns give the space.
-    for name, style in (("type", "green"), ("column type", "magenta")):
-        table.add_column(name, style=style, overflow="fold", no_wrap=True)
-    for name in ("nulls", "missing", "distinct"):
-        table.add_column(name, justify="right", overflow="fold", no_wrap=True)
-    ranges = _make_table()
-    ranges.add_column("column", style="bold", overflow="fold")
-    for name in ("min", "max", "mean", "std"):
-        ranges.add_column(name, justify="right", overflow="fold")
-    for column in stats.columns:
-        table.add_row(
-            Text(column.name),
-            Text(column.dtype),
-            Text(column.column_type),
-            _make_count(column.nulls),
-            _make_count(column.missing),
-            Text(str(column.distinct)),
-        )
-        # Only numbers and dates have a range, and only some of them a mean.
-        if column.minimum:
-            ranges.add_row(
-                Text(column.name),
-                Text(column.minimum),
-                Text(column.maximum),
-                Text(column.mean),
-                Text(column.std),
-            )
-    _print_panel(
-        _make_title("dataset", raw.info.name),
-        _make_box("info", Group(*lines)),
-        _make_box("columns", table),
-        *([_make_box("statistics", ranges)] if ranges.row_count else []),
-        console=console,
-    )
+    write_report(make_summary_report(raw), console=console)
 
 
 def print_overview(info: DatasetInfo, *, console: Console | None = None) -> None:
     r"""Display the overview of a dataset from what it declares, with
     ``rich``.
 
-    It shows the number of rows if it is declared, the targets and their
-    tasks, the license, the source if it is declared and a table of the
-    columns with their types and roles, in the order of the
-    declaration. Nothing is downloaded or read.
+    It shows what ``format_overview`` gives, in a panel. Nothing is
+    downloaded or read.
 
     Args:
         info: The declaration of the dataset.
@@ -211,35 +166,7 @@ def print_overview(info: DatasetInfo, *, console: Console | None = None) -> None
         ```
     """
     check_rich()
-    tasks = info.tasks
-    targets = ", ".join(f"{name} ({tasks[name]})" for name in info.targets)
-    lines = [
-        *([] if info.num_rows is None else [_make_field("rows", f"{info.num_rows:,}")]),
-        _make_field("targets", targets or "none"),
-        _make_field("license", info.license),
-        *([] if info.source is None else [_make_field("source", info.source)]),
-        _make_warning(
-            "The license and metadata may be inaccurate or out of date: check the original source."
-        ),
-    ]
-    table = _make_table()
-    table.add_column("column", style="bold", overflow="fold")
-    table.add_column("type", style="green", overflow="fold", no_wrap=True)
-    table.add_column("column type", style="magenta", overflow="fold", no_wrap=True)
-    table.add_column("roles", style="yellow", overflow="fold")
-    for name, column in info.columns.items():
-        table.add_row(
-            Text(name),
-            Text(info.schema[name].base_type().__name__),
-            Text(str(column.type or "")),
-            Text(", ".join(column.roles)),
-        )
-    _print_panel(
-        _make_title("dataset", info.name),
-        _make_box("info", Group(*lines)),
-        _make_box("columns", table),
-        console=console,
-    )
+    write_report(make_overview_report(info), console=console)
 
 
 def print_catalog(
@@ -247,12 +174,8 @@ def print_catalog(
 ) -> None:
     r"""Display the catalog of datasets with ``rich``.
 
-    It shows what ``format_catalog`` gives, without the numbers of
-    leaking columns and the sources, in a panel with the table of the
-    datasets, where the license of each one is a column.
-    The title of the panel gives the number of datasets.
-    ``print_overview`` gives the source of a dataset. Nothing is
-    downloaded or read.
+    It shows what ``format_catalog`` gives, in a panel, with the license
+    of each dataset in the table. Nothing is downloaded or read.
 
     Args:
         infos: The declarations of the datasets. ``None`` means the
@@ -273,35 +196,7 @@ def print_catalog(
         ```
     """
     check_rich()
-    infos = resolve_infos(infos)
-    table = _make_table()
-    # The licenses take several lines, so a blank line separates the datasets.
-    table.show_lines = True
-    # The names and the counts are short, so they are not wrapped: the other columns give the space.
-    table.add_column("name", style="bold", overflow="fold", no_wrap=True)
-    for name in ("rows", "features"):
-        table.add_column(name, justify="right", overflow="fold", no_wrap=True)
-    table.add_column("tasks", style="magenta", overflow="fold")
-    table.add_column("license", overflow="fold")
-    for info, row in zip(infos, compute_catalog(infos), strict=True):
-        table.add_row(
-            Text(row.name),
-            Text("" if row.num_rows is None else f"{row.num_rows:,}"),
-            Text(str(row.num_features)),
-            Text(", ".join(row.tasks)),
-            Text(info.license),
-        )
-    title = _make_title("dataset catalog")
-    noun = "dataset" if len(infos) == 1 else "datasets"
-    title.append(f": {len(infos)} {noun}", style="bold cyan")
-    _print_panel(
-        title,
-        table,
-        _make_warning(
-            "The licenses and metadata may be inaccurate or out of date: check the original sources."
-        ),
-        console=console,
-    )
+    write_report(make_catalog_report(infos), console=console)
 
 
 def print_status(
@@ -373,32 +268,6 @@ def print_check_report(report: CheckReport, *, console: Console | None = None) -
     """
     check_rich()
     write_report(make_check_report(report), console=console)
-
-
-def _make_title(label: str, name: str = "") -> Text:
-    r"""Make the title of the panel of a display.
-
-    Args:
-        label: The first part of the title, in bold.
-        name: The name shown after it, in bold cyan. It is left out if it
-            is empty.
-
-    Returns:
-        The title.
-
-    Example:
-        ```pycon
-        >>> from xaidata.display.rich import _make_title
-        >>> _make_title("dataset", "toy").plain
-        'dataset toy'
-
-        ```
-    """
-    title = Text(label, style="bold")
-    if name:
-        title.append(" ")
-        title.append(name, style="bold cyan")
-    return title
 
 
 def _make_field(label: str, value: str) -> Text:
@@ -473,8 +342,8 @@ def _make_report_table(table: model.Table) -> Table:
 
     Returns:
         The table. The text of a cell is shown as it is: it is not read
-            as markup. The columns aligned on the right hold short values,
-            so they are not wrapped.
+            as markup. A cell that is wider than its column is folded, so
+            nothing is cut.
 
     Example:
         ```pycon
@@ -486,11 +355,11 @@ def _make_report_table(table: model.Table) -> Table:
         ```
     """
     result = _make_table()
+    # The long texts take several lines, so a line separates the rows.
+    result.show_lines = bool(table.below)
     for header in table.headers:
-        right = header in table.right
-        result.add_column(
-            header, justify="right" if right else "left", overflow="fold", no_wrap=right
-        )
+        justify = "right" if header in table.right else "left"
+        result.add_column(header, justify=justify, overflow="fold")
     for row in table.rows:
         result.add_row(
             *(
@@ -499,27 +368,6 @@ def _make_report_table(table: model.Table) -> Table:
             )
         )
     return result
-
-
-def _make_box(title: str, content: RenderableType) -> Panel:
-    r"""Make the panel of a part of a display.
-
-    Args:
-        title: The name of the part.
-        content: What the part shows.
-
-    Returns:
-        The panel, with a dim border.
-
-    Example:
-        ```pycon
-        >>> from xaidata.display.rich import _make_box
-        >>> _make_box("info", "text").border_style
-        'dim'
-
-        ```
-    """
-    return Panel(content, title=Text(title), title_align="left", border_style="dim")
 
 
 def _print_panel(
@@ -556,23 +404,3 @@ def _print_panel(
             expand=False,
         )
     )
-
-
-def _make_count(count: int) -> Text:
-    r"""Make the cell of a number of nulls or of missing values.
-
-    Args:
-        count: The number.
-
-    Returns:
-        The number, highlighted if it is not zero.
-
-    Example:
-        ```pycon
-        >>> from xaidata.display.rich import _make_count
-        >>> _make_count(2).style
-        'bold yellow'
-
-        ```
-    """
-    return Text(str(count), style="bold yellow" if count else "")
