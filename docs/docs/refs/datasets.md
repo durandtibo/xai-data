@@ -14,4 +14,6 @@
 
 ::: xaidata.datasets.bike_sharing
 
+::: xaidata.datasets.bank_marketing
+
 ::: xaidata.datasets.registry

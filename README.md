@@ -104,6 +104,7 @@ data directory: give `data_dir` or set the environment variable `XAI_DATA_DIR`.
 | Dataset            | Name                 |   Rows | Features | Task                  | Declared license    |
 | ------------------ | -------------------- | -----: | -------: | --------------------- | ------------------- |
 | Adult              | `adult`              |  48842 |       13 | binary classification | CC BY 4.0           |
+| Bank Marketing     | `bank_marketing`     |  45211 |       15 | binary classification | CC BY 4.0           |
 | Bike Sharing       | `bike_sharing`       |  17379 |       12 | regression            | CC BY 4.0           |
 | California Housing | `california_housing` |  20640 |        8 | regression            | none                |
 | COMPAS             | `compas`             |   7214 |       12 | binary classification | none                |
