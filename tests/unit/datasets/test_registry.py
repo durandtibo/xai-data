@@ -17,6 +17,7 @@ from xaidata.datasets import (
     download_datasets,
     fetch_dataset,
     get_dataset_class,
+    get_dataset_info,
     list_datasets,
     register_dataset,
 )
@@ -120,6 +121,31 @@ def test_get_dataset_class() -> None:
 def test_get_dataset_class_unknown_name() -> None:
     with pytest.raises(ValueError, match=r"name"):
         get_dataset_class("iris")
+
+
+######################################
+#     Tests for get_dataset_info     #
+######################################
+
+
+def test_get_dataset_info() -> None:
+    assert get_dataset_info("fico_heloc") is FicoHelocDataset.info
+
+
+@pytest.mark.usefixtures("registry")
+def test_get_dataset_info_registered_dataset() -> None:
+    register_dataset(ToyDataset)
+    assert get_dataset_info("toy") is ToyDataset.info
+
+
+def test_get_dataset_info_needs_no_data_directory(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("XAI_DATA_DIR", raising=False)
+    assert get_dataset_info("compas").name == "compas"
+
+
+def test_get_dataset_info_unknown_name() -> None:
+    with pytest.raises(ValueError, match=r"name"):
+        get_dataset_info("iris")
 
 
 ###################################

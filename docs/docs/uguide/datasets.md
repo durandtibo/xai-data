@@ -86,6 +86,7 @@ it is not covered by this property. It is kept wherever you send it.
 | Logged steps           | Downloads, the cache and loading are logged, without data values or secrets of a URL.               | `download_file`, `BaseDataset`              |
 | Configurable directory | The data directory is the argument, else `XAI_DATA_DIR`. There is no default.                       | `get_data_dir`                              |
 | Light                  | Only `xaidata.display` imports an optional library, and a plain install loads every dataset.        | lazy imports, package checks                |
+| Discoverable           | What is needed to load, describe and split a dataset is in `xaidata.datasets`, `core` and `display`. | the exports                                 |
 | Extensible             | A new dataset is one class with `info`, `files` and `read`. It gets the checks for free.            | `BaseDataset`, the registry                 |
 | Documented as declared | The tables of datasets in the documentation give what the datasets declare.                         | an integration test                         |
 | Layered                | `display` uses `datasets`, then `core`, then `utils`, never the reverse.                            | import-linter                               |
@@ -193,8 +194,9 @@ of missing values and descriptions, and the positive classes of its targets, wit
 anything:
 
 ```pycon
+>>> from xaidata.datasets import get_dataset_info
 >>> from xaidata.display import format_overview
->>> print(format_overview(raw.info))  # doctest: +SKIP
+>>> print(format_overview(get_dataset_info("compas")))  # doctest: +SKIP
 
 ```
 

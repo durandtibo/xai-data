@@ -38,10 +38,10 @@ After the installation, look at what a dataset declares. This downloads nothing:
 >>> import xaidata
 >>> xaidata.__version__
 '...'
->>> from xaidata.datasets import get_dataset_class, list_datasets
+>>> from xaidata.datasets import get_dataset_info, list_datasets
 >>> "compas" in list_datasets()
 True
->>> get_dataset_class("california_housing").info.feature_names()
+>>> get_dataset_info("california_housing").feature_names()
 ('AveBedrms', 'AveOccup', 'AveRooms', 'HouseAge', 'Latitude', 'Longitude', 'MedInc', 'Population')
 
 ```

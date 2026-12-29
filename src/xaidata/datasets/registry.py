@@ -12,6 +12,7 @@ __all__ = [
     "download_datasets",
     "fetch_dataset",
     "get_dataset_class",
+    "get_dataset_info",
     "list_datasets",
     "register_dataset",
     "resolve_names",
@@ -34,6 +35,7 @@ from xaidata.datasets.fico import FicoHelocDataset
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from xaidata.core.info import DatasetInfo
     from xaidata.core.raw import RawData
 
 logger: logging.Logger = logging.getLogger(__name__)
@@ -133,6 +135,35 @@ def get_dataset_class(name: str) -> type[BaseDataset]:
     """
     validate_in(name, list_datasets(), name="name")
     return _REGISTRY[name]
+
+
+def get_dataset_info(name: str) -> DatasetInfo:
+    r"""Return what a dataset declares.
+
+    No data directory is needed, and nothing is downloaded or read.
+
+    The license and the other information given here may be inaccurate
+    or out of date: check the original source, and that its terms allow
+    your use case.
+
+    Args:
+        name: The name of the dataset, see ``list_datasets``.
+
+    Returns:
+        The declaration.
+
+    Raises:
+        ValueError: if the name is unknown.
+
+    Example:
+        ```pycon
+        >>> from xaidata.datasets import get_dataset_info
+        >>> get_dataset_info("compas").targets
+        ('two_year_recid',)
+
+        ```
+    """
+    return get_dataset_class(name).info
 
 
 def list_datasets() -> tuple[str, ...]:

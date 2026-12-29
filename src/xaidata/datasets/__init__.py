@@ -22,6 +22,7 @@ __all__ = [
     "download_datasets",
     "fetch_dataset",
     "get_dataset_class",
+    "get_dataset_info",
     "list_datasets",
     "register_dataset",
 ]
@@ -34,6 +35,7 @@ from xaidata.datasets.registry import (
     download_datasets,
     fetch_dataset,
     get_dataset_class,
+    get_dataset_info,
     list_datasets,
     register_dataset,
 )
