@@ -62,9 +62,12 @@ dataset. `raw.info.tasks` gives the task of each target (`regression`, `binary_c
 gives the positive class of a binary target.
 
 A `Column` refuses a declaration that contradicts itself: the levels of a `pl.Enum` are its
-categories, the `levels` and `missing_codes` are values of the `dtype`, and `NaN` is not a code.
+categories, the `levels` and `missing_codes` are values of the `dtype`, a null is in neither of them,
+`NaN` is not a code and a role is written once. A target has no role but `sensitive`, so it cannot be
+an identifier, a date, a text, redundant or leaking.
 `roles`, `levels`, `missing_codes`, `types` and `exclude_roles` are tuples: a string or a list raises
-a `TypeError`.
+a `TypeError`, as do a column name or a `source` that is not a string and a `version` or a `num_rows`
+that is not an `int`.
 
 The `dtype` of a `Column` matches one type only. A class is stored as its instance with the
 defaults of `polars`, so `pl.Datetime` is in microseconds without time zone, and a class that needs a
