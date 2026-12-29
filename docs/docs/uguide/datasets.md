@@ -440,15 +440,13 @@ check `readable file` only. A damaged file can make `polars` print a panic messa
 error, and some corrupted files abort the process, which Python cannot catch. `report.results` has the `name`, `passed` and `detail` of each check, and
 `report.raise_if_failed()` raises an error that names every failed check.
 
-| Check                  | Passes if                                                                              |
-| ---------------------- | -------------------------------------------------------------------------------------- |
-| readable file          | the Parquet file can be read (only for the `check` and `load` of a dataset)            |
-| rows                   | there is at least one row, and `info.num_rows` rows if it is declared                  |
-| number of columns      | the frame has as many columns as `info.columns`                                        |
-| column names and order | the names are the ones of `info.columns`, in their order                               |
-| column types           | each declared column is present with its `dtype`                                       |
-| targets                | each target is present, without null and without `NaN`                                 |
-| levels                 | each column with `levels` is present, with no value outside them and the missing codes |
+| Check         | Passes if                                                                              |
+| ------------- | -------------------------------------------------------------------------------------- |
+| readable file | the Parquet file can be read (only for the `check` and `load` of a dataset)            |
+| rows          | there is at least one row, and `info.num_rows` rows if it is declared                  |
+| columns       | the names, types and order of the columns are the ones of `info.schema`                |
+| targets       | each target is present, without null and without `NaN`                                 |
+| levels        | each column with `levels` is present, with no value outside them and the missing codes |
 
 `raw.check()` runs the same checks, except `readable file`, on a frame that is already in memory,
 for example after a change in place. A `RawData` verifies the names and types of the columns when it

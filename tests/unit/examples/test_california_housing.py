@@ -78,7 +78,7 @@ def test_main_shows_the_checks(caplog: pytest.LogCaptureFixture) -> None:
     raw = RawData(pl.DataFrame({"x": [1.0, 2.0, 3.0], "y": [1.0, 2.0, 4.0]}), info)
     with patch("examples.california_housing.fetch_dataset", return_value=raw):
         main()
-    assert "column names and order" in caplog.text
+    assert "4 of 4 checks passed" in caplog.text
 
 
 def test_run_as_a_script(caplog: pytest.LogCaptureFixture) -> None:

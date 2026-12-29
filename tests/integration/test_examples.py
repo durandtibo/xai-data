@@ -30,7 +30,7 @@ def test_california_housing_example(tmp_path: Path, caplog: pytest.LogCaptureFix
     frame.cast(pl.Schema(dataset.info.schema)).write_parquet(dataset.cache_path)
     caplog.set_level(logging.INFO)
     module.main(data_dir=tmp_path, download=False)
-    assert "column names and order" in caplog.text
+    assert "4 of 4 checks passed" in caplog.text
     assert "8 features, 16,512 training rows, 4,128 test rows" in caplog.text
 
 
