@@ -8,8 +8,8 @@ declares, the report of the checks of its data and its summary.
 
 Run it from the root of the repository, with the ``dev`` dependency
 group, which ``uv run`` installs by default and which has ``rich``. The
-data directory is given by the environment variable ``XAI_DATA_DIR``,
-which must be set:
+data directory is given by ``XAI_DATA_DIR``, which must be set in the
+environment or in a ``.env`` file of the current working directory:
 
 ```shell
 XAI_DATA_DIR=~/data/xaidata uv run python examples/datasets_overview.py
@@ -29,6 +29,7 @@ import os
 from typing import TYPE_CHECKING
 
 from coola.display.colorlog import configure_colorlog_logging
+from dotenv import load_dotenv
 
 from xaidata.core.data_dir import DATA_DIR_ENV_VAR
 from xaidata.datasets import download_datasets, get_dataset_class, list_datasets
@@ -113,4 +114,5 @@ def main(*, data_dir: Path | str, console: Console | None = None) -> None:
 
 if __name__ == "__main__":
     configure_colorlog_logging(level=logging.INFO)
+    load_dotenv(".env")
     main(data_dir=os.environ[DATA_DIR_ENV_VAR])

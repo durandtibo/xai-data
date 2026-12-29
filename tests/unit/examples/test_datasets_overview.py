@@ -142,13 +142,30 @@ def test_main_downloads_the_datasets(tmp_path: Path, mock_download: Mock) -> Non
 @rich_available
 def test_run_as_a_script(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("XAI_DATA_DIR", str(tmp_path))
-    with patch("xaidata.datasets.download_datasets") as mock:
+    # The ``.env`` file of the developer must not give the data directory.
+    with patch("dotenv.load_dotenv"), patch("xaidata.datasets.download_datasets") as mock:
         runpy.run_path(str(SCRIPT), run_name="__main__")
     mock.assert_called_once_with(data_dir=str(tmp_path))
 
 
 @rich_available
+def test_run_as_a_script_loads_the_env_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("XAI_DATA_DIR")
+
+    def load(path: str) -> None:
+        monkeypatch.setenv("XAI_DATA_DIR", f"from-{path}")
+
+    with (
+        patch("dotenv.load_dotenv", side_effect=load),
+        patch("xaidata.datasets.download_datasets", side_effect=KeyboardInterrupt("stop")) as mock,
+        pytest.raises(KeyboardInterrupt, match=r"stop"),
+    ):
+        runpy.run_path(str(SCRIPT), run_name="__main__")
+    mock.assert_called_once_with(data_dir="from-.env")
+
+
+@rich_available
 def test_run_as_a_script_without_data_dir(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("XAI_DATA_DIR")
-    with pytest.raises(KeyError, match=r"XAI_DATA_DIR"):
+    with patch("dotenv.load_dotenv"), pytest.raises(KeyError, match=r"XAI_DATA_DIR"):
         runpy.run_path(str(SCRIPT), run_name="__main__")
