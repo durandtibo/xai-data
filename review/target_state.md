@@ -22,7 +22,29 @@ one as its source gives it, in a canonical row order, with what is declared abou
 design choice below exists to make one of these properties true **by construction**, not by the
 discipline of each dataset.
 
-### 1.1 The data
+### 1.1 Safe by default
+
+This property is the one that the others serve when a user passes no option.
+
+| Property        | Statement                                                                                                                                                  | Enforced by                 | Today           |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | --------------- |
+| Safe by default | A call without options uses only verified data, gives no leaking feature and shows no value in an error or a `repr`. Anything less safe is asked for explicitly. | the defaults of each function | partly (F3, F4, F7) |
+
+It has three deliberate exceptions, where another property wins. Each one is stated in the guide and
+in the docstrings of the datasets that it affects:
+
+- **Sensitive columns are features** (`sex`, `race`, `age` and `age_cat` of COMPAS). Fairness and
+  explanation studies need them, and leaving them out does not remove their proxies.
+  `exclude_roles=("sensitive",)` leaves them out.
+- **The rows are sorted, not shuffled,** so a split by slicing is biased (the first 1000 rows of
+  FICO HELOC are all `Good`). A default shuffle would need a hidden seed. `shuffle_rows` comes first.
+- **Codes of missing values stay in the frame** (-7, -8 and -9 of FICO HELOC look like numbers),
+  because the values are the ones of the source. `replace_missing_values` replaces them.
+
+`show_summary` is an explicit request to describe the data: it gives ranges and target counts, so it
+is not covered by this property.
+
+### 1.2 The data
 
 | Property              | Statement                                                                                                        | Enforced by                     | Today       |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------- | ----------- |
@@ -33,7 +55,7 @@ discipline of each dataset.
 | Pinned                | Every downloaded file, of the package, of a user's dataset or of a test, is checked against a SHA-256 digest.    | `RemoteFile`, `download_file`   | yes         |
 | Cross-checked sources | When a dataset has a second independent source, a weekly test says if both still give the same data.             | `tests/downloads/`              | yes         |
 
-### 1.2 The declarations
+### 1.3 The declarations
 
 | Property                | Statement                                                                                                              | Enforced by                        | Today       |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ----------- |
@@ -44,7 +66,7 @@ discipline of each dataset.
 | Honest about licenses   | `license` states only what the source declares, and the user is given the page of the original source.                  | `DatasetInfo`, integration tests   | yes         |
 | Immutable declarations  | `DatasetInfo`, `Column` and the check reports are frozen and hashable.                                                  | dataclasses, `FrozenDict`          | partly (F10) |
 
-### 1.3 Verification and errors
+### 1.4 Verification and errors
 
 | Property                | Statement                                                                                                      | Enforced by                     | Today       |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------- | ----------- |
@@ -54,7 +76,7 @@ discipline of each dataset.
 | No value shown          | A report, a `repr` and an error raised by `xaidata` give names, types and counts, never a value of the data.   | `describe_dtype`, `download`    | no (F3, F4) |
 | Actionable errors       | An error names the dataset and what to do, and what it says to do is possible from the function that was called. | `BaseDataset`, the registry     | partly (F5, F11) |
 
-### 1.4 The disk, the network and the installation
+### 1.5 The disk, the network and the installation
 
 | Property                 | Statement                                                                                        | Enforced by                 | Today |
 | ------------------------ | ------------------------------------------------------------------------------------------------ | --------------------------- | ----- |
@@ -68,7 +90,7 @@ discipline of each dataset.
 | Extensible               | A new dataset is one class with `info`, `files` and `read`. It gets the checks for free.         | `BaseDataset`, the registry | yes   |
 | Layered                  | `datasets` uses `core`, which uses `utils`, never the reverse.                                   | import-linter               | yes   |
 
-### 1.5 Not guaranteed, and documented as such
+### 1.6 Not guaranteed, and documented as such
 
 - **The correctness of the declarations.** Types and roles, including `leakage`, are a judgement.
 - **The values of a file on the disk.** A changed value that keeps the shape, types, targets and
@@ -79,6 +101,7 @@ discipline of each dataset.
 - **The availability of a source.**
 - **The messages of the code of a dataset.** `read` of a user's dataset raises what it raises, apart
   from the errors of `polars`, which `download` replaces.
+- **That a default is fair or fit for a model.** See the exceptions of §1.1.
 - **The immutability of the frame.** `RawData` does not copy it.
 - **The order of the source.** It is not kept.
 - **Splits, encodings and tensors.** They depend on the model and the experiment.
@@ -228,6 +251,8 @@ def feature_names(
 ```
 
 - The Properties section of the guide becomes the tables of §1, without the last column.
+- The three exceptions of §1.1 are stated in the guide, and in the docstrings of COMPAS (sensitive
+  columns) and FICO HELOC (sorted rows, missing codes).
 
 ## 5. Public API after the change
 
@@ -257,7 +282,7 @@ One branch and one pull request per step, stacked where a step needs the previou
 | 3    | **No value in errors:** `describe_dtype`, the errors of `read`, `RawData` and `Column`.  | F3, F4      | yes      | 2     |
 | 4    | **Strict declarations:** tuples, the digest, the hash, the registration.                 | F6, F9-F11  | yes      |       |
 | 5    | **Features without leakage,** the COMPAS docstring and the guide.                        | F7          | yes      | 4     |
-| 6    | **Documentation:** the variant rule, the loading example, the properties.                | F8, F12     | no       | 1-5   |
+| 6    | **Documentation:** variant rule, loading example, properties, exceptions of §1.1.        | F8, F12     | no       | 1-5   |
 
 ## 7. Tests and gates
 
@@ -305,6 +330,10 @@ file? _Recommended: no._ It needs a second file per dataset and a hash at every 
 that needs a damaged disk. Removing the file and fetching again repairs it.
 
 **D5. `force` on `fetch`, or an automatic rebuild of a bad file?** _Recommended: `force`,_ see §4.4.
+
+**D6. Keep the three exceptions to "Safe by default"?** _Recommended: yes,_ see §1.1. Alternatives:
+leave the sensitive columns out unless asked for, or replace the missing codes in `load`, which would
+give up "Raw".
 
 ## 9. Not covered
 
