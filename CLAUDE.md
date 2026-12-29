@@ -3,8 +3,7 @@
 ## Project
 
 `xaidata` prepares popular tabular datasets used in explainable AI (XAI) papers. It is at an early
-stage. The dependencies are `coola`, `polars` and `rich`
-(see `pyproject.toml`).
+stage. The dependencies are `coola` and `polars` (see `pyproject.toml`).
 
 ## Environment
 
@@ -64,19 +63,6 @@ stage. The dependencies are `coola`, `polars` and `rich`
   the code. Add a new module to its `refs/` page.
 - The `pycon` blocks of the Markdown files run as doctests (`inv test.doctest`), and
   `inv doc.build` must pass without warnings.
-
-## Displays
-
-A display is anything a user asks to see, such as a summary, an overview or a report. Progress and
-status messages are not displays: they stay plain `logging` messages.
-
-- Build a display with `rich`, wherever structure or colour makes it clearer (tables, boxes).
-- Send it through `logging`, as one record, with `xaidata.utils.render.log_renderable`. Do not
-  print it to the console directly.
-- Use `make_table` and `make_panel` of `xaidata.utils.render`, so that no cell or title is
-  truncated and brackets are not read as markup.
-- The logged text has no colour. Colour is added by `RichColorFormatter` on the handlers of a
-  terminal, so it must never be the only carrier of an information.
 
 ## Datasets
 

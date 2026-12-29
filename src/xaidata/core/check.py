@@ -14,9 +14,8 @@ from typing import TYPE_CHECKING
 
 import polars as pl
 
-from xaidata.core.display import build_check_report
+from xaidata.core.display import make_check_report
 from xaidata.utils.dtype import describe_dtype
-from xaidata.utils.render import log_renderable
 
 if TYPE_CHECKING:
     from xaidata.core.info import Column, DatasetInfo
@@ -122,7 +121,7 @@ class CheckReport:
 
             ```
         """
-        log_renderable(logger, build_check_report(self))
+        logger.info("%s", make_check_report(self))
 
 
 def check_frame(frame: pl.DataFrame, info: DatasetInfo) -> CheckReport:
