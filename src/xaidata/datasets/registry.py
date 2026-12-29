@@ -95,7 +95,9 @@ def register_dataset(cls: type[BaseDataset], *, exist_ok: bool = False) -> None:
     if not (isinstance(cls, type) and issubclass(cls, BaseDataset)) or inspect.isabstract(cls):
         msg = f"Cannot register {cls!r}: it must be a subclass of BaseDataset that implements read"
         raise TypeError(msg)
-    _REGISTRY.register(cls.validate_info(), cls, exist_ok=exist_ok)
+    name = cls.validate_info()
+    _REGISTRY.register(name, cls, exist_ok=exist_ok)
+    logger.debug("Registered dataset %r: %s", name, cls.__qualname__)
 
 
 def get_dataset_class(name: str) -> type[BaseDataset]:

@@ -229,3 +229,40 @@ def test_get_data_dir_ignores_parent_env_file(
     monkeypatch.chdir(child)
     monkeypatch.delenv("XAI_DATA_DIR", raising=False)
     assert get_data_dir() == Path.home().joinpath(".cache", "xaidata", "datasets").resolve()
+
+
+def test_get_data_dir_logs_argument(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.DEBUG, logger="xaidata")
+    path = get_data_dir(tmp_path)
+    assert caplog.messages == [f"Data directory from the data_dir argument: {path}"]
+
+
+def test_get_data_dir_logs_environment_variable(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setenv("XAI_DATA_DIR", str(tmp_path))
+    caplog.set_level(logging.DEBUG, logger="xaidata")
+    path = get_data_dir()
+    assert caplog.messages == [f"Data directory from the environment variable XAI_DATA_DIR: {path}"]
+
+
+@dotenv_available
+def test_get_data_dir_logs_env_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.delenv("XAI_DATA_DIR", raising=False)
+    monkeypatch.chdir(tmp_path)
+    tmp_path.joinpath(".env").write_text(f"XAI_DATA_DIR={tmp_path}\n")
+    caplog.set_level(logging.DEBUG, logger="xaidata")
+    path = get_data_dir()
+    assert caplog.messages == [f"Data directory from the .env file: {path}"]
+
+
+def test_get_data_dir_logs_default(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.delenv("XAI_DATA_DIR", raising=False)
+    monkeypatch.chdir(tmp_path)
+    caplog.set_level(logging.DEBUG, logger="xaidata")
+    path = get_data_dir()
+    assert caplog.messages == [f"Data directory from the default: {path}"]

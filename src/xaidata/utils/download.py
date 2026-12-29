@@ -13,6 +13,7 @@ import urllib.request
 from http.client import HTTPException, InvalidURL
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit, urlunsplit
 
 from coola.validation import validate_ge
 
@@ -62,6 +63,35 @@ def _is_transient(error: Exception) -> bool:
         return False
     reason = error.reason if isinstance(error, urllib.error.URLError) else error
     return isinstance(reason, (TimeoutError, ConnectionError, socket.gaierror, HTTPException))
+
+
+def _redact_url(url: str) -> str:
+    r"""Hide the parts of a URL that can hold a secret, to log it.
+
+    Args:
+        url: The URL.
+
+    Returns:
+        The URL where the user information and the query are replaced by
+            ``***``, and without fragment. A URL that cannot be parsed
+            is replaced by ``<invalid URL>``.
+
+    Example:
+        ```pycon
+        >>> from xaidata.utils.download import _redact_url
+        >>> _redact_url("https://user:pass@example.com/data.csv?token=abc")
+        'https://***@example.com/data.csv?***'
+
+        ```
+    """
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return "<invalid URL>"
+    _, separator, host = parts.netloc.rpartition("@")
+    netloc = f"***@{host}" if separator else host
+    query = "***" if parts.query else ""
+    return urlunsplit((parts.scheme, netloc, parts.path, query, ""))
 
 
 def _copy_url(
@@ -129,9 +159,11 @@ def download_file(
     5xx) is tried again. The other failures, such as a missing file
     (404) or an unexpected content, are not.
 
-    The start of the download, each new attempt and the saved file are
-    logged at the ``INFO`` level, with the name of the file, not its
-    URL.
+    The start of the download (the URL and ``path``), each new attempt
+    and the saved file (its size and the duration) are logged at the
+    ``INFO`` level, and the verified digest at the ``DEBUG`` level. The
+    user information and the query of the URL, which can hold a secret,
+    are not logged.
 
     Args:
         url: The ``http``, ``https`` or ``file`` URL of the file.
@@ -170,7 +202,8 @@ def download_file(
         opener.add_handler(handler())
     with TemporaryDirectory(dir=path.parent) as directory:
         temporary = Path(directory) / path.name
-        logger.info("Downloading %s", path.name)
+        logger.info("Downloading %s to %s", _redact_url(url), path)
+        start = time.perf_counter()
         attempt = 0
         while True:
             try:
@@ -186,10 +219,15 @@ def download_file(
                     msg = f"invalid {problem} {url}: {error!r}"
                     raise OSError(msg) from error
                 wait = delay * 2**attempt
+                reason = type(error).__name__
+                if isinstance(error, urllib.error.HTTPError):
+                    reason = f"{reason} {error.code}"
                 logger.info(
-                    "Download of %s failed (%s): new attempt in %s s",
+                    "Download of %s failed (%s): new attempt %d of %d in %s s",
                     path.name,
-                    type(error).__name__,
+                    reason,
+                    attempt + 1,
+                    retries,
                     wait,
                 )
             time.sleep(wait)
@@ -199,5 +237,9 @@ def download_file(
         if digest != sha256:
             msg = f"invalid hash value for {url} (expected {sha256}, received {digest})"
             raise RuntimeError(msg)
+        logger.debug("Verified the SHA-256 digest of %s: %s", path.name, digest)
+        size = temporary.stat().st_size
         temporary.replace(path)
-    logger.info("Downloaded %s", path.name)
+    logger.info(
+        "Downloaded %s (%s bytes) in %.1f s", path.name, f"{size:,}", time.perf_counter() - start
+    )
