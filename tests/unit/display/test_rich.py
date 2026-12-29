@@ -78,6 +78,13 @@ def get_output(console: Console) -> str:
 ###################################
 
 
+def test_print_summary_without_range_has_no_statistics() -> None:
+    info = DatasetInfo(license="CC0", name="toy", columns={"x": Column(pl.String, "categorical")})
+    console = make_console()
+    print_summary(RawData(pl.DataFrame({"x": ["a"]}), info), console=console)
+    assert "statistics" not in get_output(console)
+
+
 def test_print_summary() -> None:
     console = make_console()
     print_summary(make_raw(), console=console)
@@ -93,10 +100,16 @@ def test_print_summary() -> None:
         "│ │ The license and metadata may be inaccurate or out of date: check the original source. │ │\n"
         "│ ╰───────────────────────────────────────────────────────────────────────────────────────╯ │\n"
         "│ ╭─ columns ─────────────────────────────────────────────────────────────────────────────╮ │\n"
-        "│ │ column  type   column type  nulls  missing  distinct  min   max                       │ │\n"
-        "│ │ ───────────────────────────────────────────────────────────────                       │ │\n"
-        "│ │ age     Int64  numerical        1        1         2   30  2000                       │ │\n"
-        "│ │ y       Int64  categorical      0        0         2    0     1                       │ │\n"
+        "│ │ column  type   column type  nulls  missing  distinct                                  │ │\n"
+        "│ │ ────────────────────────────────────────────────────                                  │ │\n"
+        "│ │ age     Int64  numerical        1        1         2                                  │ │\n"
+        "│ │ y       Int64  categorical      0        0         2                                  │ │\n"
+        "│ ╰───────────────────────────────────────────────────────────────────────────────────────╯ │\n"
+        "│ ╭─ statistics ──────────────────────────────────────────────────────────────────────────╮ │\n"
+        "│ │ column  min   max  mean   std                                                         │ │\n"
+        "│ │ ─────────────────────────────                                                         │ │\n"
+        "│ │ age      30  2000  1015  1393                                                         │ │\n"
+        "│ │ y         0     1                                                                     │ │\n"
         "│ ╰───────────────────────────────────────────────────────────────────────────────────────╯ │\n"
         "╰───────────────────────────────────────────────────────────────────────────────────────────╯\n"
     )

@@ -20,8 +20,11 @@ __all__ = [
     "resolve_infos",
 ]
 
+import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
+
+import polars as pl
 
 from xaidata.core.missing import find_missing_codes
 from xaidata.datasets import get_dataset_class, list_datasets
@@ -30,8 +33,6 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
     from datetime import datetime
     from pathlib import Path
-
-    import polars as pl
 
     from xaidata.core.info import Column, DatasetInfo, TaskType
     from xaidata.core.raw import RawData
@@ -52,11 +53,15 @@ class ColumnStats:
         distinct: The number of distinct values, without the nulls.
         minimum: The minimum of numbers and dates, else an empty string.
         maximum: The maximum of numbers and dates, else an empty string.
+        mean: The mean of a numerical column of numbers, without the
+            missing values and ``NaN``, else an empty string.
+        std: The sample standard deviation of the same values, or an
+            empty string if there are fewer than two.
 
     Example:
         ```pycon
         >>> from xaidata.display.stats import ColumnStats
-        >>> ColumnStats("age", "Int64", "numerical", 0, 0, 1, "20", "20").name
+        >>> ColumnStats("age", "Int64", "numerical", 0, 0, 1, "20", "20", "20", "").name
         'age'
 
         ```
@@ -70,6 +75,8 @@ class ColumnStats:
     distinct: int
     minimum: str
     maximum: str
+    mean: str
+    std: str
 
 
 @dataclass(frozen=True)
@@ -238,17 +245,22 @@ def compute_summary(raw: RawData) -> SummaryStats:
     columns = []
     for series in raw.frame.iter_columns():
         minimum, maximum = _format_range(series)
-        codes = find_missing_codes(series, declared[series.name].missing_codes)
+        column = declared[series.name]
+        codes = find_missing_codes(series, column.missing_codes)
+        # Numbers can encode categories, which have no mean.
+        mean, std = _format_moments(series.filter(~codes) if column.type == "numerical" else None)
         columns.append(
             ColumnStats(
                 name=series.name,
                 dtype=series.dtype.base_type().__name__,
-                column_type=_format_type(declared[series.name]),
+                column_type=_format_type(column),
                 nulls=series.null_count(),
                 missing=series.null_count() + int(codes.sum()),
                 distinct=series.drop_nulls().n_unique(),
                 minimum=minimum,
                 maximum=maximum,
+                mean=mean,
+                std=std,
             )
         )
     return SummaryStats(
@@ -404,6 +416,38 @@ def _format_range(series: pl.Series) -> tuple[str, str]:
     if series.dtype.is_float():
         return f"{minimum:.6g}", f"{maximum:.6g}"
     return str(minimum), str(maximum)
+
+
+def _format_moments(series: pl.Series | None) -> tuple[str, str]:
+    r"""Format the mean and the standard deviation of a column.
+
+    Args:
+        series: The values of the column, without the codes of missing
+            values, or ``None`` for a column that has no mean.
+
+    Returns:
+        The mean and the sample standard deviation of the values that
+            are not null nor ``NaN``. Each one is an empty string if it
+            cannot be computed or is not finite, and both are if the
+            column is not numeric.
+
+    Example:
+        ```pycon
+        >>> import polars as pl
+        >>> from xaidata.display.stats import _format_moments
+        >>> _format_moments(pl.Series([3, None, 1]))
+        ('2', '1.41421')
+
+        ```
+    """
+    if series is None or not series.dtype.is_numeric():
+        return "", ""
+    values = series.cast(pl.Float64).drop_nulls().drop_nans()
+    mean, std = (
+        f"{value:.6g}" if isinstance(value, float) and math.isfinite(value) else ""
+        for value in (values.mean(), values.std())
+    )
+    return mean, std
 
 
 def _format_time(time: datetime | None) -> str:
