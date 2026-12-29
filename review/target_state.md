@@ -105,6 +105,8 @@ is not covered by this property.
 2. **Breaking changes are fine.** The package is not published on PyPI: no alias, no deprecation.
 3. **No new dependency.** `coola` and `polars`, plus the `dotenv` extra.
 4. **Adding a dataset stays cheap.** It needs no code for its checks, errors or download.
+5. **Versions stay at 1 until the first release.** A change of the frame does not increment
+   `info.version`: build a cached file again with `force=True`.
 
 ## 3. What differs today
 
