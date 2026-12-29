@@ -20,7 +20,8 @@
 | `core.check`            | `check_frame` and its report                                          |
 | `core.data_dir`         | `get_data_dir`, the directory of the datasets                         |
 | `core.missing`          | `replace_missing_values`                                              |
-| `display.stats`         | The values that the displays show                                     |
+| `display.report`        | `Report`, `Table` and `Cell`, the description of a display            |
+| `display.stats`         | The values that the displays show, and the builders of the reports    |
 | `display.text`          | The summary, the catalog and the report of the checks, in plain text  |
 | `display.rich`          | The same displays with `rich`, an optional dependency                 |
 | `datasets.registry`     | The names of the datasets and `fetch_dataset`                         |

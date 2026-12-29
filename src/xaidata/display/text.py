@@ -8,14 +8,21 @@ use case.
 
 from __future__ import annotations
 
-__all__ = ["format_catalog", "format_check_report", "format_status", "format_summary"]
+__all__ = [
+    "format_catalog",
+    "format_check_report",
+    "format_status",
+    "format_summary",
+    "to_text",
+]
 
 from typing import TYPE_CHECKING
 
 from xaidata.display.stats import (
     compute_catalog,
-    compute_status,
     compute_summary,
+    make_check_report,
+    make_status_report,
     resolve_infos,
 )
 from xaidata.utils.table import format_table
@@ -27,6 +34,38 @@ if TYPE_CHECKING:
     from xaidata.core.check import CheckReport
     from xaidata.core.info import DatasetInfo
     from xaidata.core.raw import RawData
+    from xaidata.display.report import Report
+
+
+def to_text(report: Report) -> str:
+    r"""Write the description of a display in plain text.
+
+    The title comes first, then one ``label: value`` line per field, the
+    notes and the tables. The tones are ignored.
+
+    Args:
+        report: The description.
+
+    Returns:
+        The display, on several lines.
+
+    Example:
+        ```pycon
+        >>> from xaidata.display.report import Cell, Report, Table
+        >>> from xaidata.display.text import to_text
+        >>> print(to_text(Report("toy", tables=(Table(("name",), ((Cell("a"),),)),))))
+        toy
+        name
+        ----
+        a
+
+        ```
+    """
+    lines = [report.title, *(f"{label}: {value}" for label, value in report.fields), *report.notes]
+    for table in report.tables:
+        rows = [[cell.text for cell in row] for row in table.rows]
+        lines.append(format_table(table.headers, rows, right=table.right))
+    return "\n".join(lines)
 
 
 def format_summary(raw: RawData) -> str:
@@ -184,22 +223,7 @@ def format_status(names: Iterable[str] | None = None, *, data_dir: Path | str | 
 
         ```
     """
-    statuses = compute_status(names, data_dir=data_dir)
-    rows = [
-        [
-            status.name,
-            "yes" if status.downloaded else "no",
-            status.downloaded_at,
-            str(status.version),
-            status.size,
-            status.path,
-        ]
-        for status in statuses
-    ]
-    downloaded = sum(status.downloaded for status in statuses)
-    headers = ["name", "downloaded", "downloaded at (UTC)", "version", "size", "path"]
-    title = f"{downloaded} of {len(statuses)} datasets downloaded"
-    return f"{title}\n{format_table(headers, rows, right=('version', 'size'))}"
+    return to_text(make_status_report(names, data_dir=data_dir))
 
 
 def format_check_report(report: CheckReport) -> str:
@@ -223,9 +247,4 @@ def format_check_report(report: CheckReport) -> str:
 
         ```
     """
-    rows = [
-        ["✓" if result.passed else "✗", result.name, result.detail] for result in report.results
-    ]
-    passed = sum(result.passed for result in report.results)
-    title = f"{report.dataset}: {passed} of {len(report.results)} checks passed"
-    return f"{title}\n{format_table(['', 'check', 'detail'], rows)}"
+    return to_text(make_check_report(report))

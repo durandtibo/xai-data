@@ -9,7 +9,15 @@ import polars as pl
 import pytest
 from coola.registry import Registry
 
-from xaidata.core import BaseDataset, Column, DatasetInfo, RawData, RemoteFile
+from xaidata.core import (
+    BaseDataset,
+    CheckReport,
+    CheckResult,
+    Column,
+    DatasetInfo,
+    RawData,
+    RemoteFile,
+)
 from xaidata.core.info import TaskType
 from xaidata.datasets import (
     CompasDataset,
@@ -17,10 +25,10 @@ from xaidata.datasets import (
     list_datasets,
     register_dataset,
 )
+from xaidata.display.report import Cell, Report, Table
 from xaidata.display.stats import (
     CatalogRow,
     ColumnStats,
-    DatasetStatus,
     SummaryStats,
     _format_moments,
     _format_range,
@@ -29,8 +37,9 @@ from xaidata.display.stats import (
     _format_time,
     _format_type,
     compute_catalog,
-    compute_status,
     compute_summary,
+    make_check_report,
+    make_status_report,
     resolve_infos,
 )
 
@@ -274,9 +283,41 @@ def test_format_range(series: pl.Series, expected: tuple[str, str]) -> None:
     assert _format_range(series) == expected
 
 
-####################################
-#     Tests for compute_status     #
-####################################
+#######################################
+#     Tests for make_check_report     #
+#######################################
+
+
+def test_make_check_report() -> None:
+    results = (
+        CheckResult("rows", passed=True, detail="1"),
+        CheckResult("levels", passed=False, detail="bad"),
+    )
+    assert make_check_report(CheckReport("toy", results)) == Report(
+        title="toy: 1 of 2 checks passed",
+        tables=(
+            Table(
+                ("", "check", "detail"),
+                (
+                    (Cell("✓", "good"), Cell("rows"), Cell("1")),
+                    (Cell("✗", "bad"), Cell("levels"), Cell("bad", "bad")),
+                ),
+            ),
+        ),
+        tone="bad",
+    )
+
+
+def test_make_check_report_passed_tone() -> None:
+    report = CheckReport("toy", (CheckResult("rows", passed=True),))
+    assert make_check_report(report).tone == "good"
+
+
+########################################
+#     Tests for make_status_report     #
+########################################
+
+STATUS_HEADERS = ("name", "downloaded", "downloaded at (UTC)", "version", "size", "path")
 
 
 def make_downloaded(data_dir: Path) -> CompasDataset:
@@ -286,72 +327,82 @@ def make_downloaded(data_dir: Path) -> CompasDataset:
     return dataset
 
 
-def test_compute_status_downloaded(tmp_path: Path) -> None:
+def get_names(report: Report) -> list[str]:
+    return [row[0].text for row in report.tables[0].rows]
+
+
+def test_make_status_report_downloaded(tmp_path: Path) -> None:
     dataset = make_downloaded(tmp_path)
     dataset.metadata_path.write_text('{"downloaded_at": "2026-01-02T03:04:05+00:00"}')
-    assert compute_status(["compas"], data_dir=tmp_path) == (
-        DatasetStatus(
-            name="compas",
-            downloaded=True,
-            downloaded_at="2026-01-02 03:04:05",
-            version=1,
-            size="1.5 kB",
-            path=str(dataset.cache_path),
-        ),
+    row = (
+        Cell("compas"),
+        Cell("yes", "good"),
+        Cell("2026-01-02 03:04:05"),
+        Cell("1"),
+        Cell("1.5 kB"),
+        Cell(str(dataset.cache_path)),
+    )
+    assert make_status_report(["compas"], data_dir=tmp_path) == Report(
+        title="1 of 1 datasets downloaded",
+        tables=(Table(STATUS_HEADERS, (row,), right=("version", "size")),),
     )
 
 
-def test_compute_status_unknown_time(tmp_path: Path) -> None:
+def test_make_status_report_unknown_time(tmp_path: Path) -> None:
     make_downloaded(tmp_path)
-    assert compute_status(["compas"], data_dir=tmp_path)[0].downloaded_at == "unknown"
+    report = make_status_report(["compas"], data_dir=tmp_path)
+    assert report.tables[0].rows[0][2] == Cell("unknown")
 
 
-def test_compute_status_repeated_name(tmp_path: Path) -> None:
-    rows = compute_status(["compas", "compas"], data_dir=tmp_path)
-    assert [row.name for row in rows] == ["compas"]
-
-
-def test_compute_status_str(tmp_path: Path) -> None:
-    with pytest.raises(TypeError, match=r"use \['compas'\]"):
-        compute_status("compas", data_dir=tmp_path)
-
-
-def test_compute_status_not_downloaded(tmp_path: Path) -> None:
-    assert compute_status(["compas"], data_dir=tmp_path) == (
-        DatasetStatus(
-            name="compas",
-            downloaded=False,
-            downloaded_at="",
-            version=1,
-            size="",
-            path=str(CompasDataset(data_dir=tmp_path).cache_path),
-        ),
+def test_make_status_report_not_downloaded(tmp_path: Path) -> None:
+    row = (
+        Cell("compas"),
+        Cell("no", "bad"),
+        Cell(""),
+        Cell("1"),
+        Cell(""),
+        Cell(str(CompasDataset(data_dir=tmp_path).cache_path)),
+    )
+    assert make_status_report(["compas"], data_dir=tmp_path) == Report(
+        title="0 of 1 datasets downloaded",
+        tables=(Table(STATUS_HEADERS, (row,), right=("version", "size")),),
     )
 
 
-def test_compute_status_default_has_every_dataset(tmp_path: Path) -> None:
-    names = tuple(status.name for status in compute_status(data_dir=tmp_path))
-    assert names == list_datasets()
+def test_make_status_report_default_has_every_dataset(tmp_path: Path) -> None:
+    assert get_names(make_status_report(data_dir=tmp_path)) == list(list_datasets())
 
 
-def test_compute_status_keeps_the_order(tmp_path: Path) -> None:
-    statuses = compute_status(iter(["fico_heloc", "compas"]), data_dir=tmp_path)
-    assert [status.name for status in statuses] == ["fico_heloc", "compas"]
+def test_make_status_report_keeps_the_order(tmp_path: Path) -> None:
+    report = make_status_report(iter(["fico_heloc", "compas"]), data_dir=tmp_path)
+    assert get_names(report) == ["fico_heloc", "compas"]
 
 
-def test_compute_status_empty(tmp_path: Path) -> None:
-    assert compute_status([], data_dir=tmp_path) == ()
+def test_make_status_report_repeated_name(tmp_path: Path) -> None:
+    report = make_status_report(["compas", "compas"], data_dir=tmp_path)
+    assert get_names(report) == ["compas"]
 
 
-def test_compute_status_unknown_name(tmp_path: Path) -> None:
+def test_make_status_report_empty(tmp_path: Path) -> None:
+    report = make_status_report([], data_dir=tmp_path)
+    assert report.title == "0 of 0 datasets downloaded"
+    assert report.tables[0].rows == ()
+
+
+def test_make_status_report_str(tmp_path: Path) -> None:
+    with pytest.raises(TypeError, match=r"use \['compas'\]"):
+        make_status_report("compas", data_dir=tmp_path)
+
+
+def test_make_status_report_unknown_name(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match=r"name"):
-        compute_status(["missing"], data_dir=tmp_path)
+        make_status_report(["missing"], data_dir=tmp_path)
 
 
-def test_compute_status_without_data_dir(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_make_status_report_without_data_dir(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("XAI_DATA_DIR")
     with pytest.raises(ValueError, match=r"No data directory"):
-        compute_status()
+        make_status_report()
 
 
 ##################################

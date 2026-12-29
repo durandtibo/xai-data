@@ -12,10 +12,12 @@ from coola.utils.imports import MissingPackageError, is_rich_available
 from tests.conftest import rich_available
 from xaidata.core import CheckReport, CheckResult, Column, DatasetInfo, RawData
 from xaidata.datasets import CompasDataset, list_datasets
+from xaidata.display.report import Cell, Report, Table
 from xaidata.display.rich import (
     _make_box,
     _make_count,
     _make_field,
+    _make_report_table,
     _make_table,
     _make_title,
     _make_warning,
@@ -25,10 +27,13 @@ from xaidata.display.rich import (
     print_overview,
     print_status,
     print_summary,
+    write_report,
 )
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from rich.table import Table as RichTable
 
 if is_rich_available():
     from rich.console import Console
@@ -71,6 +76,87 @@ def get_output(console: Console) -> str:
     file = console.file
     assert isinstance(file, StringIO)
     return file.getvalue()
+
+
+##################################
+#     Tests for write_report     #
+##################################
+
+TOY = Report(
+    title="toy [bold]",
+    fields=(("license", "CC0 [1]"),),
+    notes=("careful",),
+    tables=(Table(("name", "rows"), ((Cell("a"), Cell("5")),), right=("rows",)),),
+)
+
+
+def test_write_report() -> None:
+    console = make_console()
+    write_report(TOY, console=console)
+    assert get_output(console) == (
+        "╭─ toy [bold] ─────╮\n"
+        "│ license: CC0 [1] │\n"
+        "│ careful          │\n"
+        "│ name  rows       │\n"
+        "│ ──────────       │\n"
+        "│ a        5       │\n"
+        "╰──────────────────╯\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("tone", "color"), [("", "36"), ("good", "32"), ("bad", "31"), ("notice", "33")]
+)
+def test_write_report_tone(tone: str, color: str) -> None:
+    console = make_console(color=True)
+    write_report(Report("toy", tone=tone), console=console)
+    assert get_output(console).startswith(f"\x1b[{color}m╭")
+
+
+def test_write_report_default_console() -> None:
+    console = make_console()
+    with patch(f"{MODULE}.get_console", return_value=console):
+        write_report(Report("toy"))
+    assert "toy" in get_output(console)
+
+
+def test_write_report_without_rich() -> None:
+    with (
+        patch(f"{MODULE}.check_rich", side_effect=MissingPackageError("rich is missing")),
+        pytest.raises(MissingPackageError, match=r"rich is missing"),
+    ):
+        write_report(Report("toy"))
+
+
+def first_cell(table: RichTable) -> Text:
+    cell = next(iter(table.columns[0].cells))
+    assert isinstance(cell, Text)
+    return cell
+
+
+########################################
+#     Tests for _make_report_table     #
+########################################
+
+
+@pytest.mark.parametrize(
+    ("tone", "style"),
+    [("", ""), ("good", "bold green"), ("bad", "bold red"), ("notice", "bold yellow")],
+)
+def test_make_report_table_tone(tone: str, style: str) -> None:
+    table = _make_report_table(Table(("x",), ((Cell("a", tone),),)))
+    assert first_cell(table).style == style
+
+
+def test_make_report_table_alignment() -> None:
+    table = _make_report_table(Table(("name", "rows"), (), right=("rows",)))
+    assert table.columns[0].justify == "left"
+    assert table.columns[1].justify == "right"
+
+
+def test_make_report_table_does_not_read_markup() -> None:
+    table = _make_report_table(Table(("x",), ((Cell("[red]a[/red]"),),)))
+    assert first_cell(table).plain == "[red]a[/red]"
 
 
 ###################################
@@ -461,14 +547,18 @@ def test_print_panel_default_console() -> None:
 ##################################
 
 
-@pytest.mark.parametrize("value", ["0 of 1 downloaded", "compas", "✗", "downloaded at (UTC)"])
+@pytest.mark.parametrize(
+    "value", ["0 of 1 datasets downloaded", "compas", "no", "downloaded at (UTC)"]
+)
 def test_print_status_not_downloaded(tmp_path: Path, value: str) -> None:
     console = make_console(width=200)
     print_status(["compas"], data_dir=tmp_path, console=console)
     assert value in get_output(console)
 
 
-@pytest.mark.parametrize("value", ["1 of 1 downloaded", "✓", "unknown", "1 B", ".parquet"])
+@pytest.mark.parametrize(
+    "value", ["1 of 1 datasets downloaded", "yes", "unknown", "1 B", ".parquet"]
+)
 def test_print_status_downloaded(tmp_path: Path, value: str) -> None:
     dataset = CompasDataset(data_dir=tmp_path)
     dataset.path.mkdir()
@@ -482,7 +572,7 @@ def test_print_status_default_console(tmp_path: Path) -> None:
     console = make_console()
     with patch(f"{MODULE}.get_console", return_value=console):
         print_status(["compas"], data_dir=tmp_path)
-    assert "0 of 1 downloaded" in get_output(console)
+    assert "0 of 1 datasets downloaded" in get_output(console)
 
 
 def test_print_status_without_rich() -> None:

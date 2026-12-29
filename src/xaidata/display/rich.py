@@ -21,6 +21,7 @@ __all__ = [
     "print_overview",
     "print_status",
     "print_summary",
+    "write_report",
 ]
 
 from typing import TYPE_CHECKING
@@ -29,8 +30,9 @@ from coola.utils.imports import check_rich, is_rich_available
 
 from xaidata.display.stats import (
     compute_catalog,
-    compute_status,
     compute_summary,
+    make_check_report,
+    make_status_report,
     resolve_infos,
 )
 
@@ -43,6 +45,7 @@ if TYPE_CHECKING:
     from xaidata.core.check import CheckReport
     from xaidata.core.info import DatasetInfo
     from xaidata.core.raw import RawData
+    from xaidata.display import report as model
 
 if TYPE_CHECKING or is_rich_available():  # pragma: no cover
     from rich import get_console
@@ -51,6 +54,46 @@ if TYPE_CHECKING or is_rich_available():  # pragma: no cover
     from rich.panel import Panel
     from rich.table import Table
     from rich.text import Text
+
+# The color of each tone of a ``Report``.
+_COLORS = {"": "cyan", "good": "green", "bad": "red", "notice": "yellow"}
+
+
+def write_report(report: model.Report, *, console: Console | None = None) -> None:
+    r"""Write the description of a display with ``rich``.
+
+    It is a panel with the title, then one ``label: value`` line per
+    field, the notes and the tables. The tone of the report colors the
+    title and the border, and the tone of a cell colors it.
+
+    Args:
+        report: The description.
+        console: The console to write to. ``None`` means the current
+            console of ``rich``.
+
+    Raises:
+        MissingPackageError: if ``rich`` is not installed.
+
+    Example:
+        ```pycon
+        >>> from io import StringIO
+        >>> from rich.console import Console
+        >>> from xaidata.display.report import Report
+        >>> from xaidata.display.rich import write_report
+        >>> write_report(Report("toy"), console=Console(file=StringIO()))
+
+        ```
+    """
+    check_rich()
+    color = _COLORS[report.tone]
+    _print_panel(
+        Text(report.title, style=f"bold {color}"),
+        *(_make_field(label, value) for label, value in report.fields),
+        *(_make_warning(note) for note in report.notes),
+        *(_make_report_table(table) for table in report.tables),
+        border_style=color,
+        console=console,
+    )
 
 
 def print_summary(raw: RawData, *, console: Console | None = None) -> None:
@@ -299,28 +342,7 @@ def print_status(
         ```
     """
     check_rich()
-    statuses = compute_status(names, data_dir=data_dir)
-    table = _make_table()
-    table.add_column("name", style="bold", overflow="fold", no_wrap=True)
-    table.add_column("downloaded", justify="center", overflow="fold", no_wrap=True)
-    table.add_column("downloaded at (UTC)", style="green", overflow="fold")
-    for name in ("version", "size"):
-        table.add_column(name, justify="right", overflow="fold", no_wrap=True)
-    table.add_column("path", style="magenta", overflow="fold")
-    for status in statuses:
-        mark = Text("✓", style="bold green") if status.downloaded else Text("✗", style="bold red")
-        table.add_row(
-            Text(status.name),
-            mark,
-            Text(status.downloaded_at),
-            Text(str(status.version)),
-            Text(status.size),
-            Text(status.path),
-        )
-    downloaded = sum(status.downloaded for status in statuses)
-    title = _make_title("dataset status")
-    title.append(f": {downloaded} of {len(statuses)} downloaded", style="bold cyan")
-    _print_panel(title, table, console=console)
+    write_report(make_status_report(names, data_dir=data_dir), console=console)
 
 
 def print_check_report(report: CheckReport, *, console: Console | None = None) -> None:
@@ -350,19 +372,7 @@ def print_check_report(report: CheckReport, *, console: Console | None = None) -
         ```
     """
     check_rich()
-    table = _make_table()
-    table.add_column("")
-    table.add_column("check", style="bold", overflow="fold")
-    table.add_column("detail", overflow="fold")
-    for result in report.results:
-        mark = Text("✓", style="bold green") if result.passed else Text("✗", style="bold red")
-        detail = Text(result.detail, style="" if result.passed else "red")
-        table.add_row(mark, Text(result.name), detail)
-    passed = sum(result.passed for result in report.results)
-    color = "green" if report.passed else "red"
-    title = _make_title(report.dataset)
-    title.append(f": {passed} of {len(report.results)} checks passed", style=f"bold {color}")
-    _print_panel(title, table, border_style=color, console=console)
+    write_report(make_check_report(report), console=console)
 
 
 def _make_title(label: str, name: str = "") -> Text:
@@ -453,6 +463,42 @@ def _make_table() -> Table:
         pad_edge=False,
         collapse_padding=True,
     )
+
+
+def _make_report_table(table: model.Table) -> Table:
+    r"""Make the ``rich`` table of a table of a display.
+
+    Args:
+        table: The table of the display.
+
+    Returns:
+        The table. The text of a cell is shown as it is: it is not read
+            as markup. The columns aligned on the right hold short values,
+            so they are not wrapped.
+
+    Example:
+        ```pycon
+        >>> from xaidata.display.report import Cell, Table
+        >>> from xaidata.display.rich import _make_report_table
+        >>> _make_report_table(Table(("name",), ((Cell("toy"),),))).row_count
+        1
+
+        ```
+    """
+    result = _make_table()
+    for header in table.headers:
+        right = header in table.right
+        result.add_column(
+            header, justify="right" if right else "left", overflow="fold", no_wrap=right
+        )
+    for row in table.rows:
+        result.add_row(
+            *(
+                Text(cell.text, style=f"bold {_COLORS[cell.tone]}" if cell.tone else "")
+                for cell in row
+            )
+        )
+    return result
 
 
 def _make_box(title: str, content: RenderableType) -> Panel:
