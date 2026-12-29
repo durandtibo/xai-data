@@ -83,6 +83,11 @@ class Support2Dataset(BaseDataset):
     (``prg2m``, ``prg6m``) have no role: they are predictions of another
     model or person. ``id`` is the identifier of the patient.
 
+    ``dzclass`` and ``adls`` have the ``redundant`` role, so they are not
+    features: ``dzclass`` is a function of ``dzgroup``, and ``adls`` of
+    ``adlsc``, which has its values where it is observed and an imputed
+    one where it is missing.
+
     No row is filtered and no column is removed. The rows are sorted by
     all the columns, see ``RawData``. Survival analysis, with ``death``
     and ``d.time``, is not a task that ``xaidata`` describes.
@@ -142,7 +147,9 @@ class Support2Dataset(BaseDataset):
             ),
             "d.time": _numerical("Days of follow-up.", roles=("leakage",), integer=True),
             "dzgroup": Column(pl.String, "categorical", description="Disease sub-category."),
-            "dzclass": Column(pl.String, "categorical", description="Disease category."),
+            "dzclass": Column(
+                pl.String, "categorical", roles=("redundant",), description="Disease category."
+            ),
             "num.co": _numerical("Number of comorbidities.", integer=True),
             "edu": _numerical("Years of education.", roles=("sensitive",), integer=True),
             "income": Column(
@@ -203,7 +210,9 @@ class Support2Dataset(BaseDataset):
                 "Activities of daily living at day 3, by the patient.", integer=True
             ),
             "adls": _numerical(
-                "Activities of daily living at day 3, by a surrogate.", integer=True
+                "Activities of daily living at day 3, by a surrogate.",
+                roles=("redundant",),
+                integer=True,
             ),
             "sfdm2": Column(
                 pl.String,
