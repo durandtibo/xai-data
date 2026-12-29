@@ -5,7 +5,7 @@ import sys
 import polars as pl
 import pytest
 
-from xaidata.core import DatasetInfo, RawData
+from xaidata.core import Column, DatasetInfo, RawData
 
 #############################
 #     Tests for RawData     #
@@ -20,7 +20,8 @@ def _without_numpy(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def make_raw(last: float) -> RawData:
     frame = pl.DataFrame({"x": [last, float("nan"), None]})
-    return RawData(frame, DatasetInfo(license="CC0 1.0"))
+    info = DatasetInfo(license="CC0 1.0", name="toy", columns={"x": Column(pl.Float64)})
+    return RawData(frame, info)
 
 
 @pytest.mark.usefixtures("_without_numpy")

@@ -51,9 +51,10 @@ def make_summary(raw: RawData) -> str:
     Example:
         ```pycon
         >>> import polars as pl
-        >>> from xaidata.core import DatasetInfo, RawData
+        >>> from xaidata.core import Column, DatasetInfo, RawData
         >>> from xaidata.core.display import make_summary
-        >>> raw = RawData(pl.DataFrame({"age": [20]}), DatasetInfo(license="CC0 1.0"))
+        >>> info = DatasetInfo(license="CC0 1.0", name="toy", columns={"age": Column(pl.Int64)})
+        >>> raw = RawData(pl.DataFrame({"age": [20]}), info)
         >>> summary = make_summary(raw)
 
         ```
@@ -108,9 +109,11 @@ def make_overview(infos: Iterable[DatasetInfo]) -> str:
 
     Example:
         ```pycon
-        >>> from xaidata.core import DatasetInfo
+        >>> import polars as pl
+        >>> from xaidata.core import Column, DatasetInfo
         >>> from xaidata.core.display import make_overview
-        >>> overview = make_overview([DatasetInfo(name="toy", license="CC0 1.0")])
+        >>> info = DatasetInfo(license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64)})
+        >>> overview = make_overview([info])
 
         ```
     """
@@ -121,7 +124,7 @@ def make_overview(infos: Iterable[DatasetInfo]) -> str:
         kept = info.feature_names()
         rows.append(
             [
-                info.name or "",
+                info.name,
                 "" if info.num_rows is None else f"{info.num_rows:,}",
                 str(len(features)),
                 str(len(features) - len(kept)),
@@ -166,9 +169,7 @@ def make_check_report(report: CheckReport) -> str:
         ["✓" if result.passed else "✗", result.name, result.detail] for result in report.results
     ]
     passed = sum(result.passed for result in report.results)
-    title = f"{passed} of {len(report.results)} checks passed"
-    if report.dataset is not None:
-        title = f"{report.dataset}: {title}"
+    title = f"{report.dataset}: {passed} of {len(report.results)} checks passed"
     return f"{title}\n{format_table(['', 'check', 'detail'], rows)}"
 
 
@@ -184,9 +185,10 @@ def _format_type(column: Column) -> str:
 
     Example:
         ```pycon
+        >>> import polars as pl
         >>> from xaidata.core import Column
         >>> from xaidata.core.display import _format_type
-        >>> _format_type(Column(roles=("date",)))
+        >>> _format_type(Column(pl.Date, roles=("date",)))
         ''
 
         ```

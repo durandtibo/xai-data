@@ -12,10 +12,13 @@ from xaidata.core.missing import find_missing_codes
 
 
 def make_raw(frame: pl.DataFrame, codes: dict[str, tuple[Any, ...]]) -> RawData:
-    columns = {name: Column(missing_codes=values) for name, values in codes.items()}
-    if columns:
-        columns = {"y": Column()} | columns
-    return RawData(frame, DatasetInfo(license="CC0 1.0", targets=("y",), columns=columns))
+    columns = {
+        name: Column(dtype, missing_codes=codes.get(name, ()))
+        for name, dtype in frame.schema.items()
+    }
+    targets = tuple(name for name in ("y",) if name in columns)
+    info = DatasetInfo(license="CC0 1.0", name="toy", columns=columns, targets=targets)
+    return RawData(frame, info)
 
 
 ########################################

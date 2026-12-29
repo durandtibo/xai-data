@@ -49,7 +49,12 @@ def test_compute_baseline_rmse() -> None:
 
 def test_main(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO)
-    info = DatasetInfo(license="CC0 1.0", targets=("y",), columns={"x": Column(), "y": Column()})
+    info = DatasetInfo(
+        license="CC0 1.0",
+        name="toy",
+        targets=("y",),
+        columns={"x": Column(pl.Float64), "y": Column(pl.Float64)},
+    )
     raw = RawData(
         pl.DataFrame({"x": [1.0, 2.0, 3.0, 4.0, 5.0], "y": [2.0, 4.0, 6.0, 8.0, 10.0]}), info
     )
@@ -64,7 +69,12 @@ def test_main(caplog: pytest.LogCaptureFixture) -> None:
 
 def test_main_shows_the_checks(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO)
-    info = DatasetInfo(license="CC0 1.0", targets=("y",), columns={"x": Column(), "y": Column()})
+    info = DatasetInfo(
+        license="CC0 1.0",
+        name="toy",
+        targets=("y",),
+        columns={"x": Column(pl.Float64), "y": Column(pl.Float64)},
+    )
     raw = RawData(pl.DataFrame({"x": [1.0, 2.0, 3.0], "y": [1.0, 2.0, 4.0]}), info)
     with patch("examples.california_housing.fetch_dataset", return_value=raw):
         main()
@@ -73,7 +83,12 @@ def test_main_shows_the_checks(caplog: pytest.LogCaptureFixture) -> None:
 
 def test_run_as_a_script(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO)
-    info = DatasetInfo(license="CC0 1.0", targets=("y",), columns={"x": Column(), "y": Column()})
+    info = DatasetInfo(
+        license="CC0 1.0",
+        name="toy",
+        targets=("y",),
+        columns={"x": Column(pl.Float64), "y": Column(pl.Float64)},
+    )
     raw = RawData(pl.DataFrame({"x": [1.0, 2.0, 3.0], "y": [1.0, 2.0, 4.0]}), info)
     with patch("xaidata.datasets.fetch_dataset", return_value=raw):
         runpy.run_path(str(SCRIPT), run_name="__main__")

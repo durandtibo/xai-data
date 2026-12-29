@@ -15,8 +15,8 @@ from xaidata.core import Column, ColumnRole, ColumnType, DatasetInfo, TaskType
 
 
 def test_column_default() -> None:
-    assert Column() == Column(
-        dtype=None,
+    assert Column(pl.Int64) == Column(
+        dtype=pl.Int64,
         type="unknown",
         roles=(),
         levels=None,
@@ -26,11 +26,14 @@ def test_column_default() -> None:
 
 
 def test_column_converts_the_type() -> None:
-    assert Column(type="ordinal").type is ColumnType.ORDINAL
+    assert Column(pl.Int64, type="ordinal").type is ColumnType.ORDINAL
 
 
 def test_column_converts_the_roles() -> None:
-    assert Column(roles=("identifier", "text")).roles == (ColumnRole.IDENTIFIER, ColumnRole.TEXT)
+    assert Column(pl.Int64, roles=("identifier", "text")).roles == (
+        ColumnRole.IDENTIFIER,
+        ColumnRole.TEXT,
+    )
 
 
 @pytest.mark.parametrize("name", ["roles", "levels", "missing_codes"])
@@ -38,40 +41,56 @@ def test_column_converts_the_roles() -> None:
 def test_column_not_a_tuple(name: str, value: Any) -> None:
     kwargs: dict[str, Any] = {name: value}
     with pytest.raises(TypeError, match=rf"{name} must be an instance of tuple"):
-        Column(**kwargs)
+        Column(pl.Int64, **kwargs)
+
+
+def test_column_without_dtype() -> None:
+    with pytest.raises(TypeError, match=r"missing 1 required positional argument: 'dtype'"):
+        Column()  # ty: ignore[missing-argument]
+
+
+@pytest.mark.parametrize("dtype", ["Int64", int, None, 1])
+def test_column_dtype_not_a_polars_type(dtype: Any) -> None:
+    with pytest.raises(TypeError, match=r"dtype must be an instance of"):
+        Column(dtype)
+
+
+@pytest.mark.parametrize("dtype", [pl.Int64, pl.Int64(), pl.Datetime("us"), pl.List(pl.String)])
+def test_column_dtype(dtype: Any) -> None:
+    assert Column(dtype).dtype == dtype
 
 
 def test_column_frozen() -> None:
-    column = Column()
+    column = Column(pl.Int64)
     with pytest.raises(FrozenInstanceError, match=r"cannot assign"):
         column.type = "ordinal"  # ty: ignore[invalid-assignment]
 
 
 def test_column_unknown_type() -> None:
     with pytest.raises(ValueError, match=r"'binary' is not a valid ColumnType"):
-        Column(type="binary")
+        Column(pl.Int64, type="binary")
 
 
 def test_column_unknown_role() -> None:
     with pytest.raises(ValueError, match=r"'id' is not a valid ColumnRole"):
-        Column(roles=("id",))
+        Column(pl.Int64, roles=("id",))
 
 
 @pytest.mark.parametrize("levels", [(), (1,)])
 def test_column_too_few_levels(levels: tuple[int, ...]) -> None:
     with pytest.raises(ValueError, match=r"number of levels"):
-        Column(levels=levels)
+        Column(pl.Int64, levels=levels)
 
 
 def test_column_repeated_levels() -> None:
     with pytest.raises(ValueError, match=r"levels are repeated"):
-        Column(levels=(1, 1))
+        Column(pl.Int64, levels=(1, 1))
 
 
 @pytest.mark.parametrize(
     "column",
     [
-        {"levels": (0, 1), "positive_class": 0},
+        {"dtype": pl.Int64, "levels": (0, 1), "positive_class": 0},
         {"dtype": pl.Enum(["a", "b"]), "positive_class": "b"},
     ],
 )
@@ -79,7 +98,7 @@ def test_column_positive_class(column: dict[str, Any]) -> None:
     assert Column(**column).positive_class == column["positive_class"]
 
 
-@pytest.mark.parametrize("column", [{"levels": (0, 1)}, {"dtype": pl.Int64}, {}])
+@pytest.mark.parametrize("column", [{"dtype": pl.Int64, "levels": (0, 1)}, {"dtype": pl.Int64}])
 def test_column_positive_class_not_a_level(column: dict[str, Any]) -> None:
     with pytest.raises(ValueError, match=r"positive class"):
         Column(positive_class=2, **column)
@@ -103,7 +122,7 @@ def test_column_levels_of_an_enum_conflicting(levels: tuple[str, ...]) -> None:
         Column(pl.Enum(["a", "b"]), levels=levels)
 
 
-@pytest.mark.parametrize("dtype", [pl.Int64, pl.Enum, None])
+@pytest.mark.parametrize("dtype", [pl.Int64, pl.Enum])
 def test_column_levels_unknown(dtype: Any) -> None:
     assert Column(dtype).levels is None
 
@@ -143,30 +162,32 @@ def test_column_codes_of_another_type(dtype: Any, codes: tuple[Any, ...]) -> Non
 
 @pytest.mark.parametrize(
     ("dtype", "codes"),
-    [(pl.Int64, (-9,)), (pl.Float64, (-9,)), (pl.Enum(["a", "?"]), ("?",)), (None, ("-9",))],
+    [(pl.Int64, (-9,)), (pl.Float64, (-9,)), (pl.Enum(["a", "?"]), ("?",)), (pl.String, ("-9",))],
 )
 def test_column_codes_of_the_type(dtype: Any, codes: tuple[Any, ...]) -> None:
     assert Column(dtype, missing_codes=codes).missing_codes == codes
 
 
-@pytest.mark.parametrize("dtype", [pl.Float64, None])
-def test_column_nan_code(dtype: Any) -> None:
+def test_column_nan_code() -> None:
     with pytest.raises(ValueError, match=r"NaN cannot be a code"):
-        Column(dtype, missing_codes=(float("nan"),))
+        Column(pl.Float64, missing_codes=(float("nan"),))
 
 
 @pytest.mark.parametrize(
     ("column", "expected"),
     [
-        (Column(type="numerical"), TaskType.REGRESSION),
-        (Column(type="ordinal"), TaskType.ORDINAL_REGRESSION),
-        (Column(type="categorical", levels=(0, 1)), TaskType.BINARY_CLASSIFICATION),
-        (Column(type="categorical", levels=(0, 1, 2)), TaskType.MULTICLASS_CLASSIFICATION),
+        (Column(pl.Int64, type="numerical"), TaskType.REGRESSION),
+        (Column(pl.Int64, type="ordinal"), TaskType.ORDINAL_REGRESSION),
+        (Column(pl.Int64, type="categorical", levels=(0, 1)), TaskType.BINARY_CLASSIFICATION),
+        (
+            Column(pl.Int64, type="categorical", levels=(0, 1, 2)),
+            TaskType.MULTICLASS_CLASSIFICATION,
+        ),
         (Column(pl.Enum(["a", "b"]), "categorical"), TaskType.BINARY_CLASSIFICATION),
         (Column(pl.Enum(["a"]), "categorical"), None),
-        (Column(type="categorical"), None),
-        (Column(levels=(0, 1)), None),
-        (Column(type="mixed", levels=(0, 1)), None),
+        (Column(pl.Int64, type="categorical"), None),
+        (Column(pl.Int64, levels=(0, 1)), None),
+        (Column(pl.Int64, type="mixed", levels=(0, 1)), None),
     ],
 )
 def test_column_task(column: Column, expected: TaskType | None) -> None:
@@ -190,7 +211,7 @@ def test_column_positive_class_of_an_enum_shows_no_category() -> None:
 @pytest.mark.parametrize(
     "kwargs",
     [
-        {},
+        {"dtype": pl.Int64},
         {"dtype": pl.Int64, "type": "ordinal", "roles": ("sensitive",), "levels": (0, 1)},
         {"dtype": pl.Enum(["a", "b"]), "positive_class": "a", "missing_codes": ("b",)},
     ],
@@ -209,15 +230,11 @@ def test_column_hash_of_equal_types(dtype: Any, other: Any) -> None:
 
 @pytest.mark.parametrize(("levels", "positive"), [((0, 1), 0), ((False, True), False)])
 def test_column_positive_class_that_is_falsy(levels: tuple[int, ...], positive: int) -> None:
-    assert Column(levels=levels, positive_class=positive).positive_class is positive
+    assert Column(pl.Int64, levels=levels, positive_class=positive).positive_class is positive
 
 
 def test_column_float_code_that_is_not_nan() -> None:
     assert Column(pl.Float64, missing_codes=(-9.0,)).missing_codes == (-9.0,)
-
-
-def test_column_levels_of_several_types_without_dtype() -> None:
-    assert Column(levels=(1, "a")).levels == (1, "a")
 
 
 @pytest.mark.parametrize("name", ["levels", "missing_codes"])
@@ -237,115 +254,146 @@ def test_column_code_out_of_the_range_of_the_type() -> None:
 #################################
 
 
+def make_info(**kwargs: Any) -> DatasetInfo:
+    defaults: dict[str, Any] = {
+        "license": "CC0 1.0",
+        "name": "toy",
+        "columns": {"y": Column(pl.Int64)},
+    }
+    return DatasetInfo(**(defaults | kwargs))
+
+
 def test_dataset_info_default() -> None:
-    assert DatasetInfo(license="CC0 1.0") == DatasetInfo(
+    assert make_info() == DatasetInfo(
         license="CC0 1.0",
-        name=None,
+        name="toy",
+        columns={"y": Column(pl.Int64)},
         targets=(),
-        columns={},
         num_rows=None,
         source=None,
         version=1,
     )
 
 
+@pytest.mark.parametrize("name", ["license", "name", "columns"])
+def test_dataset_info_required_argument(name: str) -> None:
+    kwargs: dict[str, Any] = {"license": "CC0 1.0", "name": "toy", "columns": {}}
+    del kwargs[name]
+    with pytest.raises(TypeError, match=rf"missing 1 required keyword-only argument: '{name}'"):
+        DatasetInfo(**kwargs)
+
+
+def test_dataset_info_empty_columns() -> None:
+    with pytest.raises(ValueError, match=r"columns must not be empty"):
+        make_info(columns={})
+
+
+@pytest.mark.parametrize("columns", [("x",), [("x", Column(pl.Int64))], None])
+def test_dataset_info_columns_not_a_mapping(columns: Any) -> None:
+    with pytest.raises(TypeError, match=r"columns must be an instance of"):
+        make_info(columns=columns)
+
+
+@pytest.mark.parametrize("column", [pl.Int64, pl.Int64(), "Int64", None])
+def test_dataset_info_column_not_a_column(column: Any) -> None:
+    with pytest.raises(TypeError, match=r"column 'a' must be an instance of"):
+        make_info(columns={"a": column})
+
+
+@pytest.mark.parametrize("name", [None, 1])
+def test_dataset_info_name_not_a_string(name: Any) -> None:
+    with pytest.raises(TypeError, match=r"name must be an instance of"):
+        make_info(name=name)
+
+
 def test_dataset_info_copies_the_columns() -> None:
-    columns = {"x": Column()}
-    info = DatasetInfo(license="CC0 1.0", columns=columns)
-    columns["y"] = Column()
+    columns = {"x": Column(pl.Int64)}
+    info = make_info(columns=columns)
+    columns["y"] = Column(pl.Int64)
     assert list(info.columns) == ["x"]
 
 
 def test_dataset_info_columns_read_only() -> None:
-    info = DatasetInfo(license="CC0 1.0", columns={"x": Column()})
+    info = make_info(columns={"x": Column(pl.Int64)})
     with pytest.raises(TypeError, match=r"does not support item assignment"):
-        info.columns["x"] = Column()  # ty: ignore[invalid-assignment]
+        info.columns["x"] = Column(pl.Int64)  # ty: ignore[invalid-assignment]
 
 
 def test_dataset_info_frozen() -> None:
-    info = DatasetInfo(license="CC0 1.0")
+    info = make_info()
     with pytest.raises(FrozenInstanceError, match=r"cannot assign"):
         info.license = "MIT"  # ty: ignore[invalid-assignment]
 
 
 def test_dataset_info_pickle() -> None:
-    info = DatasetInfo(license="CC0 1.0", columns={"x": Column(pl.Int64)})
+    info = make_info()
     assert pickle.loads(pickle.dumps(info)) == info  # noqa: S301
 
 
 @pytest.mark.parametrize("targets", ["y", ["y"]])
 def test_dataset_info_targets_not_a_tuple(targets: Any) -> None:
     with pytest.raises(TypeError, match=r"targets"):
-        DatasetInfo(license="CC0 1.0", targets=targets)
+        make_info(targets=targets)
 
 
 def test_dataset_info_repeated_target() -> None:
     with pytest.raises(ValueError, match=r"repeated names"):
-        DatasetInfo(license="CC0 1.0", targets=("y", "y"))
+        make_info(targets=("y", "y"))
 
 
 def test_dataset_info_target_not_declared() -> None:
     with pytest.raises(ValueError, match=r"target"):
-        DatasetInfo(license="CC0 1.0", targets=("y",), columns={"x": Column()})
-
-
-def test_dataset_info_target_without_columns() -> None:
-    assert DatasetInfo(license="CC0 1.0", targets=("y",)).targets == ("y",)
+        make_info(targets=("y",), columns={"x": Column(pl.Int64)})
 
 
 def test_dataset_info_categorical_target_with_one_level() -> None:
     column = Column(pl.Enum(["a"]), "categorical")
     with pytest.raises(ValueError, match=r"number of levels of 'y'"):
-        DatasetInfo(license="CC0 1.0", targets=("y",), columns={"y": column})
+        make_info(targets=("y",), columns={"y": column})
 
 
 def test_dataset_info_positive_class_with_three_levels() -> None:
     column = Column(pl.Int64, levels=(0, 1, 2), positive_class=1)
     with pytest.raises(ValueError, match=r"number of levels of 'y'"):
-        DatasetInfo(license="CC0 1.0", targets=("y",), columns={"y": column})
+        make_info(targets=("y",), columns={"y": column})
 
 
 def test_dataset_info_empty_license() -> None:
     with pytest.raises(ValueError, match=r"license must not be empty"):
-        DatasetInfo(license="")
+        make_info(license="")
 
 
 @pytest.mark.parametrize("num_rows", [0, -1])
 def test_dataset_info_num_rows_too_small(num_rows: int) -> None:
     with pytest.raises(ValueError, match=r"num_rows"):
-        DatasetInfo(license="CC0 1.0", num_rows=num_rows)
+        make_info(num_rows=num_rows)
 
 
 @pytest.mark.parametrize("version", [0, -1])
 def test_dataset_info_version_too_small(version: int) -> None:
     with pytest.raises(ValueError, match=r"version"):
-        DatasetInfo(license="CC0 1.0", version=version)
+        make_info(version=version)
 
 
 def test_dataset_info_smallest_num_rows_and_version() -> None:
-    info = DatasetInfo(license="CC0 1.0", num_rows=1, version=1)
+    info = make_info(num_rows=1, version=1)
     assert info.num_rows == 1
     assert info.version == 1
 
 
 def test_dataset_info_schema() -> None:
-    info = DatasetInfo(license="CC0 1.0", columns={"b": Column(pl.Int64), "a": Column(pl.String)})
+    info = make_info(columns={"b": Column(pl.Int64), "a": Column(pl.String)})
     assert list(info.schema.items()) == [("a", pl.String), ("b", pl.Int64)]
 
 
 def test_dataset_info_sorts_the_columns() -> None:
-    info = DatasetInfo(license="CC0 1.0", columns={"b": Column(), "C": Column(), "a": Column()})
+    info = make_info(columns={"b": Column(pl.Int64), "C": Column(pl.Int64), "a": Column(pl.Int64)})
     assert list(info.columns) == ["C", "a", "b"]
 
 
-def test_dataset_info_schema_without_dtype() -> None:
-    info = DatasetInfo(license="CC0 1.0", columns={"a": Column()})
-    assert info.schema == {}
-
-
 def test_dataset_info_hash() -> None:
-    info = DatasetInfo(license="CC0 1.0", targets=("y",), columns={"y": Column(pl.Int64)})
-    other = DatasetInfo(license="CC0 1.0", targets=("y",), columns={"y": Column(pl.Int64)})
+    info = make_info(targets=("y",))
+    other = make_info(targets=("y",))
     assert hash(info) == hash(other)
 
 
@@ -356,16 +404,16 @@ def test_dataset_info_hash() -> None:
 
 def test_dataset_info_tasks() -> None:
     columns = {
-        "a": Column(type="numerical"),
+        "a": Column(pl.Int64, type="numerical"),
         "b": Column(pl.Enum(["x", "y"]), "categorical"),
-        "c": Column(type="unknown"),
+        "c": Column(pl.Int64, type="unknown"),
     }
-    info = DatasetInfo(license="CC0 1.0", targets=("c", "b", "a"), columns=columns)
+    info = make_info(targets=("c", "b", "a"), columns=columns)
     assert list(info.tasks.items()) == [("a", "regression"), ("b", "binary_classification")]
 
 
 def test_dataset_info_tasks_not_a_target() -> None:
-    info = DatasetInfo(license="CC0 1.0", columns={"a": Column(type="numerical")})
+    info = make_info(columns={"a": Column(pl.Int64, type="numerical")})
     assert info.tasks == {}
 
 
@@ -376,7 +424,7 @@ def test_dataset_info_is_keyword_only() -> None:
 
 def test_dataset_info_ordinal_target_with_one_level() -> None:
     column = Column(pl.Enum(["a"]), "ordinal")
-    info = DatasetInfo(license="CC0 1.0", targets=("y",), columns={"y": column})
+    info = make_info(targets=("y",), columns={"y": column})
     assert info.targets == ("y",)
 
 
@@ -387,12 +435,13 @@ def test_dataset_info_ordinal_target_with_one_level() -> None:
 
 INFO = DatasetInfo(
     license="CC0 1.0",
+    name="toy",
     targets=("y",),
     columns={
-        "id": Column(roles=("identifier",)),
-        "a": Column(type="numerical", roles=("leakage",)),
-        "b": Column(type="categorical"),
-        "y": Column(type="numerical"),
+        "id": Column(pl.Int64, roles=("identifier",)),
+        "a": Column(pl.Int64, type="numerical", roles=("leakage",)),
+        "b": Column(pl.Int64, type="categorical"),
+        "y": Column(pl.Int64, type="numerical"),
     },
 )
 
@@ -433,7 +482,7 @@ def test_dataset_info_feature_names_unknown_role() -> None:
 
 @pytest.mark.parametrize("name", ["a", "compas", "fico_heloc", "a1_", "2d"])
 def test_dataset_info_name(name: str) -> None:
-    assert DatasetInfo(license="CC0 1.0", name=name).name == name
+    assert make_info(name=name).name == name
 
 
 @pytest.mark.parametrize(
@@ -441,7 +490,7 @@ def test_dataset_info_name(name: str) -> None:
 )
 def test_dataset_info_name_invalid(name: str) -> None:
     with pytest.raises(ValueError, match=r"Invalid dataset name"):
-        DatasetInfo(license="CC0 1.0", name=name)
+        make_info(name=name)
 
 
 ##########################################
@@ -449,7 +498,9 @@ def test_dataset_info_name_invalid(name: str) -> None:
 ##########################################
 
 
-@pytest.mark.parametrize(("dtype", "values"), [(pl.Int64, (1, 2)), (pl.Int64, ()), (None, ("a",))])
+@pytest.mark.parametrize(
+    ("dtype", "values"), [(pl.Int64, (1, 2)), (pl.Int64, ()), (pl.String, ("a",))]
+)
 def test_column_check_values(dtype: Any, values: tuple[Any, ...]) -> None:
     column = Column(dtype)
     column._check_values(values, name="levels")

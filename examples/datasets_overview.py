@@ -38,8 +38,7 @@ def make_dataset_overview(info: DatasetInfo) -> str:
     r"""Make the overview of a dataset from what it declares.
 
     Args:
-        info: The declaration of the dataset. Each column has a
-            ``dtype``, as for a registered dataset.
+        info: The declaration of the dataset.
 
     Returns:
         The name, the number of rows if it is declared, the targets and

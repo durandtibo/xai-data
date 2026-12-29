@@ -126,22 +126,6 @@ def test_base_dataset_validate_info() -> None:
     assert FakeDataset.validate_info() == "fake"
 
 
-@pytest.mark.parametrize(
-    ("changes", "match"),
-    [
-        ({"name": None}, r"Invalid\.info has no name"),
-        ({"columns": {}}, r"'fake' declares no column"),
-        ({"columns": {"y": Column()}}, r"column 'y' of 'fake' has no dtype"),
-    ],
-)
-def test_base_dataset_validate_info_invalid(changes: dict[str, Any], match: str) -> None:
-    class Invalid(FakeDataset):
-        info = replace(INFO, **changes)
-
-    with pytest.raises(ValueError, match=match):
-        Invalid.validate_info()
-
-
 def test_base_dataset_validate_info_without_info() -> None:
     class Invalid(BaseDataset):
         def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
@@ -180,9 +164,9 @@ def test_base_dataset_validate_info_repeated_filename() -> None:
 
 def test_base_dataset_init_invalid_info(tmp_path: Path) -> None:
     class Invalid(FakeDataset):
-        info = replace(INFO, name=None)
+        files = ()
 
-    with pytest.raises(ValueError, match=r"has no name"):
+    with pytest.raises(ValueError, match=r"'fake' has no file"):
         Invalid(data_dir=tmp_path)
 
 
