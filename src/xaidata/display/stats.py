@@ -21,7 +21,7 @@ __all__ = [
 
 import math
 from collections.abc import Iterable
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import polars as pl
 from coola.validation import validate_isinstance
@@ -226,8 +226,9 @@ def make_overview_report(info: DatasetInfo) -> Report:
 
     Returns:
         The description, with one row per column, in the order of the
-            declaration. The table has a ``description`` column if at
-            least one column has a description.
+            declaration. The table has a ``levels``, a ``missing codes``
+            and a ``description`` column if at least one column has one.
+            The field of the targets gives their positive class.
 
     Raises:
         TypeError: if ``info`` is not a ``DatasetInfo``.
@@ -247,18 +248,32 @@ def make_overview_report(info: DatasetInfo) -> Report:
     """
     validate_isinstance(info, DatasetInfo, name="info")
     tasks = info.tasks
-    targets = ", ".join(f"{name} ({tasks[name]})" for name in info.targets)
-    described = any(column.description is not None for column in info.columns.values())
+    targets = ", ".join(
+        _format_target(name, tasks[name], info.columns[name].positive_class)
+        for name in info.targets
+    )
+    columns = info.columns.values()
+    # A column of the table is shown only if at least one column of the data fills it.
+    optional = tuple(
+        (header, texts)
+        for header, texts in (
+            ("levels", tuple(_format_values(column.levels or ()) for column in columns)),
+            ("missing codes", tuple(_format_values(column.missing_codes) for column in columns)),
+            ("description", tuple(column.description or "" for column in columns)),
+        )
+        if any(texts)
+    )
     rows = tuple(
         (
             Cell(name),
             Cell(info.schema[name].base_type().__name__),
             Cell(_format_type(column)),
             Cell(", ".join(column.roles)),
-            *((Cell(column.description or ""),) if described else ()),
+            *(Cell(texts[index]) for _, texts in optional),
         )
-        for name, column in info.columns.items()
+        for index, (name, column) in enumerate(info.columns.items())
     )
+    headers = ("column", "type", "column type", "roles", *(header for header, _ in optional))
     return Report(
         title=f"dataset {info.name}",
         fields=(
@@ -267,18 +282,7 @@ def make_overview_report(info: DatasetInfo) -> Report:
             ("license", info.license),
             *(() if info.source is None else (("source", info.source),)),
         ),
-        tables=(
-            Table(
-                (
-                    "column",
-                    "type",
-                    "column type",
-                    "roles",
-                    *(("description",) if described else ()),
-                ),
-                rows,
-            ),
-        ),
+        tables=(Table(headers, rows),),
         notes=(_WARNING,),
     )
 
@@ -385,6 +389,51 @@ def _format_type(column: Column) -> str:
         ```
     """
     return str(column.type or "")
+
+
+def _format_values(values: tuple[Any, ...]) -> str:
+    r"""Format declared values, such as levels or codes of missing values.
+
+    Args:
+        values: The values.
+
+    Returns:
+        The values separated by commas, in their order, or an empty string
+            if there is none.
+
+    Example:
+        ```pycon
+        >>> from xaidata.display.stats import _format_values
+        >>> _format_values((-9, -8))
+        '-9, -8'
+
+        ```
+    """
+    return ", ".join(map(str, values))
+
+
+def _format_target(name: str, task: TaskType, positive_class: Any) -> str:
+    r"""Format a target of an overview.
+
+    Args:
+        name: The name of the target.
+        task: The task of the target.
+        positive_class: The positive class of the target, or ``None``.
+
+    Returns:
+        The name, with the task and, if there is one, the positive class.
+
+    Example:
+        ```pycon
+        >>> from xaidata.core.info import TaskType
+        >>> from xaidata.display.stats import _format_target
+        >>> _format_target("y", TaskType.BINARY_CLASSIFICATION, 1)
+        'y (binary_classification, positive class: 1)'
+
+        ```
+    """
+    positive = "" if positive_class is None else f", positive class: {positive_class}"
+    return f"{name} ({task}{positive})"
 
 
 def _format_task(series: pl.Series, task: TaskType) -> tuple[str, str]:

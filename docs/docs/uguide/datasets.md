@@ -72,6 +72,7 @@ it is not covered by this property. It is kept wherever you send it.
 | -------------- | ------------------------------------------------------------------------------------------ | ------------------------- |
 | Two forms      | Every display has a `format_*` (plain text) and a `print_*` (`rich`).                      | `xaidata.display`         |
 | Same content   | Both forms of a display show the same values and notes. Only the layout and colors differ. | one description, `Report` |
+| Complete overview | The overview shows the roles, levels, codes of missing values and descriptions, and the positive class of each target. | `make_overview_report`    |
 | No side effect | `format_*` returns a `str` and writes and logs nothing. A display downloads nothing.       | `xaidata.display`         |
 
 ### The disk, the network and the installation
@@ -187,8 +188,9 @@ the range of the numbers and dates, and the mean and standard deviation of the n
 
 ```
 
-`format_overview` gives what one dataset declares, with the roles of its columns and their
-descriptions, without downloading anything:
+`format_overview` gives what one dataset declares, with the roles of its columns, their levels, codes
+of missing values and descriptions, and the positive classes of its targets, without downloading
+anything:
 
 ```pycon
 >>> from xaidata.display import format_overview

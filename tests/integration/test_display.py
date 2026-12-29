@@ -142,6 +142,18 @@ def test_overview_shows_the_descriptions(value: str) -> None:
 
 
 @rich_available
+@pytest.mark.parametrize("value", ["missing codes", "-9, -8, -7"])
+def test_overview_shows_the_missing_codes_of_fico_heloc(value: str) -> None:
+    info = get_dataset_class("fico_heloc").info
+    assert value in format_overview(info)
+    console = Console(file=StringIO(), width=300)
+    print_overview(info, console=console)
+    file = console.file
+    assert isinstance(file, StringIO)
+    assert value in file.getvalue()
+
+
+@rich_available
 @pytest.mark.parametrize("name", list_datasets())
 def test_overview_of_every_dataset(name: str) -> None:
     info = get_dataset_class(name).info

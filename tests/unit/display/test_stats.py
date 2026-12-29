@@ -30,9 +30,11 @@ from xaidata.display.stats import (
     _format_moments,
     _format_range,
     _format_size,
+    _format_target,
     _format_task,
     _format_time,
     _format_type,
+    _format_values,
     make_catalog_report,
     make_check_report,
     make_overview_report,
@@ -197,6 +199,37 @@ def test_make_overview_report_with_descriptions() -> None:
     )
 
 
+def test_make_overview_report_with_levels_codes_and_positive_class() -> None:
+    info = DatasetInfo(
+        name="toy",
+        license="CC0",
+        targets=("y",),
+        columns={
+            "age": Column(pl.Int64, "numerical", missing_codes=(-7, -9)),
+            "sex": Column(pl.Enum(["F", "M"]), "categorical"),
+            "y": Column(pl.Int64, "categorical", levels=(0, 1), positive_class=0),
+        },
+    )
+    assert make_overview_report(info) == Report(
+        title="dataset toy",
+        fields=(
+            ("targets", "y (binary_classification, positive class: 0)"),
+            ("license", "CC0"),
+        ),
+        tables=(
+            Table(
+                ("column", "type", "column type", "roles", "levels", "missing codes"),
+                (
+                    make_cells("age", "Int64", "numerical", "", "", "-7, -9"),
+                    make_cells("sex", "Enum", "categorical", "", "F, M", ""),
+                    make_cells("y", "Int64", "categorical", "", "0, 1", ""),
+                ),
+            ),
+        ),
+        notes=(WARNING,),
+    )
+
+
 def test_make_overview_report_without_rows_target_and_source() -> None:
     info = DatasetInfo(name="toy", license="CC0", columns={"x": Column(pl.Int64, "numerical")})
     assert make_overview_report(info).fields == (("targets", "none"), ("license", "CC0"))
@@ -338,6 +371,34 @@ def test_resolve_infos_default() -> None:
 def test_resolve_infos_registered_dataset() -> None:
     register_dataset(ToyDataset)
     assert resolve_infos(None) == (INFO,)
+
+
+####################################
+#     Tests for _format_values     #
+####################################
+
+
+@pytest.mark.parametrize(
+    ("values", "expected"), [((), ""), ((1,), "1"), (("b", "a"), "b, a"), ((-9, 0), "-9, 0")]
+)
+def test_format_values(values: tuple[Any, ...], expected: str) -> None:
+    assert _format_values(values) == expected
+
+
+####################################
+#     Tests for _format_target     #
+####################################
+
+
+def test_format_target_without_positive_class() -> None:
+    assert _format_target("y", TaskType.REGRESSION, None) == "y (regression)"
+
+
+@pytest.mark.parametrize("positive_class", [1, 0, False, "Bad"])
+def test_format_target_with_positive_class(positive_class: Any) -> None:
+    assert _format_target("y", TaskType.BINARY_CLASSIFICATION, positive_class) == (
+        f"y (binary_classification, positive class: {positive_class})"
+    )
 
 
 #####################################
