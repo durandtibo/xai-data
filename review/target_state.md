@@ -275,14 +275,14 @@ content and names of the Parquet files (no new dataset version, so nothing is do
 
 One branch and one pull request per step, stacked where a step needs the previous one (`CLAUDE.md`).
 
-| Step | Change                                                                                   | Findings    | Breaking | After |
-| ---- | ---------------------------------------------------------------------------------------- | ----------- | -------- | ----- |
-| 1    | **One read path:** `_read_cache`, `PanicException`, the docstrings and the guide.        | F1, F2      | yes      |       |
-| 2    | **`force`** in `fetch` and `fetch_dataset`, and the error messages that name it.         | F5          | no       | 1     |
-| 3    | **No value in errors:** `describe_dtype`, the errors of `read`, `RawData` and `Column`.  | F3, F4      | yes      | 2     |
-| 4    | **Strict declarations:** tuples, the digest, the hash, the registration.                 | F6, F9-F11  | yes      |       |
-| 5    | **Features without leakage,** the COMPAS docstring and the guide.                        | F7          | yes      | 4     |
-| 6    | **Documentation:** variant rule, loading example, properties, exceptions of §1.1.        | F8, F12     | no       | 1-5   |
+| Step | Change                                                                                   | Findings    | Breaking | After | PR    |
+| ---- | ---------------------------------------------------------------------------------------- | ----------- | -------- | ----- | ----- |
+| 1    | **One read path:** `_read_cache`, `PanicException`, the docstrings and the guide.        | F1, F2      | yes      |       | #76   |
+| 2    | **`force`** in `fetch` and `fetch_dataset`, and the error messages that name it.         | F5          | no       | 1     |       |
+| 3    | **No value in errors:** `describe_dtype`, the errors of `read`, `RawData` and `Column`.  | F3, F4      | yes      | 2     |       |
+| 4    | **Strict declarations:** tuples, the digest, the hash, the registration.                 | F6, F9-F11  | yes      |       |       |
+| 5    | **Features without leakage,** the COMPAS docstring and the guide.                        | F7          | yes      | 4     |       |
+| 6    | **Documentation:** variant rule, loading example, properties, exceptions of §1.1.        | F8, F12     | no       | 1-5   |       |
 
 ## 7. Tests and gates
 
