@@ -93,6 +93,8 @@ data directory: give `data_dir` or set the environment variable `XAI_DATA_DIR`.
 >>> features = raw.frame.select(raw.feature_names())  # doctest: +SKIP
 >>> target = raw.frame[raw.target_names[0]]  # doctest: +SKIP
 >>> print(format_summary(raw))  # doctest: +SKIP
+>>> from xaidata.display import print_summary
+>>> print_summary(raw)  # with rich  # doctest: +SKIP
 
 ```
 
@@ -147,6 +149,15 @@ uv pip install git+https://github.com/durandtibo/xai-tabular-data.git
 pip install git+https://github.com/durandtibo/xai-tabular-data.git
 ```
 
+### Colored displays
+
+The `print_*` functions of `xaidata.display` need [`rich`](https://github.com/Textualize/rich), an
+optional dependency installed with the `rich` extra:
+
+```shell
+pip install "xaidata[rich] @ git+https://github.com/durandtibo/xai-tabular-data.git"
+```
+
 See the [installation guide](docs/docs/get_started.md) to install a clone of the repository.
 
 ### Requirements
@@ -155,6 +166,7 @@ See the [installation guide](docs/docs/get_started.md) to install a clone of the
 - **Operating system**: Linux or macOS
 - **Core dependencies**: [coola](https://github.com/durandtibo/coola) and
   [polars](https://pola.rs/)
+- **Optional dependency**: [rich](https://github.com/Textualize/rich), for the `print_*` functions
 
 ### Compatibility Matrix
 

@@ -3,7 +3,7 @@
 ## Project
 
 `xaidata` prepares popular tabular datasets used in explainable AI (XAI) papers. It is at an early
-stage. The dependencies are `coola` and `polars` (see `pyproject.toml`).
+stage. The dependencies are `coola` and `polars`, and `rich` is optional (see `pyproject.toml`).
 
 ## Environment
 
@@ -105,7 +105,9 @@ date, so every dataset tells the user to check it. When you add a dataset:
   (for example `Path.exists()`, `Path.mkdir(parents=True, exist_ok=True)`, `Path.read_text()`,
   `path / "name"`, not `os.path.exists`, `os.makedirs`, `os.path.join`).
 - Optional libraries (for example numpy or torch) are imported lazily; do not import them at
-  module level in `src`.
+  module level in `src`. The exception is `xaidata/display/rich.py`: it imports `rich` at module
+  level behind `if TYPE_CHECKING or is_rich_available():`, and each public function calls
+  `check_rich()` first. `xaidata.core` and `xaidata.datasets` do not import `xaidata.display`.
 - Every function, public or private (leading underscore), needs a docstring and its own unit
   tests. Private functions are not exempt. An override that adds nothing to the docstring of the
   method it overrides (same behaviour, arguments and exceptions) has no docstring: it inherits the

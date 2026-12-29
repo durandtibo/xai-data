@@ -22,6 +22,7 @@
 | `core.missing`          | `replace_missing_values`                                              |
 | `display.stats`         | The values that the displays show                                     |
 | `display.text`          | The summary, the catalog and the report of the checks, in plain text  |
+| `display.rich`          | The same displays with `rich`, an optional dependency                 |
 | `datasets.registry`     | The names of the datasets and `fetch_dataset`                         |
 | `datasets.<dataset>`    | One module per dataset: its declaration, its files and its `read`     |
 | `utils.columns`, `rows` | The canonical order, the shuffle and the split                        |

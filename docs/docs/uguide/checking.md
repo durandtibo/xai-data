@@ -14,6 +14,15 @@ True
 
 ```
 
+With [`rich`](https://github.com/Textualize/rich) installed (`pip install xaidata[rich]`),
+`print_check_report` shows the same report in colors:
+
+```pycon
+>>> from xaidata.display import print_check_report
+>>> print_check_report(report)  # doctest: +SKIP
+
+```
+
 A dataset that is not downloaded raises a `RuntimeError`, but data that does not pass raises
 nothing: the report says what failed. A file that cannot be read gives a report with the failed
 check `readable file` only. A damaged file can make `polars` print a panic message on the standard

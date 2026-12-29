@@ -74,7 +74,7 @@ it is not covered by this property. It is kept wherever you send it.
 | Parquet only           | After a download, its directory holds no file of the source.                                        | `BaseDataset`                               |
 | Logged steps           | Downloads, the cache and loading are logged, without data values or secrets of a URL.               | `download_file`, `BaseDataset`              |
 | Configurable directory | The data directory is the argument, else `XAI_DATA_DIR`. There is no default.                       | `get_data_dir`                              |
-| Light                  | Importing the package imports no optional library, and a plain install loads every dataset.         | lazy imports, package checks                |
+| Light                  | Only `xaidata.display` imports an optional library, and a plain install loads every dataset.        | lazy imports, package checks                |
 | Extensible             | A new dataset is one class with `info`, `files` and `read`. It gets the checks for free.            | `BaseDataset`, the registry                 |
 | Layered                | `display` uses `datasets`, then `core`, then `utils`, never the reverse.                            | import-linter                               |
 
@@ -169,6 +169,17 @@ and the range of the numbers and dates:
 >>> from xaidata.display import format_summary
 >>> raw = fetch_dataset("compas")  # doctest: +SKIP
 >>> print(format_summary(raw))  # doctest: +SKIP
+
+```
+
+`print_catalog` and `print_summary` show the same information with colors and tables. They need
+[`rich`](https://github.com/Textualize/rich), which `pip install xaidata[rich]` installs, and write to
+the current console of `rich`, or to the one given by `console`:
+
+```pycon
+>>> from xaidata.display import print_catalog, print_summary
+>>> print_catalog()  # doctest: +SKIP
+>>> print_summary(raw)  # doctest: +SKIP
 
 ```
 

@@ -3,8 +3,9 @@ datasets used in explainable AI.
 
 The datasets and the functions to load them by name are in
 ``xaidata.datasets``, what is needed to define, build and read a dataset
-is in ``xaidata.core``, the displays are in ``xaidata.display`` and the
-shared helpers are in ``xaidata.utils``.
+is in ``xaidata.core``, the displays are in ``xaidata.display``
+(``print_*`` need the optional ``rich``) and the shared helpers are in
+``xaidata.utils``.
 
 Example:
     ```pycon

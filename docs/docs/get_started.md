@@ -1,7 +1,8 @@
 # Get Started
 
 `xaidata` requires Python 3.11 or higher and runs on Linux and macOS. Its dependencies are
-[coola](https://github.com/durandtibo/coola) and [polars](https://pola.rs/).
+[coola](https://github.com/durandtibo/coola) and [polars](https://pola.rs/). [rich](https://github.com/Textualize/rich)
+is optional.
 
 ## Installation
 
@@ -18,6 +19,15 @@ uv pip install git+https://github.com/durandtibo/xai-tabular-data.git
 
 ```shell
 pip install git+https://github.com/durandtibo/xai-tabular-data.git
+```
+
+### Colored displays
+
+The `print_*` functions of `xaidata.display` need [`rich`](https://github.com/Textualize/rich), an
+optional dependency installed with the `rich` extra:
+
+```shell
+pip install "xaidata[rich] @ git+https://github.com/durandtibo/xai-tabular-data.git"
 ```
 
 ## First steps
@@ -46,6 +56,8 @@ data directory: give `data_dir` or set the environment variable `XAI_DATA_DIR`.
 >>> features = raw.frame.select(raw.feature_names())  # doctest: +SKIP
 >>> target = raw.frame[raw.target_names[0]]  # doctest: +SKIP
 >>> print(format_summary(raw))  # doctest: +SKIP
+>>> from xaidata.display import print_summary
+>>> print_summary(raw)  # with rich  # doctest: +SKIP
 
 ```
 

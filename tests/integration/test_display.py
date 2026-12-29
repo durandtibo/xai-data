@@ -1,0 +1,119 @@
+r"""Test the displays with real objects, without patching."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import polars as pl
+import pytest
+from coola.utils.imports import MissingPackageError, is_rich_available
+
+from tests.conftest import rich_available, rich_not_available
+from xaidata.core import RawData
+from xaidata.datasets import CaliforniaHousingDataset
+from xaidata.display import (
+    format_catalog,
+    format_check_report,
+    format_summary,
+    print_catalog,
+    print_check_report,
+    print_summary,
+)
+
+if is_rich_available():
+    from rich import get_console
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+
+@pytest.fixture
+def raw() -> RawData:
+    info = CaliforniaHousingDataset.info
+    frame = pl.DataFrame({name: [1, 2, 3] for name in info.columns})
+    return RawData(frame.cast(pl.Schema(info.schema)), info)
+
+
+def capture(display: Callable[[], None]) -> str:
+    console = get_console()
+    with console.capture() as captured:
+        display()
+    return captured.get()
+
+
+###################################
+#     Tests for print_summary     #
+###################################
+
+
+@rich_available
+@pytest.mark.parametrize(
+    "value",
+    [
+        "3 rows, 9 columns",
+        "duplicated rows: 0",
+        "targets: MedHouseVal",
+        "task of MedHouseVal: regression",
+        "MedInc",
+        "Float64",
+    ],
+)
+def test_print_summary_shows_the_values_of_format_summary(raw: RawData, value: str) -> None:
+    assert value in format_summary(raw)
+    assert value in capture(lambda: print_summary(raw))
+
+
+###################################
+#     Tests for print_catalog     #
+###################################
+
+
+@rich_available
+@pytest.mark.parametrize(
+    "value", ["california_housing", "compas", "284,807", "10,459", "may be inaccurate"]
+)
+def test_print_catalog_shows_the_values_of_format_catalog(value: str) -> None:
+    assert value in format_catalog()
+    assert value in capture(print_catalog)
+
+
+########################################
+#     Tests for print_check_report     #
+########################################
+
+
+@rich_available
+@pytest.mark.parametrize("value", ["checks passed", "rows", "columns", "3, expected 20,640"])
+def test_print_check_report_shows_the_values_of_format_check_report(
+    raw: RawData, value: str
+) -> None:
+    report = raw.check()
+    assert value in format_check_report(report)
+    assert value in capture(lambda: print_check_report(report))
+
+
+##################################
+#     Tests without ``rich``     #
+##################################
+
+
+@rich_not_available
+def test_print_summary_without_rich(raw: RawData) -> None:
+    with pytest.raises(MissingPackageError, match=r"rich"):
+        print_summary(raw)
+
+
+@rich_not_available
+def test_print_catalog_without_rich() -> None:
+    with pytest.raises(MissingPackageError, match=r"rich"):
+        print_catalog()
+
+
+@rich_not_available
+def test_print_check_report_without_rich(raw: RawData) -> None:
+    with pytest.raises(MissingPackageError, match=r"rich"):
+        print_check_report(raw.check())
+
+
+def test_format_functions_need_no_optional_library(raw: RawData) -> None:
+    assert format_summary(raw)
