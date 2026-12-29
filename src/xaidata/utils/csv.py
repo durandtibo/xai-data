@@ -24,12 +24,16 @@ def read_csv(
     strings, then cast, so identifiers keep their leading zeros. A
     boolean is written as ``true`` or ``false``, a date as
     ``YYYY-MM-DD``, a time as ``HH:MM:SS`` and a datetime as
-    ``YYYY-MM-DD HH:MM:SS``. An empty field is a null.
+    ``YYYY-MM-DD HH:MM:SS``. An empty field is a null. A datetime of a
+    type with a time zone is read as UTC, then converted to the time
+    zone.
 
     Args:
         path: The path of the file, which has a header.
         schema: The type of each column. A column of the file that it
             does not have is read with the type that ``polars`` guesses.
+            An integer, float, boolean or string column of the schema
+            that is not in the file is ignored.
 
     Returns:
         The frame, with the columns of the file.

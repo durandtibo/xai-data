@@ -69,7 +69,16 @@ class CheckReport:
 
     @property
     def passed(self) -> bool:
-        r"""Indicate if all the checks passed."""
+        r"""Indicate if all the checks passed.
+
+        Example:
+            ```pycon
+            >>> from xaidata.core import CheckReport, CheckResult
+            >>> CheckReport("toy", (CheckResult("rows", passed=False),)).passed
+            False
+
+            ```
+        """
         return all(result.passed for result in self.results)
 
     def raise_if_failed(self) -> None:

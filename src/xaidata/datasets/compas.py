@@ -207,6 +207,7 @@ class CompasDataset(BaseDataset):
                 dates are parsed.
 
         Raises:
+            polars.exceptions.ComputeError: if a number cannot be parsed.
             polars.exceptions.InvalidOperationError: if a category is
                 unknown or a date does not have the expected format.
         """
