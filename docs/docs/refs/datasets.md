@@ -18,4 +18,6 @@
 
 ::: xaidata.datasets.wine_quality
 
+::: xaidata.datasets.covertype
+
 ::: xaidata.datasets.registry
