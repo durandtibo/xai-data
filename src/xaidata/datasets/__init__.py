@@ -16,6 +16,7 @@ from __future__ import annotations
 
 __all__ = [
     "AdultDataset",
+    "BankMarketingDataset",
     "BikeSharingDataset",
     "CaliforniaHousingDataset",
     "CompasDataset",
@@ -30,6 +31,7 @@ __all__ = [
 ]
 
 from xaidata.datasets.adult import AdultDataset
+from xaidata.datasets.bank_marketing import BankMarketingDataset
 from xaidata.datasets.bike_sharing import BikeSharingDataset
 from xaidata.datasets.california import CaliforniaHousingDataset
 from xaidata.datasets.compas import CompasDataset

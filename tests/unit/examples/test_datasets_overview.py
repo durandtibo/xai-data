@@ -109,7 +109,7 @@ def test_main_shows_the_catalog(tmp_path: Path) -> None:
 def test_main_shows_the_status(tmp_path: Path) -> None:
     console = make_console()
     main(data_dir=tmp_path, console=console)
-    assert "0 of 6 datasets downloaded" in read_output(console)
+    assert "0 of 7 datasets downloaded" in read_output(console)
 
 
 @rich_available

@@ -9,6 +9,7 @@ a [`polars`](https://pola.rs) DataFrame (`frame`) and what is declared about the
 | Dataset                                   | Name                 |   Rows | Features | Task                  | Declared license    |
 | ----------------------------------------- | -------------------- | -----: | -------: | --------------------- | ------------------- |
 | [Adult](#adult)                           | `adult`              |  48842 |       13 | binary classification | CC BY 4.0           |
+| [Bank Marketing](#bank-marketing)         | `bank_marketing`     |  45211 |       15 | binary classification | CC BY 4.0           |
 | [Bike Sharing](#bike-sharing)             | `bike_sharing`       |  17379 |       12 | regression            | CC BY 4.0           |
 | [California Housing](#california-housing) | `california_housing` |  20640 |        8 | regression            | none                |
 | [COMPAS](#compas)                         | `compas`             |   7214 |       12 | binary classification | none                |
@@ -82,6 +83,28 @@ the archive also asks to cite Fanaee-T and Gama (2013) in publications.
 >>> raw = fetch_dataset("bike_sharing")  # doctest: +SKIP
 >>> raw.frame.shape  # doctest: +SKIP
 (17379, 17)
+
+```
+
+## Bank Marketing
+
+The [Bank Marketing dataset](https://archive.ics.uci.edu/dataset/222/bank+marketing) of the UCI
+Machine Learning Repository: the phone calls of the marketing campaigns of a Portuguese bank, used
+for example by GAMI-Net. It is the file `bank-full.csv`, with 45211 rows and 15 features, and the
+target `y` is `yes` if the client subscribed a term deposit.
+
+`duration`, the length of the call, is only known after the call, so it has the `leakage` role and is
+not a feature by default. `job`, `education`, `contact` and `poutcome` use `unknown`, and `pdays`
+uses -1, for a missing value: they are their `missing_codes`.
+
+UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The archive also
+asks to cite Moro et al. (2011).
+
+```pycon
+>>> from xaidata.datasets import fetch_dataset
+>>> raw = fetch_dataset("bank_marketing")  # doctest: +SKIP
+>>> raw.frame.shape  # doctest: +SKIP
+(45211, 17)
 
 ```
 
