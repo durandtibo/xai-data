@@ -177,9 +177,11 @@ def print_catalog(
 ) -> None:
     r"""Display the catalog of datasets with ``rich``.
 
-    It shows what ``format_catalog`` gives, in a panel with the table of
-    the datasets and their licenses. The numbers of leaking columns that
-    are not zero are highlighted. Nothing is downloaded or read.
+    It shows what ``format_catalog`` gives, without the sources, in a
+    panel with the table of the datasets, where the license of each one
+    is a column. The numbers of leaking columns that are not zero are
+    highlighted. ``print_overview`` gives the source of a dataset.
+    Nothing is downloaded or read.
 
     Args:
         infos: The declarations of the datasets. ``None`` means the
@@ -202,30 +204,29 @@ def print_catalog(
     check_rich()
     infos = resolve_infos(infos)
     table = _make_table()
-    table.add_column("dataset", style="bold", overflow="fold")
+    # The licenses take several lines, so a blank line separates the datasets.
+    table.show_lines = True
+    # The names and the counts are short, so they are not wrapped: the other columns give the space.
+    table.add_column("name", style="bold", overflow="fold", no_wrap=True)
     for name in ("rows", "features", "leaking"):
-        table.add_column(name, justify="right", overflow="fold")
+        table.add_column(name, justify="right", overflow="fold", no_wrap=True)
     table.add_column("tasks", style="magenta", overflow="fold")
-    for row in compute_catalog(infos):
+    table.add_column("license", overflow="fold")
+    for info, row in zip(infos, compute_catalog(infos), strict=True):
         table.add_row(
             Text(row.name),
             Text("" if row.num_rows is None else f"{row.num_rows:,}"),
             Text(str(row.num_features)),
             _make_count(row.num_leaking),
             Text(", ".join(row.tasks)),
+            Text(info.license),
         )
-    lines = []
-    for info in infos:
-        lines.append(_make_field(f"license of {info.name}", info.license))
-        if info.source is not None:
-            lines.append(_make_field(f"source of {info.name}", info.source))
-    lines.append(
-        _make_warning("The licenses may be inaccurate or out of date: check the original sources.")
-    )
     _print_panel(
-        _make_title("datasets"),
-        _make_box("catalog", table),
-        _make_box("licenses", Group(*lines)),
+        _make_title("dataset catalog"),
+        table,
+        _make_warning(
+            "The licenses and metadata may be inaccurate or out of date: check the original sources."
+        ),
         console=console,
     )
 

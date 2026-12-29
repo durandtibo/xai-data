@@ -139,25 +139,31 @@ def test_print_catalog() -> None:
     console = make_console()
     print_catalog([INFO], console=console)
     assert get_output(console) == (
-        "╭─ datasets ─────────────────────────────────────────────────────────────────────╮\n"
-        "│ ╭─ catalog ──────────────────────────────────────────────────────────────────╮ │\n"
-        "│ │ dataset  rows  features  leaking  tasks                                    │ │\n"
-        "│ │ ──────────────────────────────────────────────────────────                 │ │\n"
-        "│ │ toy         3         1        0  y: binary_classification                 │ │\n"
-        "│ ╰────────────────────────────────────────────────────────────────────────────╯ │\n"
-        "│ ╭─ licenses ─────────────────────────────────────────────────────────────────╮ │\n"
-        "│ │ license of toy: CC0                                                        │ │\n"
-        "│ │ source of toy: https://example.com                                         │ │\n"
-        "│ │ The licenses may be inaccurate or out of date: check the original sources. │ │\n"
-        "│ ╰────────────────────────────────────────────────────────────────────────────╯ │\n"
-        "╰────────────────────────────────────────────────────────────────────────────────╯\n"
+        "╭─ dataset catalog ───────────────────────────────────────────────────────────────────────╮\n"
+        "│ name  rows  features  leaking  tasks                     license                        │\n"
+        "│ ────────────────────────────────────────────────────────────────                        │\n"
+        "│ toy      3         1        0  y: binary_classification  CC0                            │\n"
+        "│ The licenses and metadata may be inaccurate or out of date: check the original sources. │\n"
+        "╰─────────────────────────────────────────────────────────────────────────────────────────╯\n"
     )
 
 
-def test_print_catalog_unknown_rows_and_no_source() -> None:
+def test_print_catalog_unknown_rows() -> None:
     console = make_console()
-    print_catalog([replace(INFO, num_rows=None, source=None)], console=console)
-    assert "source of" not in get_output(console)
+    print_catalog([replace(INFO, num_rows=None)], console=console)
+    assert "toy                1        0" in get_output(console)
+
+
+def test_print_catalog_has_no_source() -> None:
+    console = make_console()
+    print_catalog([INFO], console=console)
+    assert "https://example.com" not in get_output(console)
+
+
+def test_print_catalog_keeps_brackets_of_the_license() -> None:
+    console = make_console()
+    print_catalog([replace(INFO, license="CC0 [bold]x[/bold]")], console=console)
+    assert "CC0 [bold]x[/bold]" in get_output(console)
 
 
 def test_print_catalog_empty() -> None:
@@ -169,21 +175,21 @@ def test_print_catalog_empty() -> None:
 def test_print_catalog_accepts_a_generator() -> None:
     console = make_console()
     print_catalog((info for info in [INFO]), console=console)
-    assert "license of toy: CC0" in get_output(console)
+    assert "CC0" in get_output(console)
 
 
 @pytest.mark.parametrize("name", list_datasets())
 def test_print_catalog_default_has_every_dataset(name: str) -> None:
     console = make_console(width=200)
     print_catalog(console=console)
-    assert f"license of {name}:" in get_output(console)
+    assert name in get_output(console)
 
 
 def test_print_catalog_default_console() -> None:
     console = make_console()
     with patch(f"{MODULE}.get_console", return_value=console):
         print_catalog([INFO])
-    assert "license of toy: CC0" in get_output(console)
+    assert "CC0" in get_output(console)
 
 
 def test_print_catalog_without_rich() -> None:
