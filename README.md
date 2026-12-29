@@ -101,12 +101,13 @@ data directory: give `data_dir` or set the environment variable `XAI_DATA_DIR`.
 
 ## Datasets
 
-| Dataset            | Name                 |    Rows | Features | Task                  | Declared license    |
-| ------------------ | -------------------- | ------: | -------: | --------------------- | ------------------- |
-| California Housing | `california_housing` |   20640 |        8 | regression            | none                |
-| COMPAS             | `compas`             |    7214 |       12 | binary classification | none                |
-| Credit Card Fraud  | `credit_card_fraud`  |  284807 |       30 | binary classification | ODbL 1.0 / DbCL 1.0 |
-| FICO HELOC         | `fico_heloc`         |   10459 |       23 | binary classification | none                |
+| Dataset            | Name                 |   Rows | Features | Task                  | Declared license    |
+| ------------------ | -------------------- | -----: | -------: | --------------------- | ------------------- |
+| Adult              | `adult`              |  48842 |       13 | binary classification | CC BY 4.0           |
+| California Housing | `california_housing` |  20640 |        8 | regression            | none                |
+| COMPAS             | `compas`             |   7214 |       12 | binary classification | none                |
+| Credit Card Fraud  | `credit_card_fraud`  | 284807 |       30 | binary classification | ODbL 1.0 / DbCL 1.0 |
+| FICO HELOC         | `fico_heloc`         |  10459 |       23 | binary classification | none                |
 
 :warning: The information about a dataset (license, source, terms of use, description) may be
 inaccurate or out of date, and it is not legal advice. Check the original source of a dataset, and

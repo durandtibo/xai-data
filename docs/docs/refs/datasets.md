@@ -10,4 +10,6 @@
 
 ::: xaidata.datasets.credit
 
+::: xaidata.datasets.adult
+
 ::: xaidata.datasets.registry

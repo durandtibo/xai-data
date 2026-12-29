@@ -8,6 +8,7 @@ a [`polars`](https://pola.rs) DataFrame (`frame`) and what is declared about the
 
 | Dataset                                   | Name                 |   Rows | Features | Task                  | Declared license    |
 | ----------------------------------------- | -------------------- | -----: | -------: | --------------------- | ------------------- |
+| [Adult](#adult)                           | `adult`              |  48842 |       13 | binary classification | CC BY 4.0           |
 | [California Housing](#california-housing) | `california_housing` |  20640 |        8 | regression            | none                |
 | [COMPAS](#compas)                         | `compas`             |   7214 |       12 | binary classification | none                |
 | [Credit Card Fraud](#credit-card-fraud)   | `credit_card_fraud`  | 284807 |       30 | binary classification | ODbL 1.0 / DbCL 1.0 |
@@ -36,6 +37,30 @@ belong to their respective owners and are not covered by the license of `xaidata
 
 This applies to the sections below and to the `license` of a `DatasetInfo`. A dataset with no
 declared license is not free to use by default.
+
+## Adult
+
+The [Adult (Census Income) dataset](https://archive.ics.uci.edu/dataset/2/adult) of the UCI Machine
+Learning Repository: adults of the 1994 US census database, used for example by NODE-GAM. It has
+48842 rows and 13 features, and the target `income` is `<=50K` or `>50K`. The rows of the published
+training and test files are put together, and which file a row comes from is not kept.
+
+`workclass`, `occupation` and `native-country` use `?` for a missing value: it is their
+`missing_codes`, and [`replace_missing_values`](raw_data.md#missing-values) replaces it by nulls.
+`education` is not a feature, because `education-num` is the same information as an integer.
+
+:warning: The data has sensitive attributes (`age`, `sex`, `race`, `native-country`) and it is known
+to be biased. Do not use a model trained on it to make decisions about people.
+
+UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+```pycon
+>>> from xaidata.datasets import fetch_dataset
+>>> raw = fetch_dataset("adult")  # doctest: +SKIP
+>>> raw.frame.shape  # doctest: +SKIP
+(48842, 15)
+
+```
 
 ## Loading a dataset
 
