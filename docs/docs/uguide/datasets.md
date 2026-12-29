@@ -17,6 +17,16 @@ a frame in this order.
 :warning: A sorted frame can be ordered by its target, so shuffle it before taking a split or a
 batch in order. For example, the first 1000 rows of FICO HELOC are all `Good`.
 
+`xaidata.utils.rows.shuffle_rows` shuffles the rows of a frame. The `seed` is required, and the same
+frame and seed give the same order. It returns a frame, not a `RawData`, which would sort it again:
+
+```pycon
+>>> from xaidata.utils.rows import shuffle_rows
+>>> raw = fetch_dataset("fico_heloc")  # doctest: +SKIP
+>>> frame = shuffle_rows(raw.frame, seed=42)  # doctest: +SKIP
+
+```
+
 The files are stored in `~/.cache/xaidata/datasets`. To use another directory, set the argument
 `data_dir`, the environment variable `XAI_DATA_DIR`, or this variable in a `.env` file of the
 current working directory (the parent directories are not searched):
@@ -373,6 +383,7 @@ package is designed to keep:
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
 | Raw                      | The values are the ones of the source. A derived column exists only if it is what the dataset is known as.                                                                          | `read`, the pinned fingerprints    |
 | Canonical order          | The rows of a `RawData` are sorted by all its columns, so the same rows in any order give equal objects.                                                                            | `RawData`                          |
+| Reproducible shuffle     | A random order comes from an explicit seed only: the same data and seed give the same order.                                                                                        | `shuffle_rows`                     |
 | One name, one frame      | A dataset name and version give one frame. Sources that give different rows are different datasets.                                                                                 | cache name, `RawData`              |
 | Pinned                   | **Every** downloaded file is checked against a SHA-256 digest written in `xaidata` or in the user's class.                                                                          | `RemoteFile`, `download_file`      |
 | Contained                | Nothing is written outside the data directory, whatever the name of a dataset or of a file.                                                                                         | `DatasetInfo`, `RemoteFile`        |
