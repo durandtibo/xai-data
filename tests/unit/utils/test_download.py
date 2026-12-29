@@ -337,6 +337,35 @@ def test_download_file_not_a_url(tmp_path: Path, url: str) -> None:
     assert list(tmp_path.iterdir()) == []
 
 
+def test_download_file_zero_delay(tmp_path: Path, url: str) -> None:
+    path = tmp_path / "data.csv"
+    download_file(url, path, sha256=SHA256, delay=0)
+    assert path.read_bytes() == CONTENT
+
+
+@pytest.mark.usefixtures("sleep")
+def test_download_file_logs_a_truncated_response_without_its_message(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.WARNING)
+    error = urllib.error.ContentTooShortError("s3cret", content=("", Message()))
+    with patch_copy(error, None):
+        download_file("https://example.com/data.csv", tmp_path / "data.csv", sha256=SHA256)
+    assert caplog.messages == [
+        "Download of data.csv failed (ContentTooShortError): retry 1 of 2 in 1.0 s"
+    ]
+
+
+@pytest.mark.usefixtures("sleep")
+def test_download_file_logs_the_http_status_of_a_retry(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.WARNING)
+    with patch_copy(make_http_error(503), None):
+        download_file("https://example.com/data.csv", tmp_path / "data.csv", sha256=SHA256)
+    assert caplog.messages == ["Download of data.csv failed (HTTPError 503): retry 1 of 2 in 1.0 s"]
+
+
 ###################################
 #     Tests for _is_transient     #
 ###################################

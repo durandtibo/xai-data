@@ -100,6 +100,13 @@ def test_register_dataset_invalid_info(registry: Registry) -> None:
     assert not registry.has("toy")
 
 
+@pytest.mark.usefixtures("registry")
+def test_register_dataset_logs(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.DEBUG, logger="xaidata.datasets.registry")
+    register_dataset(ToyDataset)
+    assert caplog.messages == ["Registered dataset 'toy': ToyDataset"]
+
+
 #######################################
 #     Tests for get_dataset_class     #
 #######################################

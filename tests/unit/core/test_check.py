@@ -145,6 +145,11 @@ def test_check_frame_does_not_change_the_frame() -> None:
     assert frame.to_dicts() == [{"x": 1, "y": 0}, {"x": 2, "y": 2}]
 
 
+def test_check_frame_frame_without_column() -> None:
+    report = check_frame(pl.DataFrame(), DatasetInfo(license="CC0 1.0"))
+    assert [result.name for result in report.results if not result.passed] == ["rows"]
+
+
 #################################
 #     Tests for _check_rows     #
 #################################

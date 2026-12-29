@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+import runpy
 from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -8,6 +10,7 @@ from unittest.mock import Mock, patch
 import pytest
 
 import xaidata
+from tests.package import checks
 from tests.package.checks import (
     check_distribution_files,
     check_extras_installed,
@@ -248,3 +251,10 @@ def test_main() -> None:
     files.assert_called_once_with()
     extras.assert_called_once_with({"dotenv"})
     lazy.assert_called_once_with()
+
+
+def test_script_runs_the_checks(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO)
+    with patch("sys.argv", ["checks.py"]):
+        runpy.run_path(checks.__file__, run_name="__main__")
+    assert caplog.messages[-1] == f"xaidata {xaidata.__version__} works"

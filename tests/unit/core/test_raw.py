@@ -290,6 +290,12 @@ def test_raw_data_unsortable_column() -> None:
         RawData(frame, DatasetInfo(license="CC0 1.0"))
 
 
+def test_raw_data_frame_without_column() -> None:
+    raw = RawData(pl.DataFrame(), DatasetInfo(license="CC0 1.0"))
+    assert raw.frame.shape == (0, 0)
+    assert dict(raw.columns) == {}
+
+
 ##############################################
 #     Tests for RawData._complete_column     #
 ##############################################

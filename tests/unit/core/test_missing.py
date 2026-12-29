@@ -71,6 +71,17 @@ def test_find_missing_codes_null_next_to_a_code() -> None:
     assert result.to_list() == [False, True]
 
 
+@pytest.mark.parametrize(
+    "series",
+    [
+        pl.Series([{"x": 1}, None]),
+        pl.Series(["-9.00"]).cast(pl.Decimal(5, 2)),
+    ],
+)
+def test_find_missing_codes_unmatched_types(series: pl.Series) -> None:
+    assert not find_missing_codes(series, ("-9",)).any()
+
+
 ############################################
 #     Tests for replace_missing_values     #
 ############################################
@@ -131,3 +142,8 @@ def test_replace_missing_values_enum_keeps_the_type() -> None:
     result = replace_missing_values(make_raw(frame, {"x": ("?",)}))
     assert result.schema["x"] == pl.Enum(["?", "a"])
     assert result["x"].to_list() == [None, "a"]
+
+
+def test_replace_missing_values_integer_code_of_a_float_column() -> None:
+    raw = make_raw(pl.DataFrame({"x": [-9.0, 1.0], "y": [0, 1]}), {"x": (-9,)})
+    assert replace_missing_values(raw)["x"].to_list() == [None, 1.0]

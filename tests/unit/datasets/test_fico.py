@@ -113,3 +113,10 @@ def test_fico_heloc_dataset_target() -> None:
     assert info.targets == ("RiskPerformance",)
     assert info.columns["RiskPerformance"].positive_class == "Bad"
     assert info.num_rows == 10459
+
+
+def test_fico_heloc_dataset_source() -> None:
+    assert (
+        FicoHelocDataset.info.source
+        == "https://community.fico.com/s/explainable-machine-learning-challenge"
+    )

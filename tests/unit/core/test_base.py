@@ -484,6 +484,32 @@ def test_base_dataset_download_force_write_error_keeps_the_file(downloaded: Fake
     assert list(downloaded.path.iterdir()) == [downloaded.cache_path]
 
 
+def test_base_dataset_download_creates_the_missing_parents(tmp_path: Path, download: Any) -> None:
+    dataset = FakeDataset(data_dir=tmp_path / "a" / "b")
+    dataset.download()
+    download.assert_called_once()
+    assert dataset.is_downloaded()
+
+
+def test_base_dataset_download_logs_the_number_of_checks(
+    dataset: FakeDataset, download: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG, logger="xaidata.core.base")
+    dataset.download()
+    download.assert_called_once()
+    assert "Dataset 'fake' passed 6 checks" in caplog.messages
+
+
+def test_base_dataset_download_url_without_scheme(tmp_path: Path) -> None:
+    class Invalid(FakeDataset):
+        files = (RemoteFile("data.csv", url="data.csv", sha256="0" * 64),)
+
+    dataset = Invalid(data_dir=tmp_path)
+    with pytest.raises(ValueError, match=r"unknown url type"):
+        dataset.download()
+    assert list(dataset.path.iterdir()) == []
+
+
 #######################################
 #     Tests for BaseDataset.check     #
 #######################################

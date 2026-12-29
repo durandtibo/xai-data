@@ -98,3 +98,11 @@ def test_california_housing_dataset_cache_path(tmp_path: Path) -> None:
 
 def test_california_housing_dataset_number_of_rows() -> None:
     assert CaliforniaHousingDataset.info.num_rows == 20640
+
+
+def test_california_housing_dataset_source() -> None:
+    assert CaliforniaHousingDataset.info.source == "http://lib.stat.cmu.edu/datasets/"
+
+
+def test_california_housing_dataset_targets() -> None:
+    assert CaliforniaHousingDataset.info.targets == ("MedHouseVal",)

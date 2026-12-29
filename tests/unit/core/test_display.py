@@ -124,6 +124,49 @@ def test_make_summary_column_headers() -> None:
     ]
 
 
+def test_make_summary() -> None:
+    frame = pl.DataFrame({"age": [30, None, 2000], "y": [1, 0, 1]})
+    info = DatasetInfo(
+        license="CC0",
+        source="https://example.com",
+        targets=("y",),
+        columns={"y": Column(type="categorical", levels=(0, 1))},
+    )
+    assert make_summary(RawData(frame, info)) == (
+        "3 rows, 2 columns\n"
+        "targets: y\n"
+        "task of y: binary_classification (0: 1, 1: 2)\n"
+        "license: CC0\n"
+        "source: https://example.com\n"
+        "The license may be inaccurate or out of date: check the original source.\n"
+        "column  type   column type  nulls  missing  distinct  min   max\n"
+        "------  -----  -----------  -----  -------  --------  ---  ----\n"
+        "age     Int64  unknown          1        1         2   30  2000\n"
+        "y       Int64  categorical      0        0         2    0     1"
+    )
+
+
+def test_make_summary_does_not_change_the_frame() -> None:
+    raw = RawData(pl.DataFrame({"x": [-9, 1]}), DatasetInfo(license="CC0"))
+    make_summary(raw)
+    assert raw.frame["x"].to_list() == [-9, 1]
+
+
+def test_make_summary_boolean_has_no_range() -> None:
+    output = summarize(pl.DataFrame({"flag": [True, False]}))
+    assert get_row(output, "flag") == ["flag", "Boolean", "unknown", "0", "0", "2", "", ""]
+
+
+def test_make_summary_all_null_column() -> None:
+    output = summarize(pl.DataFrame({"x": [None, None]}))
+    assert get_row(output, "x") == ["x", "Null", "unknown", "2", "2", "0", "", ""]
+
+
+def test_make_summary_list_column() -> None:
+    output = summarize(pl.DataFrame({"x": [[1], [2], None]}))
+    assert get_row(output, "x") == ["x", "List", "unknown", "1", "1", "2", "", ""]
+
+
 ###################################
 #     Tests for make_overview     #
 ###################################
@@ -151,6 +194,28 @@ def test_make_overview_unknown_number_of_rows() -> None:
 def test_make_overview_has_every_dataset(name: str) -> None:
     infos = (get_dataset_class(dataset).info for dataset in list_datasets())
     assert get_row(make_overview(infos), name)[0] == name
+
+
+def test_make_overview() -> None:
+    first = DatasetInfo(
+        name="toy",
+        license="CC0",
+        source="https://example.com",
+        targets=("y",),
+        num_rows=1000,
+        columns={"x": Column(), "y": Column(type="numerical")},
+    )
+    second = DatasetInfo(name="other", license="MIT")
+    assert make_overview([first, second]) == (
+        "The licenses may be inaccurate or out of date: check the original sources.\n"
+        "dataset   rows  features  leaking  tasks\n"
+        "-------  -----  --------  -------  -------------\n"
+        "toy      1,000         1        0  y: regression\n"
+        "other                  0        0\n"
+        "license of toy: CC0\n"
+        "source of toy: https://example.com\n"
+        "license of other: MIT"
+    )
 
 
 ##################################
