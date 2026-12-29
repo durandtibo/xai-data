@@ -309,3 +309,8 @@ def test_compas_dataset_targets() -> None:
 def test_compas_description() -> None:
     description = CompasDataset.info.columns["priors_count"].description
     assert description == "Number of charges outside of the juvenile ones."
+
+
+@pytest.mark.parametrize("name", ["is_recid", "is_violent_recid", "event", "two_year_recid"])
+def test_compas_dataset_levels_of_the_binary_columns(name: str) -> None:
+    assert CompasDataset.info.columns[name].levels == (0, 1)
