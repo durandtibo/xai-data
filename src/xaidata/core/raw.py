@@ -14,6 +14,7 @@ from coola.validation import validate_in
 from xaidata.core.check import check_frame
 from xaidata.core.display import make_summary
 from xaidata.core.info import Column
+from xaidata.utils.columns import sort_columns
 from xaidata.utils.dtype import describe_dtype
 from xaidata.utils.rows import sort_rows
 
@@ -33,15 +34,16 @@ logger: logging.Logger = logging.getLogger(__name__)
 class RawData:
     r"""A dataset as its source gives it, before any preprocessing.
 
-    The rows are sorted by all the columns, see
-    ``xaidata.utils.rows.sort_rows``: ``frame`` is a sorted frame with
-    the rows of the one that is given, whose order is not kept. A sorted
-    frame can be ordered by its target, so shuffle it before taking a
-    split or a batch in order.
+    The columns are sorted by their name, see
+    ``xaidata.utils.columns.sort_columns``, then the rows by all the
+    columns, see ``xaidata.utils.rows.sort_rows``: ``frame`` is a sorted
+    frame with the data of the one that is given, whose orders are not
+    kept. A sorted frame can be ordered by its target, so shuffle it
+    before taking a split or a batch in order.
 
     Two objects are equal if their declarations and frames are equal.
-    The frames are equal if they have the same columns, in the same
-    order, the same types and the same rows, in any order; a null or
+    The frames are equal if they have the same columns, the same types
+    and the same rows, both in any order; a null or
     ``NaN`` is equal to itself. The object is not hashable, and it does
     not protect its frame: a change of ``frame`` in place changes the
     object. The representation gives only the name, if any, the shape
@@ -51,7 +53,7 @@ class RawData:
         frame: The source values, one row per example.
         info: What is declared about the dataset. It is completed, in a
             copy, so that ``info.columns`` has exactly the columns of the
-            frame, in its order: a column that it does not declare is
+            frame, in its order, the alphabetical one: a column that it does not declare is
             ``unknown``, and a column declared without ``dtype`` gets the
             one of the frame.
 
@@ -86,11 +88,10 @@ class RawData:
             validate_in(name, self.frame.columns, name="target")
         for name in self.info.columns:
             validate_in(name, self.frame.columns, name="declared column")
-        columns = {
-            name: self._complete_column(name, dtype) for name, dtype in self.frame.schema.items()
-        }
+        frame = sort_columns(self.frame)
+        columns = {name: self._complete_column(name, dtype) for name, dtype in frame.schema.items()}
         object.__setattr__(self, "info", replace(self.info, columns=columns))
-        object.__setattr__(self, "frame", sort_rows(self.frame))
+        object.__setattr__(self, "frame", sort_rows(frame))
 
     def _complete_column(self, name: str, dtype: pl.DataType) -> Column:
         r"""Return the declaration of a column with the type of the frame.

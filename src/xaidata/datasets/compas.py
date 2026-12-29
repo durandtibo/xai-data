@@ -77,7 +77,7 @@ class CompasDataset(BaseDataset):
     is 1.
 
     The rows are sorted by all the columns, see ``RawData``: the first
-    column is ``id``.
+    column is ``age``.
 
     No row is filtered and no column is removed. Some columns, such
     as ``is_recid``, give the target away: they have the ``leakage``
@@ -116,7 +116,6 @@ class CompasDataset(BaseDataset):
 
     info = DatasetInfo(
         name="compas",
-        version=4,
         source="https://github.com/propublica/compas-analysis",
         license="No license declared by ProPublica (https://github.com/propublica/compas-analysis).",
         targets=(TARGET_NAME,),

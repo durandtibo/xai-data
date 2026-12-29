@@ -143,12 +143,12 @@ def test_raw_data_tasks_cannot_be_told(column_type: str) -> None:
 
 
 def test_raw_data_feature_names() -> None:
-    assert make_typed_raw().feature_names() == ("color", "code", "other")
+    assert make_typed_raw().feature_names() == ("code", "color", "other")
 
 
 def test_raw_data_feature_names_include_leakage() -> None:
     names = make_typed_raw().feature_names(include_leakage=True)
-    assert names == ("color", "size", "age", "code", "other")
+    assert names == ("age", "code", "color", "other", "size")
 
 
 @pytest.mark.parametrize(
@@ -168,16 +168,16 @@ def test_raw_data_feature_names_types(types: tuple[str, ...], expected: tuple[st
 def test_raw_data_feature_names_types_include_leakage() -> None:
     raw = make_typed_raw()
     names = raw.feature_names(types=(ColumnType.ORDINAL, "numerical"), include_leakage=True)
-    assert names == ("size", "age")
+    assert names == ("age", "size")
 
 
 @pytest.mark.parametrize(
     ("roles", "expected"),
     [
-        (("leakage",), ("color", "code", "other")),
+        (("leakage",), ("code", "color", "other")),
         ((ColumnRole.SENSITIVE,), ("code", "other")),
         (("leakage", "sensitive"), ("code", "other")),
-        (("identifier",), ("color", "code", "other")),
+        (("identifier",), ("code", "color", "other")),
     ],
 )
 def test_raw_data_feature_names_exclude_roles(
@@ -189,8 +189,8 @@ def test_raw_data_feature_names_exclude_roles(
 @pytest.mark.parametrize(
     ("roles", "expected"),
     [
-        (("leakage",), ("color", "code", "other")),
-        (("sensitive",), ("size", "code", "other")),
+        (("leakage",), ("code", "color", "other")),
+        (("sensitive",), ("code", "other", "size")),
     ],
 )
 def test_raw_data_feature_names_exclude_roles_include_leakage(
@@ -341,11 +341,27 @@ def test_raw_data_equal_with_rows_in_another_order() -> None:
     assert RawData(first, info) == RawData(second, info)
 
 
-def test_raw_data_not_equal_with_columns_in_another_order() -> None:
+def test_raw_data_equal_with_columns_in_another_order() -> None:
     info = DatasetInfo(license="CC0 1.0")
     first = RawData(pl.DataFrame({"x": [1], "y": [2]}), info)
     second = RawData(pl.DataFrame({"y": [2], "x": [1]}), info)
-    assert first != second
+    assert first == second
+
+
+def test_raw_data_sorts_the_columns_of_the_frame() -> None:
+    raw = RawData(pl.DataFrame({"b": [1], "a": [2]}), DatasetInfo(license="CC0 1.0"))
+    assert raw.frame.columns == ["a", "b"]
+
+
+def test_raw_data_sorts_the_columns_of_info() -> None:
+    info = DatasetInfo(license="CC0 1.0", columns={"b": Column(), "a": Column()})
+    raw = RawData(pl.DataFrame({"b": [1], "a": [2]}), info)
+    assert list(raw.columns) == ["a", "b"]
+
+
+def test_raw_data_sorts_the_rows_by_the_first_column_by_name() -> None:
+    raw = RawData(pl.DataFrame({"b": [1, 2], "a": [4, 3]}), DatasetInfo(license="CC0 1.0"))
+    assert raw.frame.rows() == [(3, 2), (4, 1)]
 
 
 def test_raw_data_does_not_change_the_given_frame() -> None:

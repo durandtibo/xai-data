@@ -18,6 +18,7 @@ import polars as pl
 from xaidata.core.check import CheckReport, CheckResult, check_frame
 from xaidata.core.data_dir import get_data_dir
 from xaidata.core.raw import RawData
+from xaidata.utils.columns import sort_columns
 from xaidata.utils.download import download_file
 
 if TYPE_CHECKING:
@@ -306,7 +307,7 @@ class BaseDataset(ABC):
                 download_file(file.url, paths[file.filename], sha256=file.sha256)
             logger.info("Reading the files of dataset %r", self.info.name)
             try:
-                frame = self.read(paths)
+                frame = sort_columns(self.read(paths))
             except pl.exceptions.PolarsError as error:
                 # The message of the error quotes values of the data, so it is not chained.
                 msg = (
@@ -489,5 +490,6 @@ class BaseDataset(ABC):
                 filename. The files are deleted after the method returns.
 
         Returns:
-            The frame, with the columns of ``info.columns``.
+            The frame, with the columns of ``info.columns``, in any order:
+                they are sorted by name before the frame is checked.
         """

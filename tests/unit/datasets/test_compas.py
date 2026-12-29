@@ -156,58 +156,58 @@ def test_compas_dataset_roles(name: str, roles: tuple[str, ...]) -> None:
 
 def test_compas_dataset_feature_names() -> None:
     assert CompasDataset.info.feature_names() == (
-        "sex",
         "age",
         "age_cat",
-        "race",
-        "juv_fel_count",
+        "c_charge_degree",
+        "c_days_from_compas",
+        "days_b_screening_arrest",
         "decile_score",
+        "decile_score_duplicated_0",
+        "juv_fel_count",
         "juv_misd_count",
         "juv_other_count",
         "priors_count",
-        "days_b_screening_arrest",
-        "c_days_from_compas",
-        "c_charge_degree",
-        "type_of_assessment",
-        "decile_score_duplicated_0",
+        "priors_count_duplicated_0",
+        "race",
         "score_text",
-        "v_type_of_assessment",
+        "sex",
+        "type_of_assessment",
         "v_decile_score",
         "v_score_text",
-        "priors_count_duplicated_0",
+        "v_type_of_assessment",
     )
 
 
 def test_compas_dataset_feature_names_include_leakage() -> None:
     assert CompasDataset.info.feature_names(include_leakage=True) == (
-        "sex",
         "age",
         "age_cat",
-        "race",
-        "juv_fel_count",
+        "c_charge_degree",
+        "c_days_from_compas",
+        "days_b_screening_arrest",
         "decile_score",
+        "decile_score_duplicated_0",
+        "end",
+        "event",
+        "is_recid",
+        "is_violent_recid",
+        "juv_fel_count",
         "juv_misd_count",
         "juv_other_count",
         "priors_count",
-        "days_b_screening_arrest",
-        "c_days_from_compas",
-        "c_charge_degree",
-        "is_recid",
+        "priors_count_duplicated_0",
         "r_charge_degree",
         "r_days_from_arrest",
-        "violent_recid",
-        "is_violent_recid",
-        "vr_charge_degree",
-        "type_of_assessment",
-        "decile_score_duplicated_0",
+        "race",
         "score_text",
-        "v_type_of_assessment",
+        "sex",
+        "start",
+        "type_of_assessment",
         "v_decile_score",
         "v_score_text",
-        "priors_count_duplicated_0",
-        "start",
-        "end",
-        "event",
+        "v_type_of_assessment",
+        "violent_recid",
+        "vr_charge_degree",
     )
 
 
@@ -278,4 +278,4 @@ def test_compas_dataset_target() -> None:
 
 
 def test_compas_dataset_cache_path(tmp_path: Path) -> None:
-    assert CompasDataset(data_dir=tmp_path).cache_path.name == "data-v4-551ee472.parquet"
+    assert CompasDataset(data_dir=tmp_path).cache_path.name == "data-v1-551ee472.parquet"
