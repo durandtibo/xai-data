@@ -6,7 +6,9 @@ Explainable Machine Learning Challenge
 It is used to evaluate NAMs, for example by Chen and Zhang
 (https://arxiv.org/pdf/2301.07060). It is downloaded from a public copy
 of the challenge data
-(https://github.com/5teffen/FICO-xML-Challenge), not from FICO.
+(https://github.com/5teffen/FICO-xML-Challenge), not from FICO. The
+descriptions of the columns follow the data dictionary of this copy
+(https://github.com/5teffen/FICO-xML-Challenge/tree/056ca9505910db184c10d20457551ab48925e317/xML%20Challenge%20Dataset%20and%20Data%20Dictionary).
 
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
@@ -70,6 +72,33 @@ COLUMNS = (
 )
 # Some codes of these columns ("unknown delinquency", "all other") have no place in the order.
 MIXED_COLUMNS = ("MaxDelq2PublicRecLast12M", "MaxDelqEver")
+# The description of each column, after the data dictionary (see the module docstring).
+DESCRIPTIONS = {
+    TARGET_NAME: "Whether the account was paid as agreed over 12 to 36 months: Good or Bad.",
+    "ExternalRiskEstimate": "Summary of risk markers.",
+    "MSinceOldestTradeOpen": "Months since the oldest credit account was opened.",
+    "MSinceMostRecentTradeOpen": "Months since the newest credit account was opened.",
+    "AverageMInFile": "Mean age, in months, of the accounts in the file.",
+    "NumSatisfactoryTrades": "Number of accounts in good standing.",
+    "NumTrades60Ever2DerogPubRec": "Number of accounts ever 60 or more days late.",
+    "NumTrades90Ever2DerogPubRec": "Number of accounts ever 90 or more days late.",
+    "PercentTradesNeverDelq": "Percentage of accounts that were never late.",
+    "MSinceMostRecentDelq": "Months since the latest late payment.",
+    "MaxDelq2PublicRecLast12M": "Code of the worst lateness or public record of the last 12 months.",
+    "MaxDelqEver": "Code of the worst lateness ever.",
+    "NumTotalTrades": "Total number of credit accounts.",
+    "NumTradesOpeninLast12M": "Number of accounts opened in the last 12 months.",
+    "PercentInstallTrades": "Percentage of accounts that are installment loans.",
+    "MSinceMostRecentInqexcl7days": "Months since the latest credit inquiry, without the last 7 days.",
+    "NumInqLast6M": "Number of credit inquiries in the last 6 months.",
+    "NumInqLast6Mexcl7days": "Number of credit inquiries in the last 6 months, without the last 7 days.",
+    "NetFractionRevolvingBurden": "Revolving balance as a share of the credit limit.",
+    "NetFractionInstallBurden": "Installment balance as a share of the original loan amount.",
+    "NumRevolvingTradesWBalance": "Number of revolving accounts with a balance.",
+    "NumInstallTradesWBalance": "Number of installment accounts with a balance.",
+    "NumBank2NatlTradesWHighUtilization": "Number of bank or national accounts with a high utilization.",
+    "PercentTradesWBalance": "Percentage of accounts with a balance.",
+}
 
 
 class FicoHelocDataset(BaseDataset):
@@ -129,13 +158,19 @@ class FicoHelocDataset(BaseDataset):
         ),
         targets=(TARGET_NAME,),
         columns={
-            TARGET_NAME: Column(pl.Enum(CLASS_NAMES), ColumnType.CATEGORICAL, positive_class="Bad")
+            TARGET_NAME: Column(
+                pl.Enum(CLASS_NAMES),
+                ColumnType.CATEGORICAL,
+                positive_class="Bad",
+                description=DESCRIPTIONS[TARGET_NAME],
+            )
         }
         | {
             name: Column(
                 pl.Int64,
                 ColumnType.MIXED if name in MIXED_COLUMNS else ColumnType.NUMERICAL,
                 missing_codes=SPECIAL_VALUES,
+                description=DESCRIPTIONS[name],
             )
             for name in COLUMNS[1:]
         },

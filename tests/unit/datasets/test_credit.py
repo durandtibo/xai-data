@@ -57,3 +57,18 @@ def test_credit_card_fraud_dataset_source() -> None:
         CreditCardFraudDataset.info.source
         == "https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud"
     )
+
+
+################################################################
+#     Tests for the descriptions of CreditCardFraudDataset     #
+################################################################
+
+
+def test_creditcardfraud_description() -> None:
+    description = CreditCardFraudDataset.info.columns["V28"].description
+    assert description == "Principal component 28 of confidential features."
+
+
+@pytest.mark.parametrize("name", list(CreditCardFraudDataset.info.columns))
+def test_creditcardfraud_every_column_has_a_description(name: str) -> None:
+    assert CreditCardFraudDataset.info.columns[name].description is not None

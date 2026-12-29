@@ -299,3 +299,13 @@ def test_compas_dataset_source() -> None:
 
 def test_compas_dataset_targets() -> None:
     assert CompasDataset.info.targets == ("two_year_recid",)
+
+
+#######################################################
+#     Tests for the descriptions of CompasDataset     #
+#######################################################
+
+
+def test_compas_description() -> None:
+    description = CompasDataset.info.columns["priors_count"].description
+    assert description == "Number of charges outside of the juvenile ones."

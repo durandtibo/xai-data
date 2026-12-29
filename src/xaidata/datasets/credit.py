@@ -7,7 +7,8 @@ to evaluate NAMs, for example by Agarwal et al.
 (https://arxiv.org/pdf/2004.13912), whose reference code keeps the
 ``Time`` column. The file is downloaded from the copy that TensorFlow
 hosts for its tutorials. The OpenML copy (dataset 1597) has the same
-rows, ``Time`` included, with ``Class`` as a category of texts.
+rows, ``Time`` included, with ``Class`` as a category of texts. The
+descriptions of the columns follow the ones of the page of the source.
 
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
@@ -36,6 +37,13 @@ URL = "https://storage.googleapis.com/download.tensorflow.org/data/creditcard.cs
 SHA256 = "76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89"
 TARGET_NAME = "Class"
 FEATURE_NAMES = ("Time", *(f"V{i}" for i in range(1, 29)), "Amount")
+# The description of each column, after the page of the source (see the module docstring).
+DESCRIPTIONS = {
+    "Time": "Seconds elapsed since the first transaction of the dataset.",
+    **{f"V{i}": f"Principal component {i} of confidential features." for i in range(1, 29)},
+    "Amount": "Amount of the transaction.",
+    TARGET_NAME: "1 for a fraudulent transaction, 0 otherwise.",
+}
 
 
 class CreditCardFraudDataset(BaseDataset):
@@ -70,8 +78,19 @@ class CreditCardFraudDataset(BaseDataset):
         source="https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud",
         license="Open Database License (ODbL) 1.0, contents under the Database Contents License 1.0",
         targets=(TARGET_NAME,),
-        columns={name: Column(pl.Float64, ColumnType.NUMERICAL) for name in FEATURE_NAMES}
-        | {TARGET_NAME: Column(pl.Int64, ColumnType.CATEGORICAL, levels=(0, 1), positive_class=1)},
+        columns={
+            name: Column(pl.Float64, ColumnType.NUMERICAL, description=DESCRIPTIONS[name])
+            for name in FEATURE_NAMES
+        }
+        | {
+            TARGET_NAME: Column(
+                pl.Int64,
+                ColumnType.CATEGORICAL,
+                levels=(0, 1),
+                positive_class=1,
+                description=DESCRIPTIONS[TARGET_NAME],
+            )
+        },
         num_rows=284807,
     )
     files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)

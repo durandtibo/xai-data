@@ -40,12 +40,22 @@ that must be reproduced. It returns a frame, not a `RawData`, which would sort i
 ## Column types and tasks
 
 `raw.info.columns` gives a `Column` for each column of the frame, in its order: its `dtype`, its `type`,
-its `roles`, its `levels`, its `positive_class` and its `missing_codes`. The `type` is `categorical`,
+its `roles`, its `levels`, its `positive_class`, its `missing_codes` and its `description`. The `type` is `categorical`,
 `ordinal`, `numerical` or `mixed`. Every column needs one, except the ones with the role
 `identifier`, `date` or `text`, whose `type` can be `None`, so `types` never leaves a feature out by
 accident. A target needs a type that gives its task: `numerical`, `ordinal`, or `categorical` with at
 least two levels. The types are declared, not
 guessed from the values: they are a judgement, to check like the rest of the information.
+
+The `description` is one short sentence that says what the column is, after the source that the
+[guide of each dataset](datasets.md) cites, or `None` if no source says it. It is information only:
+
+```pycon
+>>> raw = fetch_dataset("fico_heloc")  # doctest: +SKIP
+>>> raw.info.columns["NumInqLast6M"].description  # doctest: +SKIP
+'Number of credit inquiries in the last 6 months.'
+
+```
 
 A feature is a column that is not a target and is not an identifier, a date, free text, a redundant
 column or a column that gives the target away (`leakage`, see below).

@@ -1,12 +1,18 @@
 r"""Contain the COMPAS recidivism dataset.
 
 It has the defendants of Broward County (Florida) that ProPublica
-studied in "Machine Bias" (
-https://github.com/propublica/compas-analysis).
- It is used to evaluate NAMs, for example by Agarwal et al. (
-https://arxiv.org/pdf/2004.13912).
-It is downloaded from the repository
-of ProPublica.
+studied in "Machine Bias". It is used to evaluate NAMs, for example by
+Agarwal et al. It is downloaded from the repository of ProPublica.
+
+The README of ProPublica describes no column. The columns that have a
+description follow section 4.1.1 of Chen and Zhang, who name the features
+of a simplified dataset ``x1``, ``x2``, ..., so the match with each column
+is a judgement.
+
+References:
+- ProPublica: https://github.com/propublica/compas-analysis
+- Agarwal et al.: https://arxiv.org/pdf/2004.13912
+- Chen and Zhang: https://arxiv.org/pdf/2301.07060
 
 The data describes real people, with their names, dates of birth, sex
 and race, and it is known to be biased. Do not use a model trained on it
@@ -133,9 +139,16 @@ class CompasDataset(BaseDataset):
             "first": Column(pl.String, roles=("identifier", "sensitive")),
             "last": Column(pl.String, roles=("identifier", "sensitive")),
             "compas_screening_date": Column(pl.Date, roles=("date",)),
-            "sex": Column(pl.Enum(["Female", "Male"]), "categorical", roles=("sensitive",)),
+            "sex": Column(
+                pl.Enum(["Female", "Male"]),
+                "categorical",
+                roles=("sensitive",),
+                description="Sex of the defendant.",
+            ),
             "dob": Column(pl.Date, roles=("date", "sensitive")),
-            "age": Column(pl.Int64, "numerical", roles=("sensitive",)),
+            "age": Column(
+                pl.Int64, "numerical", roles=("sensitive",), description="Age of the defendant."
+            ),
             "age_cat": Column(
                 pl.Enum(["Less than 25", "25 - 45", "Greater than 45"]),
                 "ordinal",
@@ -154,12 +167,23 @@ class CompasDataset(BaseDataset):
                 ),
                 "categorical",
                 roles=("sensitive",),
+                description="Race of the defendant.",
             ),
-            "juv_fel_count": Column(pl.Int64, "numerical"),
-            "decile_score": Column(pl.Int64, "ordinal"),
-            "juv_misd_count": Column(pl.Int64, "numerical"),
+            "juv_fel_count": Column(
+                pl.Int64, "numerical", description="Number of felony charges as a juvenile."
+            ),
+            "decile_score": Column(
+                pl.Int64,
+                "ordinal",
+                description="COMPAS risk score of recidivism, from 1 (low) to 10 (high).",
+            ),
+            "juv_misd_count": Column(
+                pl.Int64, "numerical", description="Number of misdemeanor charges as a juvenile."
+            ),
             "juv_other_count": Column(pl.Int64, "numerical"),
-            "priors_count": Column(pl.Int64, "numerical"),
+            "priors_count": Column(
+                pl.Int64, "numerical", description="Number of charges outside of the juvenile ones."
+            ),
             "days_b_screening_arrest": Column(pl.Int64, "numerical"),
             "c_jail_in": Column(pl.Datetime("us"), roles=("date",)),
             "c_jail_out": Column(pl.Datetime("us"), roles=("date",)),
@@ -167,7 +191,11 @@ class CompasDataset(BaseDataset):
             "c_offense_date": Column(pl.Date, roles=("date",)),
             "c_arrest_date": Column(pl.Date, roles=("date",)),
             "c_days_from_compas": Column(pl.Int64, "numerical"),
-            "c_charge_degree": Column(pl.Enum(["M", "F"]), "categorical"),
+            "c_charge_degree": Column(
+                pl.Enum(["M", "F"]),
+                "categorical",
+                description="Degree of the charge: misdemeanor or felony.",
+            ),
             "c_charge_desc": Column(pl.String, roles=("text",)),
             "is_recid": Column(pl.Int64, "categorical", roles=("leakage",)),
             "r_case_number": Column(pl.String, roles=("identifier", "leakage")),
@@ -197,7 +225,13 @@ class CompasDataset(BaseDataset):
             "start": Column(pl.Int64, "numerical", roles=("leakage",)),
             "end": Column(pl.Int64, "numerical", roles=("leakage",)),
             "event": Column(pl.Int64, "categorical", roles=("leakage",)),
-            "two_year_recid": Column(pl.Int64, "categorical", levels=(0, 1), positive_class=1),
+            "two_year_recid": Column(
+                pl.Int64,
+                "categorical",
+                levels=(0, 1),
+                positive_class=1,
+                description="Whether the defendant committed a new offense within two years.",
+            ),
         },
     )
     files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)

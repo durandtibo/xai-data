@@ -120,3 +120,18 @@ def test_fico_heloc_dataset_source() -> None:
         FicoHelocDataset.info.source
         == "https://community.fico.com/s/explainable-machine-learning-challenge"
     )
+
+
+##########################################################
+#     Tests for the descriptions of FicoHelocDataset     #
+##########################################################
+
+
+def test_ficoheloc_description() -> None:
+    description = FicoHelocDataset.info.columns["NumInqLast6M"].description
+    assert description == "Number of credit inquiries in the last 6 months."
+
+
+@pytest.mark.parametrize("name", list(FicoHelocDataset.info.columns))
+def test_ficoheloc_every_column_has_a_description(name: str) -> None:
+    assert FicoHelocDataset.info.columns[name].description is not None

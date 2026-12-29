@@ -5,7 +5,9 @@ Sparse Spatial Autoregressions (1997). It is used to evaluate NAMs, for
 example by Agarwal et al. (
 https://arxiv.org/pdf/2004.13912).
 It is downloaded from the archive that scikit-learn uses, and derived as
-scikit-learn does (see ``URL``).
+scikit-learn does (see ``URL``). The descriptions of the columns follow
+the ones of scikit-learn
+(https://github.com/scikit-learn/scikit-learn/blob/main/sklearn/datasets/descr/california_housing.rst).
 
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
@@ -46,6 +48,18 @@ RAW_COLUMNS = (
     "medianIncome",
     "medianHouseValue",
 )
+# The description of each column, after the one of scikit-learn (see the module docstring).
+DESCRIPTIONS = {
+    "MedInc": "Median income in the block group.",
+    "HouseAge": "Median age of the houses in the block group.",
+    "AveRooms": "Mean number of rooms of a household.",
+    "AveBedrms": "Mean number of bedrooms of a household.",
+    "Population": "Number of people living in the block group.",
+    "AveOccup": "Mean number of people in a household.",
+    "Latitude": "Latitude of the block group.",
+    "Longitude": "Longitude of the block group.",
+    TARGET_NAME: "Median house value, in hundreds of thousands of dollars.",
+}
 
 
 class CaliforniaHousingDataset(BaseDataset):
@@ -85,18 +99,8 @@ class CaliforniaHousingDataset(BaseDataset):
         ),
         targets=(TARGET_NAME,),
         columns={
-            name: Column(pl.Float64, ColumnType.NUMERICAL)
-            for name in (
-                "MedInc",
-                "HouseAge",
-                "AveRooms",
-                "AveBedrms",
-                "Population",
-                "AveOccup",
-                "Latitude",
-                "Longitude",
-                "MedHouseVal",
-            )
+            name: Column(pl.Float64, ColumnType.NUMERICAL, description=description)
+            for name, description in DESCRIPTIONS.items()
         },
         num_rows=20640,
     )
