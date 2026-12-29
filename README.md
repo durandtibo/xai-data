@@ -63,6 +63,10 @@ evaluate Neural Additive Models and similar interpretable models.
 The license and terms of use differ from one dataset to another. Check the original source of a
 dataset, and that its terms allow your use case.
 
+## Security
+
+See the [security policy](SECURITY.md) to report a vulnerability.
+
 ## License
 
 The code is released under the [BSD 3-Clause License](LICENSE). This license does not cover the
