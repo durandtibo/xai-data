@@ -8,6 +8,9 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+import polars as pl
+from coola.validation import validate_isinstance
+
 from xaidata.core.check import check_frame
 from xaidata.core.display import make_summary
 from xaidata.utils.columns import sort_columns
@@ -15,8 +18,6 @@ from xaidata.utils.dtype import describe_schema_differences
 from xaidata.utils.rows import sort_rows
 
 if TYPE_CHECKING:
-    import polars as pl
-
     from xaidata.core.check import CheckReport
     from xaidata.core.info import ColumnRole, ColumnType, DatasetInfo
 
@@ -49,13 +50,15 @@ class RawData:
     ``frame``.
 
     Args:
-        frame: The source values, one row per example.
+        frame: The source values, one row per example, in a
+            ``pl.DataFrame``. A ``pl.LazyFrame`` is not collected.
         info: What is declared about the dataset. The names and types
             of the frame are the ones of ``info.schema``. The number of
             rows, the targets and the levels are not verified here, see
             ``check``.
 
     Raises:
+        TypeError: if ``frame`` is not a ``pl.DataFrame``.
         ValueError: if a column of ``info.columns`` is not in the
             frame, if the frame has another column or if a column does
             not have its declared ``dtype``. The message does not show
@@ -87,6 +90,7 @@ class RawData:
     info: DatasetInfo
 
     def __post_init__(self) -> None:
+        validate_isinstance(self.frame, pl.DataFrame, name="frame")
         frame = sort_columns(self.frame)
         differences = describe_schema_differences(frame.schema, self.info.schema)
         if differences:
