@@ -37,7 +37,10 @@ INFO = DatasetInfo(
     name="fake",
     license="CC0 1.0",
     targets=("y",),
-    columns={"files": Column(pl.String), "y": Column(pl.Enum(["a", "b"]))},
+    columns={
+        "files": Column(pl.String, "categorical"),
+        "y": Column(pl.Enum(["a", "b"]), "categorical"),
+    },
 )
 
 
@@ -54,7 +57,7 @@ class SchemaDataset(FakeDataset):
         name="fake",
         license="CC0 1.0",
         targets=("y",),
-        columns={"x": Column(pl.Int64), "y": Column(pl.Int64)},
+        columns={"x": Column(pl.Int64, "numerical"), "y": Column(pl.Int64, "numerical")},
         num_rows=2,
     )
 

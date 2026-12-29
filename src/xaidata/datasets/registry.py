@@ -82,12 +82,17 @@ def register_dataset(cls: type[BaseDataset], *, exist_ok: bool = False) -> None:
         ...         name="toy",
         ...         license="CC0 1.0",
         ...         targets=("y",),
-        ...         columns={"x": Column(pl.Float64), "y": Column(pl.Int64)},
+        ...         columns={
+        ...             "x": Column(pl.Float64, "numerical"),
+        ...             "y": Column(pl.Int64, "numerical"),
+        ...         },
         ...     )
-        ...     files = (RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64),)
+        ...     files = (
+        ...         RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64),
+        ...     )
+        ...
         ...     def read(self, paths):
         ...         return pl.DataFrame({"x": [1.0], "y": [0]})
-        ...
         >>> register_dataset(ToyDataset, exist_ok=True)
 
         ```

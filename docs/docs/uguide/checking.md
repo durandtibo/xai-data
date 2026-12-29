@@ -35,7 +35,7 @@ is created, but not the number of rows, the targets or the levels, which `check`
 >>> import polars as pl
 >>> from xaidata.core import Column, DatasetInfo, RawData
 >>> info = DatasetInfo(
-...     license="CC0 1.0", name="toy", columns={"label": Column(pl.Int64, levels=(0, 1))}
+...     license="CC0 1.0", name="toy", columns={"label": Column(pl.Int64, "categorical", levels=(0, 1))}
 ... )
 >>> raw = RawData(pl.DataFrame({"label": [0, 2]}), info)
 >>> report = raw.check()

@@ -132,12 +132,17 @@ class BaseDataset(ABC):
         ...         name="toy",
         ...         license="CC0 1.0",
         ...         targets=("y",),
-        ...         columns={"x": Column(pl.Float64, "numerical"), "y": Column(pl.Int64)},
+        ...         columns={
+        ...             "x": Column(pl.Float64, "numerical"),
+        ...             "y": Column(pl.Int64, "numerical"),
+        ...         },
         ...     )
-        ...     files = (RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64),)
+        ...     files = (
+        ...         RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64),
+        ...     )
+        ...
         ...     def read(self, paths):
         ...         return pl.DataFrame({"x": [1.0], "y": [0]})
-        ...
         >>> ToyDataset(data_dir="/tmp/datasets").cache_path.name
         'data-v1-60e05bd1.parquet'
 
@@ -167,11 +172,15 @@ class BaseDataset(ABC):
             >>> import polars as pl
             >>> from xaidata.core import BaseDataset, Column, DatasetInfo, RemoteFile
             >>> class ToyDataset(BaseDataset):
-            ...     info = DatasetInfo(name="toy", license="CC0 1.0", columns={"x": Column(pl.Int64)})
-            ...     files = (RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64),)
+            ...     info = DatasetInfo(
+            ...         name="toy", license="CC0 1.0", columns={"x": Column(pl.Int64, "numerical")}
+            ...     )
+            ...     files = (
+            ...         RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64),
+            ...     )
+            ...
             ...     def read(self, paths):
             ...         return pl.DataFrame({"x": [1]})
-            ...
             >>> ToyDataset.validate_info()
             'toy'
 
@@ -206,11 +215,15 @@ class BaseDataset(ABC):
             >>> import polars as pl
             >>> from xaidata.core import BaseDataset, Column, DatasetInfo, RemoteFile
             >>> class ToyDataset(BaseDataset):
-            ...     info = DatasetInfo(name="toy", license="CC0 1.0", columns={"x": Column(pl.Int64)})
-            ...     files = (RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64),)
+            ...     info = DatasetInfo(
+            ...         name="toy", license="CC0 1.0", columns={"x": Column(pl.Int64, "numerical")}
+            ...     )
+            ...     files = (
+            ...         RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64),
+            ...     )
+            ...
             ...     def read(self, paths):
             ...         return pl.DataFrame({"x": [1]})
-            ...
             >>> ToyDataset(data_dir="/tmp/datasets").cache_path.name
             'data-v1-60e05bd1.parquet'
 
@@ -383,7 +396,9 @@ class BaseDataset(ABC):
         Example:
             ```pycon
             >>> from xaidata.datasets import get_dataset_class
-            >>> report = get_dataset_class("fico_heloc")(data_dir="~/data").check()  # doctest: +SKIP
+            >>> report = get_dataset_class("fico_heloc")(
+            ...     data_dir="~/data"
+            ... ).check()  # doctest: +SKIP
             >>> report.show()  # doctest: +SKIP
             >>> report.passed  # doctest: +SKIP
             True
@@ -447,7 +462,9 @@ class BaseDataset(ABC):
         Example:
             ```pycon
             >>> from xaidata.datasets import get_dataset_class
-            >>> report, frame = get_dataset_class("fico_heloc")(data_dir="~/data")._read_cache()  # doctest: +SKIP
+            >>> report, frame = get_dataset_class("fico_heloc")(
+            ...     data_dir="~/data"
+            ... )._read_cache()  # doctest: +SKIP
 
             ```
         """
@@ -485,11 +502,15 @@ class BaseDataset(ABC):
             >>> import polars as pl
             >>> from xaidata.core import BaseDataset, Column, DatasetInfo, RemoteFile
             >>> class ToyDataset(BaseDataset):
-            ...     info = DatasetInfo(name="toy", license="CC0 1.0", columns={"x": Column(pl.Int64)})
-            ...     files = (RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64),)
+            ...     info = DatasetInfo(
+            ...         name="toy", license="CC0 1.0", columns={"x": Column(pl.Int64, "numerical")}
+            ...     )
+            ...     files = (
+            ...         RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64),
+            ...     )
+            ...
             ...     def read(self, paths):
             ...         return pl.read_csv(paths["data.csv"], schema=self.info.schema)
-            ...
             >>> with TemporaryDirectory() as directory:
             ...     path = Path(directory) / "data.csv"
             ...     _ = path.write_text("x\n1\n")

@@ -13,7 +13,7 @@ from xaidata.core.missing import find_missing_codes
 
 def make_raw(frame: pl.DataFrame, codes: dict[str, tuple[Any, ...]]) -> RawData:
     columns = {
-        name: Column(dtype, missing_codes=codes.get(name, ()))
+        name: Column(dtype, "numerical", missing_codes=codes.get(name, ()))
         for name, dtype in frame.schema.items()
     }
     targets = tuple(name for name in ("y",) if name in columns)

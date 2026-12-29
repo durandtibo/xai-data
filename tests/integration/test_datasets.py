@@ -16,7 +16,6 @@ from xaidata.core import (
     BaseDataset,
     Column,
     ColumnRole,
-    ColumnType,
     DatasetInfo,
     RawData,
     RemoteFile,
@@ -77,7 +76,10 @@ def make_dataset(
             name="local",
             license="CC0 1.0",
             targets=("y",),
-            columns={"x": Column(pl.Int64, missing_codes=codes), "y": Column(y_dtype)},
+            columns={
+                "x": Column(pl.Int64, "numerical", missing_codes=codes),
+                "y": Column(y_dtype, "numerical"),
+            },
         )
         files = (RemoteFile("data.csv", url=source.as_uri(), sha256=sha256),)
 
@@ -96,7 +98,10 @@ def make_checked_dataset(tmp_path: Path, content: bytes) -> BaseDataset:
             name="local",
             license="CC0 1.0",
             targets=("y",),
-            columns={"x": Column(pl.Int64), "y": Column(pl.Float64, levels=(0.0, 1.0))},
+            columns={
+                "x": Column(pl.Int64, "numerical"),
+                "y": Column(pl.Float64, "categorical", levels=(0.0, 1.0)),
+            },
         )
         files = (
             RemoteFile("data.csv", url=source.as_uri(), sha256=hashlib.sha256(content).hexdigest()),
@@ -233,20 +238,9 @@ def test_dataset_class_targets_are_not_leakage(cls: type[BaseDataset]) -> None:
 
 
 @pytest.mark.parametrize("cls", DATASET_CLASSES)
-def test_dataset_class_has_no_unknown_feature(cls: type[BaseDataset]) -> None:
-    raw = make_empty_raw(cls)
-    assert raw.feature_names(types=(ColumnType.UNKNOWN,), include_leakage=True) == ()
-
-
-@pytest.mark.parametrize("cls", DATASET_CLASSES)
 def test_dataset_class_default_features_do_not_leak(cls: type[BaseDataset]) -> None:
     names = make_empty_raw(cls).feature_names()
     assert all(ColumnRole.LEAKAGE not in cls.info.columns[name].roles for name in names)
-
-
-@pytest.mark.parametrize("cls", DATASET_CLASSES)
-def test_dataset_class_has_a_task_for_every_target(cls: type[BaseDataset]) -> None:
-    assert set(cls.info.tasks) == set(cls.info.targets)
 
 
 @pytest.mark.parametrize("cls", DATASET_CLASSES)

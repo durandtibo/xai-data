@@ -34,7 +34,10 @@ def local_dataset(tmp_path: Path) -> Iterator[type[BaseDataset]]:
 
     class LocalDataset(BaseDataset):
         info = DatasetInfo(
-            name="local", license="CC0 1.0", targets=("y",), columns={"y": Column(pl.Int64)}
+            name="local",
+            license="CC0 1.0",
+            targets=("y",),
+            columns={"y": Column(pl.Int64, "numerical")},
         )
         files = (
             RemoteFile("data.csv", url=source.as_uri(), sha256=hashlib.sha256(CONTENT).hexdigest()),

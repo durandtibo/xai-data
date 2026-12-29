@@ -12,11 +12,6 @@ __all__ = ["make_check_report", "make_overview", "make_summary"]
 
 from typing import TYPE_CHECKING
 
-from xaidata.core.info import (
-    NON_FEATURE_ROLES,
-    ColumnRole,
-    ColumnType,
-)
 from xaidata.core.missing import find_missing_codes
 from xaidata.utils.table import format_table
 
@@ -56,7 +51,9 @@ def make_summary(raw: RawData) -> str:
         >>> import polars as pl
         >>> from xaidata.core import Column, DatasetInfo, RawData
         >>> from xaidata.core.display import make_summary
-        >>> info = DatasetInfo(license="CC0 1.0", name="toy", columns={"age": Column(pl.Int64)})
+        >>> info = DatasetInfo(
+        ...     license="CC0 1.0", name="toy", columns={"age": Column(pl.Int64, "numerical")}
+        ... )
         >>> raw = RawData(pl.DataFrame({"age": [20]}), info)
         >>> summary = make_summary(raw)
 
@@ -115,7 +112,9 @@ def make_overview(infos: Iterable[DatasetInfo]) -> str:
         >>> import polars as pl
         >>> from xaidata.core import Column, DatasetInfo
         >>> from xaidata.core.display import make_overview
-        >>> info = DatasetInfo(license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64)})
+        >>> info = DatasetInfo(
+        ...     license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64, "numerical")}
+        ... )
         >>> overview = make_overview([info])
 
         ```
@@ -183,8 +182,8 @@ def _format_type(column: Column) -> str:
         column: The declaration of the column.
 
     Returns:
-        The type, or an empty string for an identifier, a date or a text
-            without a declared type.
+        The type, or an empty string for a column without type, which is
+            an identifier, a date or a text.
 
     Example:
         ```pycon
@@ -196,11 +195,7 @@ def _format_type(column: Column) -> str:
 
         ```
     """
-    # A redundant column has the values of a feature, so it has a column type.
-    untyped = NON_FEATURE_ROLES - {ColumnRole.REDUNDANT}
-    if column.type == ColumnType.UNKNOWN and untyped.intersection(column.roles):
-        return ""
-    return str(column.type)
+    return str(column.type or "")
 
 
 def _format_task(series: pl.Series, task: TaskType) -> str:

@@ -26,7 +26,7 @@ HIDDEN = "s3cret-value"
 #############################
 
 
-COLUMNS = {"x": Column(pl.Float64), "y": Column(pl.Int64)}
+COLUMNS = {"x": Column(pl.Float64, "numerical"), "y": Column(pl.Int64, "numerical")}
 
 
 def make_info(**kwargs: Any) -> DatasetInfo:
@@ -41,7 +41,7 @@ def make_raw(info: DatasetInfo | None = None, frame: pl.DataFrame | None = None)
 
 
 def make_frame_raw(frame: pl.DataFrame, *, name: str = "toy") -> RawData:
-    columns = {name: Column(dtype) for name, dtype in frame.schema.items()}
+    columns = {name: Column(dtype, "numerical") for name, dtype in frame.schema.items()}
     return RawData(frame, DatasetInfo(license="CC0 1.0", name=name, columns=columns))
 
 
@@ -84,7 +84,7 @@ def test_raw_data_not_equal_frame(frame: pl.DataFrame) -> None:
         {"targets": ("x",)},
         {"license": "MIT"},
         {"name": "other"},
-        {"columns": COLUMNS | {"x": Column(pl.Float64, "numerical")}},
+        {"columns": COLUMNS | {"x": Column(pl.Float64, "ordinal")}},
     ],
 )
 def test_raw_data_not_equal_info(kwargs: dict[str, Any]) -> None:
@@ -130,19 +130,18 @@ def make_typed_raw() -> RawData:
         "note": Column(pl.Int64, roles=("text",)),
         "code": Column(pl.Int64, type="mixed"),
         "y": Column(pl.Int64, type="categorical", levels=(0, 1), positive_class=1),
-        "other": Column(pl.Int64),
     }
     frame = pl.DataFrame({name: [1] for name in columns})
     return RawData(frame, make_info(columns=columns))
 
 
 def test_raw_data_feature_names() -> None:
-    assert make_typed_raw().feature_names() == ("code", "color", "other")
+    assert make_typed_raw().feature_names() == ("code", "color")
 
 
 def test_raw_data_feature_names_include_leakage() -> None:
     names = make_typed_raw().feature_names(include_leakage=True)
-    assert names == ("age", "code", "color", "other", "size")
+    assert names == ("age", "code", "color", "size")
 
 
 @pytest.mark.parametrize(
@@ -151,7 +150,6 @@ def test_raw_data_feature_names_include_leakage() -> None:
         (("categorical",), ("color",)),
         ((ColumnType.ORDINAL, "numerical"), ()),
         (("mixed",), ("code",)),
-        (("unknown",), ("other",)),
         ((), ()),
     ],
 )
@@ -168,10 +166,10 @@ def test_raw_data_feature_names_types_include_leakage() -> None:
 @pytest.mark.parametrize(
     ("roles", "expected"),
     [
-        (("leakage",), ("code", "color", "other")),
-        ((ColumnRole.SENSITIVE,), ("code", "other")),
-        (("leakage", "sensitive"), ("code", "other")),
-        (("identifier",), ("code", "color", "other")),
+        (("leakage",), ("code", "color")),
+        ((ColumnRole.SENSITIVE,), ("code",)),
+        (("leakage", "sensitive"), ("code",)),
+        (("identifier",), ("code", "color")),
     ],
 )
 def test_raw_data_feature_names_exclude_roles(
@@ -183,8 +181,8 @@ def test_raw_data_feature_names_exclude_roles(
 @pytest.mark.parametrize(
     ("roles", "expected"),
     [
-        (("leakage",), ("code", "color", "other")),
-        (("sensitive",), ("code", "other", "size")),
+        (("leakage",), ("code", "color")),
+        (("sensitive",), ("code", "size")),
     ],
 )
 def test_raw_data_feature_names_exclude_roles_include_leakage(
@@ -213,7 +211,7 @@ def test_raw_data_feature_names_unknown_role() -> None:
 def test_raw_data_show_summary(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO)
     make_typed_raw().show_summary()
-    assert "1 rows, 9 columns" in caplog.text
+    assert "1 rows, 8 columns" in caplog.text
 
 
 def test_raw_data_frozen() -> None:
@@ -310,5 +308,5 @@ def test_raw_data_does_not_change_the_given_frame() -> None:
 def test_raw_data_error_shows_no_category(dtype: Any, match: str) -> None:
     frame = pl.DataFrame({"y": [HIDDEN]}, schema={"y": pl.Enum([HIDDEN])})
     with pytest.raises(ValueError, match=match) as error:
-        RawData(frame, make_info(columns={"y": Column(dtype)}))
+        RawData(frame, make_info(columns={"y": Column(dtype, "numerical")}))
     assert HIDDEN not in "".join(traceback.format_exception(error.value))

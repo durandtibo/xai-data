@@ -47,11 +47,15 @@ def test_make_dataset_overview() -> None:
     )
 
 
-def test_make_dataset_overview_target_without_task() -> None:
-    info = DatasetInfo(
-        name="toy", license="CC0 1.0", targets=("y",), columns={"y": Column(pl.Int64)}
-    )
-    assert "targets: y\n" in make_dataset_overview(info)
+def test_make_dataset_overview_without_target() -> None:
+    info = DatasetInfo(name="toy", license="CC0 1.0", columns={"x": Column(pl.Int64, "numerical")})
+    assert "targets: none\n" in make_dataset_overview(info)
+
+
+def test_make_dataset_overview_column_without_type() -> None:
+    columns = {"id": Column(pl.Int64, roles=("identifier",))}
+    info = DatasetInfo(name="toy", license="CC0 1.0", columns=columns)
+    assert make_dataset_overview(info).splitlines()[-1].split() == ["id", "Int64", "identifier"]
 
 
 ##########################

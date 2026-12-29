@@ -38,8 +38,11 @@ frame and seed give the same order. It returns a frame, not a `RawData`, which w
 ## Column types and tasks
 
 `raw.info.columns` gives a `Column` for each column of the frame, in its order: its `dtype`, its `type`,
-its `roles`, its `levels`, its `positive_class` and its `missing_codes`. Each feature of a dataset of
-`xaidata` has a type, `categorical`, `ordinal`, `numerical` or `mixed`. The types are declared, not
+its `roles`, its `levels`, its `positive_class` and its `missing_codes`. The `type` is `categorical`,
+`ordinal`, `numerical` or `mixed`. Every column needs one, except the ones with the role
+`identifier`, `date` or `text`, whose `type` can be `None`, so `types` never leaves a feature out by
+accident. A target needs a type that gives its task: `numerical`, `ordinal`, or `categorical` with at
+least two levels. The types are declared, not
 guessed from the values: they are a judgement, to check like the rest of the information.
 
 A feature is a column that is not a target and is not an identifier, a date, free text, a redundant
@@ -139,7 +142,9 @@ code, such as -9, keeps it in the frame. The codes of a column are its `missing_
 >>> import polars as pl
 >>> from xaidata.core import Column, DatasetInfo, RawData, replace_missing_values
 >>> info = DatasetInfo(
-...     license="CC0 1.0", name="toy", columns={"age": Column(pl.Int64, missing_codes=(-9,))}
+...     license="CC0 1.0",
+...     name="toy",
+...     columns={"age": Column(pl.Int64, "numerical", missing_codes=(-9,))},
 ... )
 >>> raw = RawData(pl.DataFrame({"age": [30, -9]}), info)
 >>> replace_missing_values(raw)["age"].to_list()

@@ -35,8 +35,7 @@ class ColumnType(StrEnum):
     with an order and ``NUMERICAL`` has quantities, where gaps matter.
     A binary column is categorical. ``MIXED`` is a column that no single
     of these types fits, for example ordered levels and "other" codes.
-    ``UNKNOWN`` is a column whose type is not established. A column with
-    missing-value codes is not ``MIXED``.
+    A column with missing-value codes is not ``MIXED``.
 
     Example:
         ```pycon
@@ -50,7 +49,6 @@ class ColumnType(StrEnum):
     CATEGORICAL = "categorical"
     ORDINAL = "ordinal"
     NUMERICAL = "numerical"
-    UNKNOWN = "unknown"
     MIXED = "mixed"
 
 
@@ -83,10 +81,11 @@ class ColumnRole(StrEnum):
     REDUNDANT = "redundant"
 
 
+# The roles of the columns that need no type.
+UNTYPED_ROLES = frozenset({ColumnRole.IDENTIFIER, ColumnRole.DATE, ColumnRole.TEXT})
+
 # The roles of the columns that are never features.
-NON_FEATURE_ROLES = frozenset(
-    {ColumnRole.IDENTIFIER, ColumnRole.DATE, ColumnRole.TEXT, ColumnRole.REDUNDANT}
-)
+NON_FEATURE_ROLES = UNTYPED_ROLES | {ColumnRole.REDUNDANT}
 
 
 # A name of a dataset is a directory name and a key of the registry.
@@ -126,6 +125,8 @@ class Column:
             ``xaidata.utils.dtype.to_exact_dtype``: ``pl.Datetime`` is
             in microseconds without time zone.
         type: The type of the column, as ``ColumnType`` or its value.
+            ``None`` means no type, which a ``DatasetInfo`` accepts only
+            for an ``identifier``, a ``date`` or a ``text`` column.
         roles: The roles of the column, as ``ColumnRole`` or their
             values, in a tuple.
         levels: The levels, at least two, in a tuple. The levels of a
@@ -162,7 +163,7 @@ class Column:
     """
 
     dtype: pl.DataType | builtins.type[pl.DataType]
-    type: ColumnType | str = ColumnType.UNKNOWN
+    type: ColumnType | str | None = None
     roles: tuple[ColumnRole | str, ...] = ()
     levels: tuple[Any, ...] | None = None
     positive_class: Any = None
@@ -177,7 +178,7 @@ class Column:
         # A class would match every type of its family.
         object.__setattr__(self, "dtype", to_exact_dtype(self.dtype))
         # The values are converted, so an unknown one raises.
-        object.__setattr__(self, "type", ColumnType(self.type))
+        object.__setattr__(self, "type", None if self.type is None else ColumnType(self.type))
         object.__setattr__(self, "roles", tuple(ColumnRole(role) for role in self.roles))
         if any(isinstance(code, float) and math.isnan(code) for code in self.missing_codes):
             msg = f"NaN cannot be a code of a missing value: {self.missing_codes}"
@@ -222,7 +223,7 @@ class Column:
             ```pycon
             >>> import polars as pl
             >>> from xaidata.core import Column
-            >>> Column(pl.Int64)._check_values((1, 2), name="levels")
+            >>> Column(pl.Int64, "numerical")._check_values((1, 2), name="levels")
 
             ```
         """
@@ -238,9 +239,9 @@ class Column:
     def task(self) -> TaskType | None:
         r"""The task if this column is a target.
 
-        ``None`` if it cannot be told: the type is ``unknown`` or
-        ``mixed``, or the column is categorical and has less than two
-        known levels.
+        ``None`` if it cannot be told: the column has no type or is
+        ``mixed``, or it is categorical and has less than two known
+        levels.
 
         Example:
             ```pycon
@@ -270,6 +271,10 @@ class DatasetInfo:
     or out of date: check the original source, and that its terms allow
     your use case.
 
+    A declaration is complete: every column has a type, unless it has the
+    role ``identifier``, ``date`` or ``text``, and every target has a type
+    that gives its task, see ``Column.task``.
+
     Args:
         license: The license of the data, or what is known about it
             when none is declared. It is not empty.
@@ -295,9 +300,11 @@ class DatasetInfo:
         ValueError: if ``license`` or ``columns`` is empty, if
             ``num_rows`` or ``version`` is less than 1, if ``name`` has a
             character that is not allowed, if a target is repeated or is
-            not one of the columns, if a categorical target has a single
-            level, or if a target with a positive class does not have two
-            levels.
+            not one of the columns, if a column without the role
+            ``identifier``, ``date`` or ``text`` has no type, if the type
+            of a target gives no task (no type, ``mixed``, or
+            ``categorical`` with less than two levels), or if a target
+            with a positive class does not have two levels.
 
     Example:
         ```pycon
@@ -341,11 +348,50 @@ class DatasetInfo:
         if len(set(self.targets)) != len(self.targets):
             msg = f"targets has repeated names: {self.targets}"
             raise ValueError(msg)
+        self._check_columns_and_targets()
+
+    def _check_columns_and_targets(self) -> None:
+        r"""Check that every column that needs a type has one, and that
+        every target is a column with a task and, with a positive class,
+        two levels.
+
+        Raises:
+            ValueError: if a column without the role ``identifier``,
+                ``date`` or ``text`` has no type, if a target is not one
+                of the columns or has no task, or if a target with a
+                positive class does not have two levels.
+
+        Example:
+            ```pycon
+            >>> import polars as pl
+            >>> from xaidata.core import Column, DatasetInfo
+            >>> info = DatasetInfo(
+            ...     license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64, "numerical")}
+            ... )
+            >>> info._check_columns_and_targets()
+
+            ```
+        """
+        untyped = tuple(
+            name
+            for name, column in self.columns.items()
+            if column.type is None and not UNTYPED_ROLES.intersection(column.roles)
+        )
+        if untyped:
+            msg = (
+                f"The columns {untyped} have no type: give one, or the role identifier, date "
+                "or text"
+            )
+            raise ValueError(msg)
         for name in self.targets:
             validate_in(name, tuple(self.columns), name="target")
             column = self.columns[name]
-            if column.type == ColumnType.CATEGORICAL and column.levels is not None:
-                validate_ge(len(column.levels), 2, name=f"number of levels of {name!r}")
+            if column.task is None:
+                msg = (
+                    f"The target {name!r} has no task: its type must be numerical, ordinal or "
+                    "categorical with at least two levels"
+                )
+                raise ValueError(msg)
             if column.positive_class is not None:
                 validate_range(len(column.levels or ()), 2, 2, name=f"number of levels of {name!r}")
 
@@ -358,7 +404,9 @@ class DatasetInfo:
             ```pycon
             >>> import polars as pl
             >>> from xaidata.core import Column, DatasetInfo
-            >>> info = DatasetInfo(license="CC0 1.0", name="toy", columns={"y": Column(pl.Int64)})
+            >>> info = DatasetInfo(
+            ...     license="CC0 1.0", name="toy", columns={"y": Column(pl.Int64, "numerical")}
+            ... )
             >>> info.schema
             {'y': Int64}
 
@@ -370,8 +418,7 @@ class DatasetInfo:
     def tasks(self) -> dict[str, TaskType]:
         r"""The task of each target, in the order of the columns.
 
-        A target whose task cannot be told, see ``Column.task``, is not
-        in the dictionary.
+        Every target has a task.
 
         Example:
             ```pycon
@@ -391,7 +438,7 @@ class DatasetInfo:
         return {
             name: column.task
             for name, column in self.columns.items()
-            if name in self.targets and column.task is not None
+            if name in self.targets and column.task is not None  # always true for a target
         }
 
     def feature_names(
@@ -434,7 +481,10 @@ class DatasetInfo:
             >>> info = DatasetInfo(
             ...     license="CC0 1.0",
             ...     name="toy",
-            ...     columns={"x": Column(pl.Int64), "y": Column(pl.Int64)},
+            ...     columns={
+            ...         "x": Column(pl.Int64, "numerical"),
+            ...         "y": Column(pl.Int64, "numerical"),
+            ...     },
             ...     targets=("y",),
             ... )
             >>> info.feature_names()

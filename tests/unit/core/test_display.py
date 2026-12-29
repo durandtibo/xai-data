@@ -53,7 +53,9 @@ def summarize(
     license_info: str = "CC0",
     columns: dict[str, Column] | None = None,
 ) -> str:
-    declared = {name: Column(dtype) for name, dtype in frame.schema.items()} | (columns or {})
+    declared = {name: Column(dtype, "numerical") for name, dtype in frame.schema.items()} | (
+        columns or {}
+    )
     info = DatasetInfo(license=license_info, name="toy", targets=targets, columns=declared)
     return make_summary(RawData(frame, info))
 
@@ -99,12 +101,12 @@ def test_make_summary_duplicated_rows_with_nulls_and_nans() -> None:
 
 def test_make_summary_column() -> None:
     output = summarize(pl.DataFrame({"age": [30, None, 20, 30]}))
-    assert get_row(output, "age") == ["age", "Int64", "unknown", "1", "1", "2", "20", "30"]
+    assert get_row(output, "age") == ["age", "Int64", "numerical", "1", "1", "2", "20", "30"]
 
 
 def test_make_summary_string_values_are_not_shown() -> None:
     output = summarize(pl.DataFrame({"name": ["alice", "bob"]}))
-    assert get_row(output, "name") == ["name", "String", "unknown", "0", "0", "2", "", ""]
+    assert get_row(output, "name") == ["name", "String", "numerical", "0", "0", "2", "", ""]
     assert "alice" not in output
 
 
@@ -114,7 +116,7 @@ def test_make_summary_name_with_brackets() -> None:
 
 def test_make_summary_no_row() -> None:
     output = summarize(pl.DataFrame(schema={"x": pl.Int64}))
-    assert get_row(output, "x") == ["x", "Int64", "unknown", "0", "0", "0", "", ""]
+    assert get_row(output, "x") == ["x", "Int64", "numerical", "0", "0", "0", "", ""]
 
 
 def test_make_summary_column_type() -> None:
@@ -125,7 +127,7 @@ def test_make_summary_column_type() -> None:
 
 def test_make_summary_missing_values() -> None:
     frame = pl.DataFrame({"age": [30, -9, None]})
-    output = summarize(frame, columns={"age": Column(pl.Int64, missing_codes=(-9,))})
+    output = summarize(frame, columns={"age": Column(pl.Int64, "numerical", missing_codes=(-9,))})
     assert get_row(output, "age")[3:5] == ["1", "2"]
 
 
@@ -157,7 +159,10 @@ def test_make_summary() -> None:
         name="toy",
         source="https://example.com",
         targets=("y",),
-        columns={"age": Column(pl.Int64), "y": Column(pl.Int64, type="categorical", levels=(0, 1))},
+        columns={
+            "age": Column(pl.Int64, "numerical"),
+            "y": Column(pl.Int64, type="categorical", levels=(0, 1)),
+        },
     )
     assert make_summary(RawData(frame, info)) == (
         "3 rows, 2 columns\n"
@@ -169,13 +174,13 @@ def test_make_summary() -> None:
         "The license may be inaccurate or out of date: check the original source.\n"
         "column  type   column type  nulls  missing  distinct  min   max\n"
         "------  -----  -----------  -----  -------  --------  ---  ----\n"
-        "age     Int64  unknown          1        1         2   30  2000\n"
+        "age     Int64  numerical        1        1         2   30  2000\n"
         "y       Int64  categorical      0        0         2    0     1"
     )
 
 
 def test_make_summary_does_not_change_the_frame() -> None:
-    info = DatasetInfo(license="CC0", name="toy", columns={"x": Column(pl.Int64)})
+    info = DatasetInfo(license="CC0", name="toy", columns={"x": Column(pl.Int64, "numerical")})
     raw = RawData(pl.DataFrame({"x": [-9, 1]}), info)
     make_summary(raw)
     assert raw.frame["x"].to_list() == [-9, 1]
@@ -183,17 +188,17 @@ def test_make_summary_does_not_change_the_frame() -> None:
 
 def test_make_summary_boolean_has_no_range() -> None:
     output = summarize(pl.DataFrame({"flag": [True, False]}))
-    assert get_row(output, "flag") == ["flag", "Boolean", "unknown", "0", "0", "2", "", ""]
+    assert get_row(output, "flag") == ["flag", "Boolean", "numerical", "0", "0", "2", "", ""]
 
 
 def test_make_summary_all_null_column() -> None:
     output = summarize(pl.DataFrame({"x": [None, None]}))
-    assert get_row(output, "x") == ["x", "Null", "unknown", "2", "2", "0", "", ""]
+    assert get_row(output, "x") == ["x", "Null", "numerical", "2", "2", "0", "", ""]
 
 
 def test_make_summary_list_column() -> None:
     output = summarize(pl.DataFrame({"x": [[1], [2], None]}))
-    assert get_row(output, "x") == ["x", "List", "unknown", "1", "1", "2", "", ""]
+    assert get_row(output, "x") == ["x", "List", "numerical", "1", "1", "2", "", ""]
 
 
 ###################################
@@ -207,7 +212,9 @@ def test_make_overview_row() -> None:
 
 
 def test_make_overview_does_not_count_redundant_columns() -> None:
-    columns = dict(INFO.columns) | {"copy": Column(pl.Int64, roles=("redundant", "leakage"))}
+    columns = dict(INFO.columns) | {
+        "copy": Column(pl.Int64, "numerical", roles=("redundant", "leakage"))
+    }
     output = make_overview([replace(INFO, columns=columns)])
     assert get_row(output, "toy") == ["toy", "1,000", "1", "1", "y: regression"]
 
@@ -238,9 +245,9 @@ def test_make_overview() -> None:
         source="https://example.com",
         targets=("y",),
         num_rows=1000,
-        columns={"x": Column(pl.Int64), "y": Column(pl.Int64, type="numerical")},
+        columns={"x": Column(pl.Int64, "numerical"), "y": Column(pl.Int64, type="numerical")},
     )
-    second = DatasetInfo(name="other", license="MIT", columns={"x": Column(pl.Int64)})
+    second = DatasetInfo(name="other", license="MIT", columns={"x": Column(pl.Int64, "numerical")})
     assert make_overview([first, second]) == (
         "The licenses may be inaccurate or out of date: check the original sources.\n"
         "dataset   rows  features  leaking  tasks\n"
@@ -261,10 +268,9 @@ def test_make_overview() -> None:
 @pytest.mark.parametrize(
     ("column", "expected"),
     [
-        (Column(pl.Int64), "unknown"),
-        (Column(pl.Int64, roles=("sensitive",)), "unknown"),
+        (Column(pl.Int64), ""),
+        (Column(pl.Int64, type="mixed"), "mixed"),
         (Column(pl.Int64, roles=("identifier",)), ""),
-        (Column(pl.Int64, roles=("redundant",)), "unknown"),
         (Column(pl.Int64, roles=("identifier", "redundant")), ""),
         (Column(pl.Int64, type="ordinal", roles=("redundant",)), "ordinal"),
         (Column(pl.Int64, roles=("date", "sensitive")), ""),
@@ -330,7 +336,7 @@ def test_format_task_target_named_count() -> None:
 @pytest.mark.parametrize(("source", "expected"), [("https://example.com", True), (None, False)])
 def test_make_summary_source(source: str | None, expected: bool) -> None:
     info = DatasetInfo(
-        license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64)}, source=source
+        license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64, "numerical")}, source=source
     )
     raw = RawData(pl.DataFrame({"x": [1]}), info)
     assert ("source: https://example.com" in make_summary(raw)) == expected

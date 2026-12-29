@@ -20,7 +20,9 @@ def _without_numpy(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def make_raw(last: float) -> RawData:
     frame = pl.DataFrame({"x": [last, float("nan"), None]})
-    info = DatasetInfo(license="CC0 1.0", name="toy", columns={"x": Column(pl.Float64)})
+    info = DatasetInfo(
+        license="CC0 1.0", name="toy", columns={"x": Column(pl.Float64, "numerical")}
+    )
     return RawData(frame, info)
 
 
