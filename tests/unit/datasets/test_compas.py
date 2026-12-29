@@ -279,3 +279,11 @@ def test_compas_dataset_target() -> None:
 
 def test_compas_dataset_cache_path(tmp_path: Path) -> None:
     assert CompasDataset(data_dir=tmp_path).cache_path.name == "data-v1-551ee472.parquet"
+
+
+def test_compas_dataset_source() -> None:
+    assert CompasDataset.info.source == "https://github.com/propublica/compas-analysis"
+
+
+def test_compas_dataset_targets() -> None:
+    assert CompasDataset.info.targets == ("two_year_recid",)

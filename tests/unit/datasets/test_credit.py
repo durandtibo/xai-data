@@ -50,3 +50,10 @@ def test_credit_card_fraud_dataset_read_not_a_number(tmp_path: Path) -> None:
     path.write_text(f"{','.join(COLUMNS)}\nhigh,{','.join(['0'] * 30)}\n")
     with pytest.raises(pl.exceptions.ComputeError, match=r"could not parse"):
         CreditCardFraudDataset().read({FILENAME: path})
+
+
+def test_credit_card_fraud_dataset_source() -> None:
+    assert (
+        CreditCardFraudDataset.info.source
+        == "https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud"
+    )
