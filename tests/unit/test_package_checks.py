@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import importlib
 import logging
 import runpy
+import sys
 from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from typing import TYPE_CHECKING
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 import pytest
 
@@ -30,10 +32,10 @@ if TYPE_CHECKING:
 MODULE = "tests.package.checks"
 
 
-# The package has no extra, so the tests declare one.
+# The tests declare their own extra, so they do not depend on the ones of the package.
 @pytest.fixture(autouse=True)
 def _extras() -> Iterator[None]:
-    with patch.dict(f"{MODULE}.EXTRAS", {"dotenv": ("python-dotenv", "dotenv")}):
+    with patch.dict(f"{MODULE}.EXTRAS", {"dotenv": ("python-dotenv", "dotenv")}, clear=True):
         yield
 
 
@@ -139,9 +141,21 @@ def test_check_distribution_files_missing_license(files: list[Path] | None) -> N
 
 
 def test_check_import_all_modules() -> None:
-    with patch("importlib.import_module") as import_module:
+    with patch("importlib.import_module", wraps=importlib.import_module) as import_module:
         check_import_all_modules()
     import_module.assert_any_call(f"{xaidata.__name__}.datasets.compas")
+
+
+def test_check_import_all_modules_skip_package() -> None:
+    with patch("importlib.import_module", wraps=importlib.import_module) as import_module:
+        check_import_all_modules(skip=("xaidata.display",))
+    assert call("xaidata.display") not in import_module.call_args_list
+
+
+def test_check_import_all_modules_skip_the_modules_of_a_package() -> None:
+    with patch("importlib.import_module", wraps=importlib.import_module) as import_module:
+        check_import_all_modules(skip=("xaidata.display",))
+    assert call("xaidata.display.rich") not in import_module.call_args_list
 
 
 def test_check_import_all_modules_failure() -> None:
@@ -163,6 +177,15 @@ def test_check_lazy_imports() -> None:
         patch.dict("sys.modules", clear=True),
     ):
         check_lazy_imports()
+
+
+def test_check_lazy_imports_imports_the_eager_modules_last() -> None:
+    with (
+        patch(f"{MODULE}.check_import_all_modules") as import_all,
+        patch.dict("sys.modules", clear=True),
+    ):
+        check_lazy_imports()
+    assert import_all.call_args_list == [call(skip=("xaidata.display",)), call()]
 
 
 def test_check_lazy_imports_eager_import() -> None:
@@ -255,6 +278,8 @@ def test_main() -> None:
 
 def test_script_runs_the_checks(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO)
-    with patch("sys.argv", ["checks.py"]):
+    # The other tests import ``rich``, which the script would report as imported by the package.
+    with patch.dict("sys.modules"), patch("sys.argv", ["checks.py"]):
+        sys.modules.pop("rich", None)
         runpy.run_path(checks.__file__, run_name="__main__")
     assert caplog.messages[-1] == f"xaidata {xaidata.__version__} works"

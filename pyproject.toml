@@ -51,6 +51,10 @@ requires-python = ">=3.11"
 
 dependencies = ["coola>=2.0,<3.0", "polars>=2.0,<3.0"]
 
+[project.optional-dependencies]
+all = ["xaidata[rich]"]
+rich = ["rich>=15.0,<16.0"]
+
 [dependency-groups]
 
 dev = [
@@ -72,6 +76,7 @@ dev = [
   "pytest-timeout>=2.4,<3.0",
   "pytest>=9.2,<10.0",
   "python-dotenv>=1.2,<2.0",
+  "rich>=15.0,<16.0",
   "ruff>=0.17,<1.0",
   "ty>=1.5,<2.0",
   "xdoctest>=1.3,<2.0",

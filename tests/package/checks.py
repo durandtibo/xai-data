@@ -35,7 +35,10 @@ logger: logging.Logger = logging.getLogger(__name__)
 PACKAGE = "xaidata"
 
 # Extra name -> (distribution, module) that the extra installs.
-EXTRAS: dict[str, tuple[str, str]] = {}
+EXTRAS: dict[str, tuple[str, str]] = {"rich": ("rich", "rich")}
+
+# The modules that import an optional library when it is installed, by design.
+EAGER_MODULES: tuple[str, ...] = (f"{PACKAGE}.display",)
 
 
 def check_version() -> None:
@@ -93,27 +96,51 @@ def check_distribution_files() -> None:
         raise RuntimeError(msg)
 
 
-def check_import_all_modules() -> None:
+def check_import_all_modules(
+    path: Sequence[str] | None = None,
+    prefix: str = f"{PACKAGE}.",
+    *,
+    skip: Sequence[str] = (),
+) -> None:
     r"""Check that every module of the package can be imported.
 
     This catches a module that is missing from the sdist or the wheel.
+    ``pkgutil.walk_packages`` is not used: it imports the packages that
+    are skipped.
+
+    Args:
+        path: The directories of the modules. ``None`` means the ones of
+            ``xaidata``.
+        prefix: The name of the package of these directories, with a
+            final dot.
+        skip: The names of the modules that are not imported. The
+            modules of a skipped package are not imported either.
     """
-    for info in pkgutil.walk_packages(xaidata.__path__, prefix=f"{PACKAGE}."):
-        importlib.import_module(info.name)
+    for info in pkgutil.iter_modules(xaidata.__path__ if path is None else path, prefix):
+        if info.name in skip:
+            continue
+        module = importlib.import_module(info.name)
+        if info.ispkg:
+            check_import_all_modules(module.__path__, f"{info.name}.", skip=skip)
 
 
 def check_lazy_imports() -> None:
     r"""Check that importing the modules does not import the optional
     libraries.
 
+    The modules of ``EAGER_MODULES`` are imported afterwards, so the
+    build without extra verifies that they can be imported without the
+    optional libraries.
+
     Raises:
         RuntimeError: if an optional library was imported.
     """
-    check_import_all_modules()
+    check_import_all_modules(skip=EAGER_MODULES)
     imported = [module for _, module in EXTRAS.values() if module in sys.modules]
     if imported:
         msg = f"imported by the package at import time: {imported}"
         raise RuntimeError(msg)
+    check_import_all_modules()
 
 
 def check_extras_installed(extras: set[str]) -> None:

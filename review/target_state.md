@@ -84,7 +84,7 @@ is not covered by this property.
 | Parquet only           | After a download, the directory holds no file of the source.                                        | `BaseDataset`                  | yes         |
 | Logged steps           | Downloads, the cache and loading are logged, without data values or secrets of a URL.               | `download_file`, `BaseDataset` | yes         |
 | Configurable directory | The data directory is the argument, else `XAI_DATA_DIR`. There is no default.                       | `get_data_dir`                 | yes         |
-| Light                  | Importing the package imports no optional library, and a plain install loads every dataset.         | lazy imports, package checks   | yes         |
+| Light                  | Only `xaidata.display` imports an optional library, and a plain install loads every dataset.        | lazy imports, package checks   | yes         |
 | Extensible             | A new dataset is one class with `info`, `files` and `read`.                                         | `BaseDataset`, the registry    | yes         |
 | Layered                | `display` uses `datasets`, then `core`, then `utils`, never the reverse.                            | import-linter                  | yes         |
 
