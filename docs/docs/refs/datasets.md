@@ -20,4 +20,6 @@
 
 ::: xaidata.datasets.covertype
 
+::: xaidata.datasets.support2
+
 ::: xaidata.datasets.registry

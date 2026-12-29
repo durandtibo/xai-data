@@ -16,6 +16,7 @@ a [`polars`](https://pola.rs) DataFrame (`frame`) and what is declared about the
 | [Covertype](#covertype)                   | `covertype`          | 581012 |       54 | multiclass classification | CC BY 4.0           |
 | [Credit Card Fraud](#credit-card-fraud)   | `credit_card_fraud`  | 284807 |       30 | binary classification     | ODbL 1.0 / DbCL 1.0 |
 | [FICO HELOC](#fico-heloc)                 | `fico_heloc`         |  10459 |       23 | binary classification     | none                |
+| [SUPPORT2](#support2)                     | `support2`           |   9105 |       36 | binary classification     | none                |
 | [Wine Quality](#wine-quality)             | `wine_quality`       |   6497 |       12 | ordinal regression        | CC BY 4.0           |
 
 The number of features is the one of `feature_names` without options. The licenses may be
@@ -329,6 +330,33 @@ if you use it as a regression target, drop the rows where it is null.
 The descriptions of the columns follow the
 [data dictionary](https://github.com/5teffen/FICO-xML-Challenge/tree/056ca9505910db184c10d20457551ab48925e317/xML%20Challenge%20Dataset%20and%20Data%20Dictionary)
 of the public copy of the challenge data.
+
+## SUPPORT2
+
+The [SUPPORT2 dataset](https://archive.ics.uci.edu/dataset/880/support2): seriously ill hospitalized
+adults of the SUPPORT study, used for example by NODE-GAM. It has 9105 rows and 36 features, and the
+target `hospdead` is 1 if the patient died in the hospital. The source writes a missing value as
+`NaN`, which is read as a null.
+
+`death`, `d.time`, `slos`, `sfdm2`, `charges`, `totcst`, `totmcst`, `avtisst`, `dnr` and `dnrday` are
+only known later or are other outcomes, so they have the `leakage` role and are not features by
+default. This is a judgement to check. Survival analysis is not a task that `xaidata` describes.
+
+:warning: The data describes real patients and has sensitive attributes (`age`, `sex`, `race`, `edu`,
+`income`). Do not use a model trained on it to make decisions about people.
+
+No license was seen on the page of UCI. The
+[page of Vanderbilt Biostatistics](https://hbiostat.org/data/) gives the permission to use its
+datasets, and asks to reference the original paper and to note "Data obtained from
+http://hbiostat.org/data courtesy of the Vanderbilt University Department of Biostatistics."
+
+```pycon
+>>> from xaidata.datasets import fetch_dataset
+>>> raw = fetch_dataset("support2")  # doctest: +SKIP
+>>> raw.frame.shape  # doctest: +SKIP
+(9105, 48)
+
+```
 
 ## Wine Quality
 
