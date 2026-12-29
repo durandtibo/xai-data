@@ -34,6 +34,7 @@ from xaidata.datasets.california import CaliforniaHousingDataset
 from xaidata.datasets.compas import CompasDataset
 from xaidata.datasets.credit import CreditCardFraudDataset
 from xaidata.datasets.fico import FicoHelocDataset
+from xaidata.datasets.wine_quality import WineQualityDataset
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -55,6 +56,7 @@ _REGISTRY: Registry[str, type[BaseDataset]] = Registry(
             CompasDataset,
             CreditCardFraudDataset,
             FicoHelocDataset,
+            WineQualityDataset,
         )
     }
 )

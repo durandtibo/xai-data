@@ -22,6 +22,7 @@ __all__ = [
     "CompasDataset",
     "CreditCardFraudDataset",
     "FicoHelocDataset",
+    "WineQualityDataset",
     "download_datasets",
     "fetch_dataset",
     "get_dataset_class",
@@ -45,3 +46,4 @@ from xaidata.datasets.registry import (
     list_datasets,
     register_dataset,
 )
+from xaidata.datasets.wine_quality import WineQualityDataset
