@@ -116,6 +116,7 @@ def print_summary(raw: RawData, *, console: Console | None = None) -> None:
 
     Raises:
         MissingPackageError: if ``rich`` is not installed.
+        TypeError: if ``raw`` is not a ``RawData``.
 
     Example:
         ```pycon
@@ -150,6 +151,7 @@ def print_overview(info: DatasetInfo, *, console: Console | None = None) -> None
 
     Raises:
         MissingPackageError: if ``rich`` is not installed.
+        TypeError: if ``info`` is not a ``DatasetInfo``.
 
     Example:
         ```pycon
@@ -185,6 +187,7 @@ def print_catalog(
 
     Raises:
         MissingPackageError: if ``rich`` is not installed.
+        TypeError: if ``infos`` is not an iterable of ``DatasetInfo``.
 
     Example:
         ```pycon
@@ -219,7 +222,7 @@ def print_status(
 
     Raises:
         MissingPackageError: if ``rich`` is not installed.
-        TypeError: if ``names`` is a ``str`` instead of several names.
+        TypeError: if ``names`` is a ``str`` or is not an iterable.
         ValueError: if a name is unknown, if ``data_dir`` is ``None``
             and ``XAI_DATA_DIR`` is not defined, or if ``data_dir`` is
             not a valid directory, see ``get_data_dir``.
@@ -254,6 +257,7 @@ def print_check_report(report: CheckReport, *, console: Console | None = None) -
 
     Raises:
         MissingPackageError: if ``rich`` is not installed.
+        TypeError: if ``report`` is not a ``CheckReport``.
 
     Example:
         ```pycon

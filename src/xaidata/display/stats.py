@@ -20,23 +20,25 @@ __all__ = [
 ]
 
 import math
+from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
 import polars as pl
+from coola.validation import validate_isinstance
 
+from xaidata.core.check import CheckReport
+from xaidata.core.info import DatasetInfo
 from xaidata.core.missing import find_missing_codes
+from xaidata.core.raw import RawData
 from xaidata.datasets import get_dataset_class, list_datasets
 from xaidata.datasets.registry import resolve_names
 from xaidata.display.report import Cell, Report, Table
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
     from datetime import datetime
     from pathlib import Path
 
-    from xaidata.core.check import CheckReport
-    from xaidata.core.info import Column, DatasetInfo, TaskType
-    from xaidata.core.raw import RawData
+    from xaidata.core.info import Column, TaskType
 
 
 # The warnings about what the datasets declare.
@@ -56,6 +58,9 @@ def make_check_report(report: CheckReport) -> Report:
         The description, with one row per check. Its tone is ``good`` if
             every check passed and ``bad`` otherwise.
 
+    Raises:
+        TypeError: if ``report`` is not a ``CheckReport``.
+
     Example:
         ```pycon
         >>> from xaidata.core import CheckReport, CheckResult
@@ -66,6 +71,7 @@ def make_check_report(report: CheckReport) -> Report:
 
         ```
     """
+    validate_isinstance(report, CheckReport, name="report")
     rows = tuple(
         (
             Cell("✓", "good") if result.passed else Cell("✗", "bad"),
@@ -99,7 +105,7 @@ def make_status_report(
             ``names``.
 
     Raises:
-        TypeError: if ``names`` is a ``str`` instead of several names.
+        TypeError: if ``names`` is a ``str`` or is not an iterable.
         ValueError: if a name is unknown, if ``data_dir`` is ``None``
             and ``XAI_DATA_DIR`` is not defined, or if ``data_dir`` is
             not a valid directory, see ``get_data_dir``.
@@ -153,6 +159,9 @@ def make_summary_report(raw: RawData) -> Report:
             frame. The numbers of nulls and of missing values that are
             not zero have the tone ``notice``.
 
+    Raises:
+        TypeError: if ``raw`` is not a ``RawData``.
+
     Example:
         ```pycon
         >>> import polars as pl
@@ -166,6 +175,7 @@ def make_summary_report(raw: RawData) -> Report:
 
         ```
     """
+    validate_isinstance(raw, RawData, name="raw")
     declared = raw.info.columns
     rows = []
     for series in raw.frame.iter_columns():
@@ -219,6 +229,9 @@ def make_overview_report(info: DatasetInfo) -> Report:
             declaration. The table has a ``description`` column if at
             least one column has a description.
 
+    Raises:
+        TypeError: if ``info`` is not a ``DatasetInfo``.
+
     Example:
         ```pycon
         >>> import polars as pl
@@ -232,6 +245,7 @@ def make_overview_report(info: DatasetInfo) -> Report:
 
         ```
     """
+    validate_isinstance(info, DatasetInfo, name="info")
     tasks = info.tasks
     targets = ", ".join(f"{name} ({tasks[name]})" for name in info.targets)
     described = any(column.description is not None for column in info.columns.values())
@@ -282,6 +296,9 @@ def make_catalog_report(infos: Iterable[DatasetInfo] | None = None) -> Report:
         The description, with one row per declaration, in the order of
             ``infos``. The sources are notes of the table.
 
+    Raises:
+        TypeError: if ``infos`` is not an iterable of ``DatasetInfo``.
+
     Example:
         ```pycon
         >>> from xaidata.display.stats import make_catalog_report
@@ -327,6 +344,9 @@ def resolve_infos(infos: Iterable[DatasetInfo] | None) -> tuple[DatasetInfo, ...
         The declarations, in a tuple, so they can be read several times.
             The registered ones are sorted by name.
 
+    Raises:
+        TypeError: if ``infos`` is not an iterable of ``DatasetInfo``.
+
     Example:
         ```pycon
         >>> from xaidata.display.stats import resolve_infos
@@ -337,7 +357,11 @@ def resolve_infos(infos: Iterable[DatasetInfo] | None) -> tuple[DatasetInfo, ...
     """
     if infos is None:
         return tuple(get_dataset_class(name).info for name in list_datasets())
-    return tuple(infos)
+    validate_isinstance(infos, Iterable, name="infos")
+    infos = tuple(infos)
+    for info in infos:
+        validate_isinstance(info, DatasetInfo, name="each of infos")
+    return infos
 
 
 def _format_type(column: Column) -> str:

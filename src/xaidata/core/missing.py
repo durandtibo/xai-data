@@ -7,11 +7,12 @@ __all__ = ["find_missing_codes", "replace_missing_values"]
 from typing import TYPE_CHECKING, Any
 
 import polars as pl
+from coola.validation import validate_isinstance
+
+from xaidata.core.raw import RawData
 
 if TYPE_CHECKING:
     from collections.abc import Collection
-
-    from xaidata.core.raw import RawData
 
 
 def find_missing_codes(series: pl.Series, codes: Collection[Any]) -> pl.Series:
@@ -62,6 +63,9 @@ def replace_missing_values(raw: RawData, *, include_targets: bool = False) -> pl
         A new frame, where the codes are nulls. Its rows are in the order
             of ``raw.frame``, so they stay aligned with it.
 
+    Raises:
+        TypeError: if ``raw`` is not a ``RawData``.
+
     Example:
         ```pycon
         >>> import polars as pl
@@ -77,6 +81,7 @@ def replace_missing_values(raw: RawData, *, include_targets: bool = False) -> pl
 
         ```
     """
+    validate_isinstance(raw, RawData, name="raw")
     expressions = [
         pl.when(pl.lit(find_missing_codes(raw.frame[name], column.missing_codes)))
         .then(None)

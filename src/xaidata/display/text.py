@@ -102,6 +102,9 @@ def format_summary(raw: RawData) -> str:
     Returns:
         The summary, on several lines.
 
+    Raises:
+        TypeError: if ``raw`` is not a ``RawData``.
+
     Example:
         ```pycon
         >>> import polars as pl
@@ -131,6 +134,9 @@ def format_overview(info: DatasetInfo) -> str:
 
     Returns:
         The overview, on several lines.
+
+    Raises:
+        TypeError: if ``info`` is not a ``DatasetInfo``.
 
     Example:
         ```pycon
@@ -162,6 +168,9 @@ def format_catalog(infos: Iterable[DatasetInfo] | None = None) -> str:
 
     Returns:
         The catalog, on several lines.
+
+    Raises:
+        TypeError: if ``infos`` is not an iterable of ``DatasetInfo``.
 
     Example:
         ```pycon
@@ -196,7 +205,7 @@ def format_status(names: Iterable[str] | None = None, *, data_dir: Path | str | 
         The status, on several lines.
 
     Raises:
-        TypeError: if ``names`` is a ``str`` instead of several names.
+        TypeError: if ``names`` is a ``str`` or is not an iterable.
         ValueError: if a name is unknown, if ``data_dir`` is ``None``
             and ``XAI_DATA_DIR`` is not defined, or if ``data_dir`` is
             not a valid directory, see ``get_data_dir``.
@@ -225,6 +234,9 @@ def format_check_report(report: CheckReport) -> str:
 
     Returns:
         The display, on several lines.
+
+    Raises:
+        TypeError: if ``report`` is not a ``CheckReport``.
 
     Example:
         ```pycon

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import UTC, date, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 import polars as pl
@@ -42,7 +42,7 @@ from xaidata.display.stats import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping
+    from collections.abc import Callable, Iterator, Mapping
     from pathlib import Path
 
 INFO = DatasetInfo(
@@ -256,6 +256,46 @@ def test_make_catalog_report_default_is_the_registered_datasets() -> None:
 ###################################
 #     Tests for resolve_infos     #
 ###################################
+
+
+@pytest.mark.parametrize(
+    ("function", "name", "cls"),
+    [
+        (make_check_report, "report", "CheckReport"),
+        (make_summary_report, "raw", "RawData"),
+        (make_overview_report, "info", "DatasetInfo"),
+    ],
+)
+@pytest.mark.parametrize("value", ["compas", None, pl.DataFrame({"x": [1]}), CompasDataset])
+def test_make_report_wrong_object(
+    function: Callable[[Any], Report], name: str, cls: str, value: Any
+) -> None:
+    with pytest.raises(TypeError, match=rf"{name} must be an instance of .*{cls}"):
+        function(value)
+
+
+@pytest.mark.parametrize("infos", [1, get_dataset_class("compas").info])
+def test_resolve_infos_not_an_iterable(infos: Any) -> None:
+    with pytest.raises(TypeError, match=r"infos must be an instance of .*Iterable"):
+        resolve_infos(infos)
+
+
+@pytest.mark.parametrize("infos", [["compas"], "compas", [CompasDataset]])
+def test_resolve_infos_wrong_item(infos: Any) -> None:
+    with pytest.raises(TypeError, match=r"each of infos must be an instance of .*DatasetInfo"):
+        resolve_infos(infos)
+
+
+def test_make_catalog_report_wrong_item() -> None:
+    infos: Any = ["compas"]
+    with pytest.raises(TypeError, match=r"each of infos must be an instance of .*DatasetInfo"):
+        make_catalog_report(infos)
+
+
+@pytest.mark.parametrize("names", [1, CompasDataset])
+def test_make_status_report_names_not_an_iterable(tmp_path: Path, names: Any) -> None:
+    with pytest.raises(TypeError, match=r"names must be an instance of .*Iterable"):
+        make_status_report(names, data_dir=tmp_path)
 
 
 def test_resolve_infos_given() -> None:

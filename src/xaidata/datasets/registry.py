@@ -19,10 +19,11 @@ __all__ = [
 
 import inspect
 import logging
+from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
 from coola.registry import Registry
-from coola.validation import validate_in
+from coola.validation import validate_in, validate_isinstance
 
 from xaidata.core.base import BaseDataset
 from xaidata.datasets.california import CaliforniaHousingDataset
@@ -31,7 +32,6 @@ from xaidata.datasets.credit import CreditCardFraudDataset
 from xaidata.datasets.fico import FicoHelocDataset
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
     from pathlib import Path
 
     from xaidata.core.raw import RawData
@@ -165,7 +165,7 @@ def resolve_names(names: Iterable[str] | None = None) -> tuple[str, ...]:
             registered ones are sorted.
 
     Raises:
-        TypeError: if ``names`` is a ``str`` instead of several names.
+        TypeError: if ``names`` is a ``str`` or is not an iterable.
         ValueError: if a name is unknown.
 
     Example:
@@ -181,6 +181,7 @@ def resolve_names(names: Iterable[str] | None = None) -> tuple[str, ...]:
     if isinstance(names, str):
         msg = f"names must be several names, not a str: use [{names!r}]"
         raise TypeError(msg)
+    validate_isinstance(names, Iterable, name="names")
     names = tuple(dict.fromkeys(names))
     for name in names:
         validate_in(name, list_datasets(), name="name")
@@ -262,7 +263,7 @@ def download_datasets(
             written again.
 
     Raises:
-        TypeError: if ``names`` is a ``str`` instead of several names.
+        TypeError: if ``names`` is a ``str`` or is not an iterable.
         ValueError: if a name is unknown (nothing is downloaded), if
             ``data_dir`` is ``None`` and ``XAI_DATA_DIR`` is not
             defined, if ``data_dir`` is not a valid directory, see
