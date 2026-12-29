@@ -1,8 +1,8 @@
 r"""Show how to use the California Housing dataset.
 
-It loads the dataset, which is downloaded the first time, splits it and
-shows what a model has to do better than: the error of always predicting
-the mean of the training target.
+It loads the dataset, which is downloaded the first time, shows the
+checks of its data, splits it and shows what a model has to do better
+than: the error of always predicting the mean of the training target.
 
 Run it from the root of the repository:
 
@@ -19,10 +19,11 @@ from __future__ import annotations
 
 __all__ = ["compute_baseline_rmse", "compute_correlations", "main", "split_frame"]
 
+import logging
 from typing import TYPE_CHECKING
 
 import polars as pl
-from rich.console import Console
+from rich import get_console
 from rich.table import Table
 
 from xaidata.datasets import fetch_dataset
@@ -30,6 +31,8 @@ from xaidata.utils.rows import shuffle_rows
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from rich.console import Console
 
 
 def split_frame(frame: pl.DataFrame, *, seed: int) -> tuple[pl.DataFrame, pl.DataFrame]:
@@ -127,7 +130,7 @@ def main(
         download: If ``False``, nothing is downloaded.
         seed: The seed of the split.
         console: The ``rich`` console where the results are printed.
-            ``None`` means a new console on the standard output.
+            ``None`` means the global ``rich`` console.
 
     Example:
         ```pycon
@@ -136,9 +139,10 @@ def main(
 
         ```
     """
-    console = console or Console()
+    console = console or get_console()
     raw = fetch_dataset("california_housing", data_dir=data_dir, download=download)
-    raw.check()
+    # What was verified in the data: each check, if it passed and what was found.
+    raw.check().show(console=console)
     # What the dataset declares: its size, targets, license, source and columns.
     raw.show_summary(console=console)
 
@@ -159,4 +163,5 @@ def main(
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
     main()
