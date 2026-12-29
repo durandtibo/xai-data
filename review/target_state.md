@@ -282,7 +282,7 @@ One branch and one pull request per step, stacked where a step needs the previou
 | 3    | **No value in errors:** `describe_dtype`, the errors of `read`, `RawData` and `Column`.  | F3, F4      | yes      | 2     | #78   |
 | 4    | **Strict declarations:** tuples, the digest, the hash, the registration.                 | F6, F9-F11  | yes      |       | #79   |
 | 5    | **Features without leakage,** the COMPAS docstring and the guide.                        | F7          | yes      | 4     | #81   |
-| 6    | **Documentation:** variant rule, loading example, properties, exceptions of §1.1.        | F8, F12     | no       | 1-5   |       |
+| 6    | **Documentation:** variant rule, loading example, properties, exceptions of §1.1.        | F8, F12     | no       | 1-5   | #82   |
 
 ## 7. Tests and gates
 
