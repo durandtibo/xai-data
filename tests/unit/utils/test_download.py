@@ -7,7 +7,7 @@ import sys
 import urllib.error
 import urllib.request
 from email.message import Message
-from http.client import IncompleteRead, RemoteDisconnected
+from http.client import IncompleteRead, InvalidURL, RemoteDisconnected
 from typing import TYPE_CHECKING, Any
 from unittest.mock import Mock, patch
 
@@ -159,6 +159,15 @@ def test_download_file_malformed_response(tmp_path: Path) -> None:
         )
 
 
+def test_download_file_invalid_url(tmp_path: Path, sleep: Mock) -> None:
+    with (
+        patch_copy(InvalidURL("nonnumeric port: 'abc'")),
+        pytest.raises(OSError, match=r"invalid URL .*nonnumeric port"),
+    ):
+        download_file("http://localhost:abc/data.csv", tmp_path / "data.csv", sha256=SHA256)
+    sleep.assert_not_called()
+
+
 def test_download_file_negative_retries(tmp_path: Path, url: str) -> None:
     with pytest.raises(ValueError, match=r"retries"):
         download_file(url, tmp_path / "data.csv", sha256=SHA256, retries=-1)
@@ -282,6 +291,7 @@ def test_download_file_does_not_redirect_the_standard_output(tmp_path: Path) -> 
         (RemoteDisconnected("closed"), True),
         (IncompleteRead(b""), True),
         (OSError("No space left on device"), False),
+        (InvalidURL("nonnumeric port: 'abc'"), False),
     ],
 )
 def test_is_transient(error: Exception, expected: bool) -> None:

@@ -9,7 +9,7 @@ import socket
 import time
 import urllib.error
 import urllib.request
-from http.client import HTTPException
+from http.client import HTTPException, InvalidURL
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
@@ -52,7 +52,8 @@ def _is_transient(error: Exception) -> bool:
     Returns:
         ``True`` for a timeout, a lost or refused connection, a failure
             to resolve a host, a truncated or malformed response and the
-            HTTP statuses 408, 429 and 5xx.
+            HTTP statuses 408, 429 and 5xx. ``False`` for the other
+            errors, such as an invalid URL.
 
     Example:
         ```pycon
@@ -66,6 +67,9 @@ def _is_transient(error: Exception) -> bool:
         return error.code in (408, 429) or error.code >= 500
     if isinstance(error, urllib.error.ContentTooShortError):
         return True
+    # It is an ``HTTPException``, but no response was received.
+    if isinstance(error, InvalidURL):
+        return False
     reason = error.reason if isinstance(error, urllib.error.URLError) else error
     return isinstance(reason, (TimeoutError, ConnectionError, socket.gaierror, HTTPException))
 
@@ -215,7 +219,8 @@ def download_file(
                     if attempt == retries or not _is_transient(error):
                         if isinstance(error, OSError):
                             raise
-                        msg = f"invalid response from {url}: {error!r}"
+                        problem = "URL" if isinstance(error, InvalidURL) else "response from"
+                        msg = f"invalid {problem} {url}: {error!r}"
                         raise OSError(msg) from error
                 time.sleep(delay * 2**attempt)
                 attempt += 1
