@@ -23,7 +23,7 @@ INFO = DatasetInfo(
     targets=("y",),
     columns={
         "x": Column(pl.Int64, "numerical"),
-        "y": Column(pl.Int64, "categorical", levels=(0, 1)),
+        "y": Column(pl.Int64, "categorical", levels=(0, 1), positive_class=1),
     },
     num_rows=2,
 )

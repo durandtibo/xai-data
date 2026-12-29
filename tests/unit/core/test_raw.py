@@ -83,7 +83,7 @@ def test_raw_data_not_equal_frame(frame: pl.DataFrame) -> None:
         {"targets": ("x",)},
         {"license": "MIT"},
         {"name": "other"},
-        {"columns": COLUMNS | {"x": Column(pl.Float64, "ordinal")}},
+        {"columns": COLUMNS | {"x": Column(pl.Float64, "mixed")}},
     ],
 )
 def test_raw_data_not_equal_info(kwargs: dict[str, Any]) -> None:
@@ -122,8 +122,8 @@ def test_raw_data_target_names() -> None:
 def make_typed_raw() -> RawData:
     columns = {
         "id": Column(pl.Int64, roles=("identifier",)),
-        "color": Column(pl.Int64, type="categorical", roles=("sensitive",)),
-        "size": Column(pl.Int64, type="ordinal", roles=("leakage",)),
+        "color": Column(pl.Int64, type="categorical", levels=(0, 1), roles=("sensitive",)),
+        "size": Column(pl.Int64, type="ordinal", levels=(0, 1), roles=("leakage",)),
         "age": Column(pl.Int64, type="numerical", roles=("sensitive", "leakage")),
         "day": Column(pl.Int64, type="numerical", roles=("date",)),
         "note": Column(pl.Int64, roles=("text",)),

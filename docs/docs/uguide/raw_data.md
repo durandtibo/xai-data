@@ -48,6 +48,9 @@ accident. A target needs a type that gives its task: `numerical`, `ordinal`, or 
 least two levels. The types are declared, not
 guessed from the values: they are a judgement, to check like the rest of the information.
 
+A `categorical` or `ordinal` column has `levels`, unless it has the role `redundant`, so an encoding
+needs no data. A binary target has a `positive_class`, so the sign of an explanation is known.
+
 The `description` is one short sentence that says what the column is, after the source that the
 [guide of each dataset](datasets.md) cites, or `None` if no source says it. `format_overview` and
 `print_overview` show it. It is information only:

@@ -40,8 +40,8 @@ INFO = DatasetInfo(
     license="CC0 1.0",
     targets=("y",),
     columns={
-        "files": Column(pl.String, "categorical"),
-        "y": Column(pl.Enum(["a", "b"]), "categorical"),
+        "files": Column(pl.String, "mixed"),
+        "y": Column(pl.Enum(["a", "b"]), "categorical", positive_class="b"),
     },
 )
 
