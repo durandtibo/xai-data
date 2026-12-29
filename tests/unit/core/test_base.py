@@ -467,6 +467,33 @@ def test_base_dataset_fetch_force_without_download(downloaded: FakeDataset, down
     download.assert_not_called()
 
 
+@pytest.mark.parametrize("value", ["no", 1, None])
+def test_base_dataset_download_force_not_a_bool(
+    downloaded: FakeDataset, download: Any, value: Any
+) -> None:
+    with pytest.raises(TypeError, match=r"force must be an instance of bool"):
+        downloaded.download(force=value)
+    download.assert_not_called()
+
+
+@pytest.mark.parametrize("value", ["no", 1, None])
+def test_base_dataset_fetch_download_not_a_bool(
+    dataset: FakeDataset, download: Any, value: Any
+) -> None:
+    with pytest.raises(TypeError, match=r"download must be an instance of bool"):
+        dataset.fetch(download=value)
+    download.assert_not_called()
+
+
+@pytest.mark.parametrize("value", ["no", 1, None])
+def test_base_dataset_fetch_force_not_a_bool(
+    downloaded: FakeDataset, download: Any, value: Any
+) -> None:
+    with pytest.raises(TypeError, match=r"force must be an instance of bool"):
+        downloaded.fetch(force=value)
+    download.assert_not_called()
+
+
 def test_base_dataset_download_read_error_shows_no_value(
     dataset: FakeDataset,
     download: Any,  # noqa: ARG001

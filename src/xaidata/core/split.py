@@ -6,13 +6,10 @@ from __future__ import annotations
 __all__ = ["shuffle_rows", "split_frame"]
 
 import random
-from typing import TYPE_CHECKING
+from collections.abc import Iterable
 
 import polars as pl
 from coola.validation import validate_ge, validate_int, validate_isinstance, validate_range
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable
 
 
 def shuffle_rows(frame: pl.DataFrame, *, seed: int | None = None) -> pl.DataFrame:
@@ -81,8 +78,9 @@ def split_frame(
     Raises:
         TypeError: if ``frame`` is not a ``pl.DataFrame``, such as a
             ``RawData`` (give its ``frame``) or a ``pl.LazyFrame``
-            (collect it), if a size is not an ``int``, or if ``seed`` is
-            neither an ``int`` nor ``None``. A ``bool`` is refused.
+            (collect it), if ``sizes`` is not an iterable, if a size is
+            not an ``int``, or if ``seed`` is neither an ``int`` nor
+            ``None``. A ``bool`` is refused.
         ValueError: if a size is negative or the sizes do not sum to
             the number of rows.
 
@@ -99,6 +97,7 @@ def split_frame(
         ```
     """
     validate_isinstance(frame, pl.DataFrame, name="frame")
+    validate_isinstance(sizes, Iterable, name="sizes")
     # A generator can be read only once.
     sizes = tuple(sizes)
     for size in sizes:

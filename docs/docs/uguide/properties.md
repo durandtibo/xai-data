@@ -9,7 +9,7 @@ columns. These are the properties that the package is designed to keep. The
 
 | Property        | Statement                                                                                                                                                                     | Enforced by                   |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| Safe by default | A call without options uses only verified data, gives no leaking or redundant feature and shows no value in an error or a `repr`. Anything less safe is asked for explicitly. | the defaults of each function |
+| Safe by default | A call without options uses only verified data, gives no leaking or redundant feature and shows no value in an error or a `repr`. Anything less safe is asked for explicitly, with a `bool` that is a `bool`. | the defaults of each function |
 
 It has three deliberate exceptions, where another property wins:
 
@@ -59,7 +59,7 @@ it is not covered by this property. It is kept wherever you send it.
 | Failures are not crashes | A file that cannot be read gives a `RuntimeError` from `load` and a failed report from `check`.              | the same method                  |
 | Complete report          | A failure does not hide another one: every check runs, and a check that cannot run fails.                    | `check_frame`                    |
 | No value shown           | A report, a `repr` and an error raised by `xaidata` give names, types and counts, never a value of the data. | `describe_dtype`, `download`     |
-| Actionable errors        | A wrong argument raises a `TypeError` or a `ValueError` that names it and says what to give, never an `AttributeError` from inside. | all public functions             |
+| Actionable errors        | A wrong argument raises a `TypeError` or a `ValueError` that names it and says what to give, never an error from inside. | all public functions             |
 
 ## The displays
 

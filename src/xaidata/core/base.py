@@ -309,8 +309,9 @@ class BaseDataset(ABC):
                 file written again.
 
         Raises:
-            TypeError: if ``read`` does not return a ``pl.DataFrame``. A
-                ``pl.LazyFrame`` is not collected.
+            TypeError: if ``force`` is not a ``bool`` (nothing is
+                downloaded), or if ``read`` does not return a
+                ``pl.DataFrame``. A ``pl.LazyFrame`` is not collected.
             ValueError: if the URL of a file is not a URL, for example
                 without a scheme.
             OSError: if the data cannot be downloaded, or a file cannot
@@ -332,6 +333,7 @@ class BaseDataset(ABC):
 
             ```
         """
+        validate_isinstance(force, bool, name="force")
         if not force and self.is_downloaded():
             logger.info(
                 "Dataset %r is already in the cache, nothing to download: %s",
@@ -470,6 +472,9 @@ class BaseDataset(ABC):
             The dataset.
 
         Raises:
+            TypeError: if ``download`` or ``force`` is not a ``bool``
+                (nothing is downloaded), or if ``read`` does not return a
+                ``pl.DataFrame``.
             ValueError: if ``force`` is ``True`` and ``download`` is
                 ``False``, or if the URL of a file is not a URL.
             OSError: if the data cannot be downloaded, or the Parquet
@@ -487,6 +492,8 @@ class BaseDataset(ABC):
 
             ```
         """
+        validate_isinstance(download, bool, name="download")
+        validate_isinstance(force, bool, name="force")
         if force and not download:
             msg = "force=True downloads the data, so it cannot be used with download=False"
             raise ValueError(msg)

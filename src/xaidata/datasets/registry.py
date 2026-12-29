@@ -90,7 +90,8 @@ def register_dataset(cls: type[BaseDataset], *, exist_ok: bool = False) -> None:
         TypeError: if ``cls`` is not a subclass of ``BaseDataset``, is
             abstract, for example without ``read``, or has an ``info``
             or ``files`` of the wrong type, see
-            ``BaseDataset.validate_info``.
+            ``BaseDataset.validate_info``, or if ``exist_ok`` is not a
+            ``bool``.
         coola.registry.AlreadyRegisteredError: if a dataset is already
             registered under the name and ``exist_ok`` is ``False``.
         ValueError: if ``cls`` does not declare what a dataset needs,
@@ -124,6 +125,7 @@ def register_dataset(cls: type[BaseDataset], *, exist_ok: bool = False) -> None:
     if not (isinstance(cls, type) and issubclass(cls, BaseDataset)) or inspect.isabstract(cls):
         msg = f"Cannot register {cls!r}: it must be a subclass of BaseDataset that implements read"
         raise TypeError(msg)
+    validate_isinstance(exist_ok, bool, name="exist_ok")
     name = cls.validate_info()
     _REGISTRY.register(name, cls, exist_ok=exist_ok)
     logger.debug("Registered dataset %r: %s", name, cls.__qualname__)
@@ -260,6 +262,8 @@ def fetch_dataset(
         The dataset.
 
     Raises:
+        TypeError: if ``download`` or ``force`` is not a ``bool``
+            (nothing is downloaded).
         ValueError: if the name is unknown, if ``force`` is ``True``
             and ``download`` is ``False``, if ``data_dir`` is ``None``
             and ``XAI_DATA_DIR`` is not defined, if ``data_dir`` is not a
@@ -310,7 +314,8 @@ def download_datasets(
             written again.
 
     Raises:
-        TypeError: if ``names`` is a ``str`` or is not an iterable.
+        TypeError: if ``names`` is a ``str`` or is not an iterable, or
+            if ``force`` is not a ``bool`` (nothing is downloaded).
         ValueError: if a name is unknown (nothing is downloaded), if
             ``data_dir`` is ``None`` and ``XAI_DATA_DIR`` is not
             defined, if ``data_dir`` is not a valid directory, see
@@ -329,6 +334,8 @@ def download_datasets(
 
         ```
     """
+    # Checked here too: there may be no dataset to download.
+    validate_isinstance(force, bool, name="force")
     # Every name is checked before the first download.
     for name in resolve_names(names):
         get_dataset_class(name)(data_dir=data_dir).download(force=force)

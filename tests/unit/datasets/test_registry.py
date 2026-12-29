@@ -81,6 +81,15 @@ def test_register_dataset_exist_ok() -> None:
     assert get_dataset_class("toy") is OtherToyDataset
 
 
+@pytest.mark.parametrize("value", ["no", 1, None])
+@pytest.mark.usefixtures("registry")
+def test_register_dataset_exist_ok_not_a_bool(value: Any) -> None:
+    register_dataset(ToyDataset)
+    with pytest.raises(TypeError, match=r"exist_ok must be an instance of bool"):
+        register_dataset(OtherToyDataset, exist_ok=value)
+    assert get_dataset_class("toy") is ToyDataset
+
+
 class AbstractDataset(BaseDataset):
     info = ToyDataset.info
     files = ToyDataset.files
@@ -285,6 +294,16 @@ def test_download_datasets_data_dir(tmp_path: Path, download: Mock) -> None:
 def test_download_datasets_force(tmp_path: Path, download: Mock, force: bool) -> None:
     download_datasets(["compas"], data_dir=tmp_path, force=force)
     assert download.call_args.kwargs == {"force": force}
+
+
+@pytest.mark.parametrize("value", ["no", 1, None])
+@pytest.mark.parametrize("names", [["compas"], []])
+def test_download_datasets_force_not_a_bool(
+    tmp_path: Path, download: Mock, names: list[str], value: Any
+) -> None:
+    with pytest.raises(TypeError, match=r"force must be an instance of bool"):
+        download_datasets(names, data_dir=tmp_path, force=value)
+    download.assert_not_called()
 
 
 def test_download_datasets_unknown_name(tmp_path: Path, download: Mock) -> None:

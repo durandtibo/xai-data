@@ -64,7 +64,8 @@ def replace_missing_values(raw: RawData, *, include_targets: bool = False) -> pl
             of ``raw.frame``, so they stay aligned with it.
 
     Raises:
-        TypeError: if ``raw`` is not a ``RawData``.
+        TypeError: if ``raw`` is not a ``RawData`` or
+            ``include_targets`` is not a ``bool``.
 
     Example:
         ```pycon
@@ -82,6 +83,7 @@ def replace_missing_values(raw: RawData, *, include_targets: bool = False) -> pl
         ```
     """
     validate_isinstance(raw, RawData, name="raw")
+    validate_isinstance(include_targets, bool, name="include_targets")
     expressions = [
         pl.when(pl.lit(find_missing_codes(raw.frame[name], column.missing_codes)))
         .then(None)

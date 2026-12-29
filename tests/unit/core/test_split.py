@@ -145,6 +145,12 @@ def test_split_frame_frame_not_a_dataframe(frame: Any) -> None:
         split_frame(frame, [1])
 
 
+@pytest.mark.parametrize("sizes", [1, None])
+def test_split_frame_sizes_not_iterable(sizes: Any) -> None:
+    with pytest.raises(TypeError, match=r"sizes must be an instance of Iterable"):
+        split_frame(FRAME, sizes, seed=42)
+
+
 def test_split_frame_negative_size() -> None:
     with pytest.raises(ValueError, match=r"size"):
         split_frame(FRAME, [6, -1], seed=42)
