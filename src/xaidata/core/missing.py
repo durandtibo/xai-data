@@ -66,7 +66,11 @@ def replace_missing_values(raw: RawData, *, include_targets: bool = False) -> pl
         ```pycon
         >>> import polars as pl
         >>> from xaidata.core import Column, DatasetInfo, RawData, replace_missing_values
-        >>> info = DatasetInfo(license="CC0 1.0", columns={"age": Column(missing_codes=(-9,))})
+        >>> info = DatasetInfo(
+        ...     license="CC0 1.0",
+        ...     name="toy",
+        ...     columns={"age": Column(pl.Int64, missing_codes=(-9,))},
+        ... )
         >>> raw = RawData(pl.DataFrame({"age": [30, -9]}), info)
         >>> replace_missing_values(raw)["age"].to_list()
         [None, 30]

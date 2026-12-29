@@ -7,7 +7,8 @@ __all__ = ["Column", "ColumnRole", "ColumnType", "DatasetInfo", "TaskType"]
 
 import math
 import re
-from dataclasses import dataclass, field
+from collections.abc import Mapping
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
@@ -25,7 +26,6 @@ from xaidata.utils.mapping import FrozenDict
 
 if TYPE_CHECKING:
     import builtins
-    from collections.abc import Mapping
 
 
 class ColumnType(StrEnum):
@@ -115,24 +115,24 @@ class Column:
     The name of the column is its key in ``DatasetInfo.columns``.
 
     Args:
-        dtype: The type of the column in ``polars``. A dataset needs it,
-            a ``RawData`` built by hand does not.
+        dtype: The type of the column in ``polars``, such as
+            ``pl.Int64`` or ``pl.Enum(["a", "b"])``.
         type: The type of the column, as ``ColumnType`` or its value.
         roles: The roles of the column, as ``ColumnRole`` or their
             values, in a tuple.
         levels: The levels, at least two, in a tuple. The levels of a
             ``pl.Enum`` column are its categories, however many there
             are: they are filled from them, and other levels are
-            refused. With a ``dtype``, the levels are values of it.
+            refused. The levels are values of ``dtype``.
         positive_class: The positive level of a binary target.
         missing_codes: The codes that the source uses for a missing
-            value, in a tuple. The nulls are not listed. With a
-            ``dtype``, the codes are values of it. ``NaN`` is not a
-            code.
+            value, in a tuple. The nulls are not listed. The codes are
+            values of ``dtype``. ``NaN`` is not a code.
 
     Raises:
-        TypeError: if ``roles``, ``levels`` or ``missing_codes`` is not
-            a tuple, so that a string is not read as its characters.
+        TypeError: if ``dtype`` is not a type of ``polars``, or if
+            ``roles``, ``levels`` or ``missing_codes`` is not a tuple,
+            so that a string is not read as its characters.
         ValueError: if the type or a role is unknown, if the column has
             less than two levels or a repeated level (except a
             ``pl.Enum``), if the levels of a ``pl.Enum`` are not its
@@ -142,15 +142,16 @@ class Column:
 
     Example:
         ```pycon
+        >>> import polars as pl
         >>> from xaidata.core import Column
-        >>> column = Column(type="categorical", levels=(0, 1), positive_class=1)
+        >>> column = Column(pl.Int64, "categorical", levels=(0, 1), positive_class=1)
         >>> str(column.type)
         'categorical'
 
         ```
     """
 
-    dtype: pl.DataType | builtins.type[pl.DataType] | None = None
+    dtype: pl.DataType | builtins.type[pl.DataType]
     type: ColumnType | str = ColumnType.UNKNOWN
     roles: tuple[ColumnRole | str, ...] = ()
     levels: tuple[Any, ...] | None = None
@@ -158,6 +159,7 @@ class Column:
     missing_codes: tuple[Any, ...] = ()
 
     def __post_init__(self) -> None:
+        validate_isinstance(self.dtype, (pl.DataType, pl.datatypes.DataTypeClass), name="dtype")
         validate_isinstance(self.roles, tuple, name="roles")
         validate_isinstance(self.missing_codes, tuple, name="missing_codes")
         if self.levels is not None:
@@ -197,7 +199,7 @@ class Column:
     def __hash__(self) -> int:
         # A type without parameters, such as ``pl.Datetime``, is equal to the ones with
         # parameters but has another hash, so only the base type is hashed.
-        dtype = None if self.dtype is None else self.dtype.base_type()
+        dtype = self.dtype.base_type()
         return hash(
             (dtype, self.type, self.roles, self.levels, self.positive_class, self.missing_codes)
         )
@@ -206,8 +208,7 @@ class Column:
         r"""Check that values are values of the type of the column.
 
         Args:
-            values: The values. Nothing is checked if there is none or if
-                the column has no ``dtype``.
+            values: The values. Nothing is checked if there is none.
             name: What the values are, for the message of the error.
 
         Raises:
@@ -221,7 +222,7 @@ class Column:
 
             ```
         """
-        if self.dtype is None or not values:
+        if not values:
             return
         try:
             pl.Series(values, dtype=self.dtype, strict=True)
@@ -239,8 +240,9 @@ class Column:
 
         Example:
             ```pycon
+            >>> import polars as pl
             >>> from xaidata.core import Column
-            >>> str(Column(type="categorical", levels=(0, 1)).task)
+            >>> str(Column(pl.Int64, "categorical", levels=(0, 1)).task)
             'binary_classification'
 
             ```
@@ -270,10 +272,11 @@ class DatasetInfo:
         name: The name of the dataset, made of lowercase letters,
             digits and underscores, and not starting with an underscore.
             It is the name of its directory.
-        targets: The names of the target columns, in a tuple.
-        columns: The declared columns by name, in any order. They are
-            copied in a read-only mapping, sorted by name, see
+        columns: The ``Column`` of every column of the frame, by name,
+            in any order, at least one. They are copied in a read-only
+            mapping, sorted by name, see
             ``xaidata.utils.columns.sort_columns``.
+        targets: The names of the target columns, in a tuple.
         num_rows: The number of rows, at least 1.
         source: The page of the original source, where the license is
             checked, not the URL of a file. ``None`` means that it is
@@ -282,13 +285,15 @@ class DatasetInfo:
             the source, not a version of the source, at least 1.
 
     Raises:
-        TypeError: if ``targets`` is not a tuple.
-        ValueError: if ``license`` is empty, if ``num_rows`` or
-            ``version`` is less than 1, if ``name`` has a character that
-            is not allowed, if a target is repeated, if ``columns`` is not empty and a
-            target is not one of them, if a categorical target has a
-            single level, or if a target with a positive class does not
-            have two levels.
+        TypeError: if ``name`` is not a string, ``columns`` is not a
+            mapping, one of its values is not a ``Column`` or
+            ``targets`` is not a tuple.
+        ValueError: if ``license`` or ``columns`` is empty, if
+            ``num_rows`` or ``version`` is less than 1, if ``name`` has a
+            character that is not allowed, if a target is repeated or is
+            not one of the columns, if a categorical target has a single
+            level, or if a target with a positive class does not have two
+            levels.
 
     Example:
         ```pycon
@@ -296,8 +301,9 @@ class DatasetInfo:
         >>> from xaidata.core import Column, DatasetInfo
         >>> info = DatasetInfo(
         ...     license="CC0 1.0",
-        ...     targets=("y",),
+        ...     name="toy",
         ...     columns={"y": Column(pl.Int64, "numerical")},
+        ...     targets=("y",),
         ... )
         >>> list(info.columns)
         ['y']
@@ -306,28 +312,31 @@ class DatasetInfo:
     """
 
     license: str
-    name: str | None = None
+    name: str
+    columns: Mapping[str, Column]
     targets: tuple[str, ...] = ()
-    columns: Mapping[str, Column] = field(default_factory=dict)
     num_rows: int | None = None
     source: str | None = None
     version: int = 1
 
     def __post_init__(self) -> None:
+        validate_isinstance(self.name, str, name="name")
+        validate_isinstance(self.columns, Mapping, name="columns")
+        validate_not_empty(self.columns, name="columns")
+        for name, column in self.columns.items():
+            validate_isinstance(column, Column, name=f"column {name!r}")
         validate_isinstance(self.targets, tuple, name="targets")
         validate_not_empty(self.license, name="license")
         if self.num_rows is not None:
             validate_ge(self.num_rows, 1, name="num_rows")
         validate_ge(self.version, 1, name="version")
         object.__setattr__(self, "columns", FrozenDict(dict(sorted(self.columns.items()))))
-        if self.name is not None and not NAME_PATTERN.fullmatch(self.name):
+        if not NAME_PATTERN.fullmatch(self.name):
             msg = f"Invalid dataset name {self.name!r}: it must match {NAME_PATTERN.pattern!r}"
             raise ValueError(msg)
         if len(set(self.targets)) != len(self.targets):
             msg = f"targets has repeated names: {self.targets}"
             raise ValueError(msg)
-        if not self.columns:
-            return
         for name in self.targets:
             validate_in(name, tuple(self.columns), name="target")
             column = self.columns[name]
@@ -338,22 +347,20 @@ class DatasetInfo:
 
     @property
     def schema(self) -> dict[str, pl.DataType | builtins.type[pl.DataType]]:
-        r"""The ``polars`` type of each column that declares one, in the
-        order of the columns.
+        r"""The ``polars`` type of each column, in the order of the
+        columns.
 
         Example:
             ```pycon
             >>> import polars as pl
             >>> from xaidata.core import Column, DatasetInfo
-            >>> info = DatasetInfo(license="CC0 1.0", columns={"y": Column(pl.Int64)})
+            >>> info = DatasetInfo(license="CC0 1.0", name="toy", columns={"y": Column(pl.Int64)})
             >>> info.schema
             {'y': Int64}
 
             ```
         """
-        return {
-            name: column.dtype for name, column in self.columns.items() if column.dtype is not None
-        }
+        return {name: column.dtype for name, column in self.columns.items()}
 
     @property
     def tasks(self) -> dict[str, TaskType]:
@@ -364,9 +371,13 @@ class DatasetInfo:
 
         Example:
             ```pycon
+            >>> import polars as pl
             >>> from xaidata.core import Column, DatasetInfo
             >>> info = DatasetInfo(
-            ...     license="CC0 1.0", targets=("y",), columns={"y": Column(type="numerical")}
+            ...     license="CC0 1.0",
+            ...     name="toy",
+            ...     columns={"y": Column(pl.Int64, "numerical")},
+            ...     targets=("y",),
             ... )
             >>> {name: str(task) for name, task in info.tasks.items()}
             {'y': 'regression'}
@@ -388,7 +399,7 @@ class DatasetInfo:
     ) -> tuple[str, ...]:
         r"""Return the names of the features.
 
-        A feature is a declared column that is not a target and has no
+        A feature is a column that is not a target and has no
         ``identifier``, ``date`` or ``text`` role. A column with the
         ``leakage`` role gives the target away, so it is left out too,
         unless ``include_leakage`` is ``True``. The roles are a
@@ -414,9 +425,13 @@ class DatasetInfo:
 
         Example:
             ```pycon
+            >>> import polars as pl
             >>> from xaidata.core import Column, DatasetInfo
             >>> info = DatasetInfo(
-            ...     license="CC0 1.0", targets=("y",), columns={"x": Column(), "y": Column()}
+            ...     license="CC0 1.0",
+            ...     name="toy",
+            ...     columns={"x": Column(pl.Int64), "y": Column(pl.Int64)},
+            ...     targets=("y",),
             ... )
             >>> info.feature_names()
             ('x',)

@@ -53,7 +53,8 @@ def summarize(
     license_info: str = "CC0",
     columns: dict[str, Column] | None = None,
 ) -> str:
-    info = DatasetInfo(license=license_info, targets=targets, columns=columns or {})
+    declared = {name: Column(dtype) for name, dtype in frame.schema.items()} | (columns or {})
+    info = DatasetInfo(license=license_info, name="toy", targets=targets, columns=declared)
     return make_summary(RawData(frame, info))
 
 
@@ -93,18 +94,18 @@ def test_make_summary_no_row() -> None:
 
 def test_make_summary_column_type() -> None:
     frame = pl.DataFrame({"age": [30]})
-    output = summarize(frame, columns={"age": Column(type="numerical")})
+    output = summarize(frame, columns={"age": Column(pl.Int64, type="numerical")})
     assert get_row(output, "age")[2] == "numerical"
 
 
 def test_make_summary_missing_values() -> None:
     frame = pl.DataFrame({"age": [30, -9, None]})
-    output = summarize(frame, columns={"age": Column(missing_codes=(-9,))})
+    output = summarize(frame, columns={"age": Column(pl.Int64, missing_codes=(-9,))})
     assert get_row(output, "age")[3:5] == ["1", "2"]
 
 
 def test_make_summary_task() -> None:
-    column = Column(type="categorical", levels=(0, 1))
+    column = Column(pl.Int64, type="categorical", levels=(0, 1))
     output = summarize(pl.DataFrame({"y": [1, 0, 1]}), targets=("y",), columns={"y": column})
     assert "task of y: binary_classification (0: 1, 1: 2)" in output
 
@@ -128,9 +129,10 @@ def test_make_summary() -> None:
     frame = pl.DataFrame({"age": [30, None, 2000], "y": [1, 0, 1]})
     info = DatasetInfo(
         license="CC0",
+        name="toy",
         source="https://example.com",
         targets=("y",),
-        columns={"y": Column(type="categorical", levels=(0, 1))},
+        columns={"age": Column(pl.Int64), "y": Column(pl.Int64, type="categorical", levels=(0, 1))},
     )
     assert make_summary(RawData(frame, info)) == (
         "3 rows, 2 columns\n"
@@ -147,7 +149,8 @@ def test_make_summary() -> None:
 
 
 def test_make_summary_does_not_change_the_frame() -> None:
-    raw = RawData(pl.DataFrame({"x": [-9, 1]}), DatasetInfo(license="CC0"))
+    info = DatasetInfo(license="CC0", name="toy", columns={"x": Column(pl.Int64)})
+    raw = RawData(pl.DataFrame({"x": [-9, 1]}), info)
     make_summary(raw)
     assert raw.frame["x"].to_list() == [-9, 1]
 
@@ -203,15 +206,15 @@ def test_make_overview() -> None:
         source="https://example.com",
         targets=("y",),
         num_rows=1000,
-        columns={"x": Column(), "y": Column(type="numerical")},
+        columns={"x": Column(pl.Int64), "y": Column(pl.Int64, type="numerical")},
     )
-    second = DatasetInfo(name="other", license="MIT")
+    second = DatasetInfo(name="other", license="MIT", columns={"x": Column(pl.Int64)})
     assert make_overview([first, second]) == (
         "The licenses may be inaccurate or out of date: check the original sources.\n"
         "dataset   rows  features  leaking  tasks\n"
         "-------  -----  --------  -------  -------------\n"
         "toy      1,000         1        0  y: regression\n"
-        "other                  0        0\n"
+        "other                  1        0\n"
         "license of toy: CC0\n"
         "source of toy: https://example.com\n"
         "license of other: MIT"
@@ -226,12 +229,12 @@ def test_make_overview() -> None:
 @pytest.mark.parametrize(
     ("column", "expected"),
     [
-        (Column(), "unknown"),
-        (Column(roles=("sensitive",)), "unknown"),
-        (Column(roles=("identifier",)), ""),
-        (Column(roles=("date", "sensitive")), ""),
-        (Column(roles=("text",)), ""),
-        (Column(type="numerical", roles=("date",)), "numerical"),
+        (Column(pl.Int64), "unknown"),
+        (Column(pl.Int64, roles=("sensitive",)), "unknown"),
+        (Column(pl.Int64, roles=("identifier",)), ""),
+        (Column(pl.Int64, roles=("date", "sensitive")), ""),
+        (Column(pl.Int64, roles=("text",)), ""),
+        (Column(pl.Int64, type="numerical", roles=("date",)), "numerical"),
     ],
 )
 def test_format_type(column: Column, expected: str) -> None:
@@ -291,17 +294,20 @@ def test_format_task_target_named_count() -> None:
 
 @pytest.mark.parametrize(("source", "expected"), [("https://example.com", True), (None, False)])
 def test_make_summary_source(source: str | None, expected: bool) -> None:
-    raw = RawData(pl.DataFrame({"x": [1]}), DatasetInfo(license="CC0 1.0", source=source))
+    info = DatasetInfo(
+        license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64)}, source=source
+    )
+    raw = RawData(pl.DataFrame({"x": [1]}), info)
     assert ("source: https://example.com" in make_summary(raw)) == expected
 
 
 def test_make_overview_source() -> None:
-    info = DatasetInfo(name="toy", license="CC0 1.0", source="https://example.com/[a]")
+    info = replace(INFO, source="https://example.com/[a]")
     assert "source of toy: https://example.com/[a]" in make_overview([info])
 
 
 def test_make_overview_without_source() -> None:
-    output = make_overview([DatasetInfo(name="toy", license="CC0 1.0")])
+    output = make_overview([INFO])
     assert "source of" not in output
 
 
@@ -316,18 +322,13 @@ def test_make_overview_column_headers() -> None:
     ]
 
 
-def test_make_overview_without_name() -> None:
-    output = make_overview([DatasetInfo(license="CC0 1.0")])
-    assert "license of None: CC0 1.0" in output
-
-
 #######################################
 #     Tests for make_check_report     #
 #######################################
 
 
-def render_check_report(*results: CheckResult, dataset: str | None = "toy") -> str:
-    return make_check_report(CheckReport(dataset, results))
+def render_check_report(*results: CheckResult) -> str:
+    return make_check_report(CheckReport("toy", results))
 
 
 def test_make_check_report_passed_check() -> None:
@@ -345,11 +346,6 @@ def test_make_check_report_title() -> None:
         CheckResult("rows", passed=True), CheckResult("levels", passed=False)
     )
     assert output.startswith("toy: 1 of 2 checks passed\n")
-
-
-def test_make_check_report_without_dataset() -> None:
-    output = render_check_report(CheckResult("rows", passed=True), dataset=None)
-    assert output.startswith("1 of 1 checks passed\n")
 
 
 def test_make_check_report_brackets() -> None:

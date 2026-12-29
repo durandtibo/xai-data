@@ -5,7 +5,7 @@ from typing import Any
 import polars as pl
 import pytest
 
-from xaidata.utils.dtype import describe_dtype
+from xaidata.utils.dtype import describe_dtype, describe_schema_differences
 
 ####################################
 #     Tests for describe_dtype     #
@@ -30,3 +30,48 @@ from xaidata.utils.dtype import describe_dtype
 )
 def test_describe_dtype(dtype: Any, expected: str) -> None:
     assert describe_dtype(dtype) == expected
+
+
+#################################################
+#     Tests for describe_schema_differences     #
+#################################################
+
+
+@pytest.mark.parametrize(
+    "schema",
+    [{}, {"x": pl.Int64}, {"x": pl.Int64(), "y": pl.Datetime("us")}],
+)
+def test_describe_schema_differences_none(schema: dict[str, Any]) -> None:
+    assert describe_schema_differences(schema, dict(schema)) == ""
+
+
+def test_describe_schema_differences_type_without_parameters() -> None:
+    assert describe_schema_differences({"x": pl.Datetime("us")}, {"x": pl.Datetime}) == ""
+
+
+@pytest.mark.parametrize(
+    ("schema", "differences"),
+    [
+        ({"x": pl.Int64}, "missing ['y']"),
+        ({"x": pl.Int64, "y": pl.Int64, "z": pl.Int64}, "unexpected ['z']"),
+        ({"x": pl.String, "y": pl.Int64}, "x: String, expected Int64"),
+        ({"y": pl.Int64, "x": pl.Int64}, "in another order"),
+        (
+            {"z": pl.Int64, "x": pl.String},
+            "missing ['y']; unexpected ['z']; x: String, expected Int64",
+        ),
+    ],
+)
+def test_describe_schema_differences(schema: dict[str, Any], differences: str) -> None:
+    assert describe_schema_differences(schema, {"x": pl.Int64, "y": pl.Int64}) == differences
+
+
+def test_describe_schema_differences_shows_no_category() -> None:
+    differences = describe_schema_differences({"x": pl.Enum(["s3cret"])}, {"x": pl.Int64})
+    assert differences == "x: Enum of 1 categories, expected Int64"
+
+
+def test_describe_schema_differences_does_not_change_the_schemas() -> None:
+    schema = {"b": pl.Int64, "a": pl.Int64}
+    describe_schema_differences(schema, {"a": pl.Int64})
+    assert list(schema) == ["b", "a"]

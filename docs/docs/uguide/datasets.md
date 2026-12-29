@@ -187,22 +187,25 @@ gives the positive class of a binary target.
 A `Column` refuses a declaration that contradicts itself: the levels of a `pl.Enum` are its
 categories, the `levels` and `missing_codes` are values of the `dtype`, and `NaN` is not a code.
 `roles`, `levels`, `missing_codes`, `types` and `exclude_roles` are tuples: a string or a list raises
-a `TypeError`. A
-`RawData` completes its `info` with a `Column` for each column of the frame and refuses a `dtype`
-that is not the one of the frame. `raw.info.tasks` and `raw.info.feature_names` are the same as the
-ones of `raw`. A `RawData` that you build declares only what its `DatasetInfo` says, so the other
-columns are `unknown` and they have no task:
+a `TypeError`.
+
+A declaration is complete. A `DatasetInfo` needs a `license`, a `name` and the `columns` of the
+frame, at least one, each a `Column` with its `dtype`, a type of `polars`. A `RawData` refuses a
+frame whose column names or types are not the ones of `info.schema`, so a `RawData` that you build
+declares every column too. `raw.info.tasks` and `raw.info.feature_names` are the same as the ones of
+`raw`:
 
 ```pycon
 >>> import polars as pl
 >>> from xaidata.core import Column, DatasetInfo, RawData
 >>> info = DatasetInfo(
 ...     license="CC0 1.0",
-...     targets=("label",),
+...     name="toy",
 ...     columns={
-...         "age": Column(type="numerical"),
-...         "label": Column(type="categorical", levels=(0, 1), positive_class=1),
+...         "age": Column(pl.Int64, "numerical"),
+...         "label": Column(pl.Int64, "categorical", levels=(0, 1), positive_class=1),
 ...     },
+...     targets=("label",),
 ... )
 >>> raw = RawData(pl.DataFrame({"age": [20, 30], "label": [0, 1]}), info)
 >>> raw.feature_names(types=("numerical",))
@@ -386,8 +389,7 @@ showing them. The errors of `polars` quote values, so `download` replaces an err
 
 To add a dataset, derive from `BaseDataset`, set `info` and `files` (at least one file), and implement `read`, which
 builds the frame from the downloaded files. `xaidata.utils.csv.read_csv` reads a CSV file with the
-types of a schema. `info` needs a `name` and `columns`, each with its
-`dtype`. The name has lowercase letters, digits and underscores, the `filename` of a `RemoteFile`
+types of a schema. `info` declares every column of the frame. The name has lowercase letters, digits and underscores, the `filename` of a `RemoteFile`
 is a file name without directory, the files of a dataset have different names and `sha256` is 64
 hexadecimal characters:
 
@@ -449,13 +451,15 @@ error, and some corrupted files abort the process, which Python cannot catch. `r
 | levels                 | each column with `levels` is present, with no value outside them and the missing codes |
 
 `raw.check()` runs the same checks, except `readable file`, on a frame that is already in memory,
-for example after a change in place. For a `RawData` that you build, the `info` is completed from
-the frame, so only what you declared is really verified:
+for example after a change in place. A `RawData` verifies the names and types of the columns when it
+is created, but not the number of rows, the targets or the levels, which `check` reports:
 
 ```pycon
 >>> import polars as pl
 >>> from xaidata.core import Column, DatasetInfo, RawData
->>> info = DatasetInfo(license="CC0 1.0", columns={"label": Column(levels=(0, 1))})
+>>> info = DatasetInfo(
+...     license="CC0 1.0", name="toy", columns={"label": Column(pl.Int64, levels=(0, 1))}
+... )
 >>> raw = RawData(pl.DataFrame({"label": [0, 2]}), info)
 >>> report = raw.check()
 >>> report.passed
@@ -506,7 +510,7 @@ is not covered by this property. It is kept wherever the logs go.
 
 | Property                | Statement                                                                                                              | Enforced by                        |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| Declared, not guessed   | Types, roles, levels, positive classes and missing codes are written in the code. An undeclared column is `unknown`.   | `Column`                           |
+| Declared, not guessed   | Names, types of `polars`, column types, roles, levels, positive classes and missing codes are written in the code.     | `Column`, `DatasetInfo`            |
 | Declared once           | Everything about a column is in its `Column`, and everything derived from it is computed by one implementation.        | `Column`, `DatasetInfo`            |
 | Consistent declarations | A declaration that is contradictory or of the wrong type raises when it is created. It is never silently reinterpreted. | `Column`, `DatasetInfo`, `RawData` |
 | Safe features           | The features that a user gets by default do not contain a column declared as leaking the target.                        | `DatasetInfo.feature_names`        |

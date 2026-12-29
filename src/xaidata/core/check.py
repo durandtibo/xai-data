@@ -54,7 +54,7 @@ class CheckReport:
     r"""The results of the checks of the data of a dataset.
 
     Args:
-        dataset: The name of the dataset, ``None`` if it has none.
+        dataset: The name of the dataset.
         results: The result of each check.
 
     Example:
@@ -67,7 +67,7 @@ class CheckReport:
         ```
     """
 
-    dataset: str | None
+    dataset: str
     results: tuple[CheckResult, ...]
 
     @property
@@ -103,8 +103,7 @@ class CheckReport:
         )
         if not failures:
             return
-        data = "The data" if self.dataset is None else f"The data of {self.dataset!r}"
-        msg = f"{data} does not pass the checks ({failures})"
+        msg = f"The data of {self.dataset!r} does not pass the checks ({failures})"
         raise RuntimeError(msg)
 
     def show(self) -> None:
@@ -138,8 +137,7 @@ def check_frame(frame: pl.DataFrame, info: DatasetInfo) -> CheckReport:
     - ``column names and order``: the names are the ones of
       ``info.columns``, in their order.
     - ``column types``: each declared column is present with its
-      ``dtype``. A column declared without ``dtype`` only needs to be
-      present.
+      ``dtype``.
     - ``targets``: each target is present, without null and without
       ``NaN``.
     - ``levels``: each column with ``levels`` is present, with its
@@ -190,9 +188,10 @@ def _check_rows(frame: pl.DataFrame, info: DatasetInfo) -> CheckResult:
     Example:
         ```pycon
         >>> import polars as pl
-        >>> from xaidata.core import DatasetInfo
+        >>> from xaidata.core import Column, DatasetInfo
         >>> from xaidata.core.check import _check_rows
-        >>> _check_rows(pl.DataFrame({"x": [1]}), DatasetInfo(license="CC0 1.0", num_rows=2))
+        >>> info = DatasetInfo(license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64)}, num_rows=2)
+        >>> _check_rows(pl.DataFrame({"x": [1]}), info)
         CheckResult(name='rows', passed=False, detail='1, expected 2')
 
         ```
@@ -220,7 +219,7 @@ def _check_number_of_columns(frame: pl.DataFrame, info: DatasetInfo) -> CheckRes
         >>> import polars as pl
         >>> from xaidata.core import Column, DatasetInfo
         >>> from xaidata.core.check import _check_number_of_columns
-        >>> info = DatasetInfo(license="CC0 1.0", columns={"x": Column(pl.Int64)})
+        >>> info = DatasetInfo(license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64)})
         >>> _check_number_of_columns(pl.DataFrame({"x": [1], "y": [1]}), info)
         CheckResult(name='number of columns', passed=False, detail='2, expected 1')
 
@@ -246,7 +245,7 @@ def _check_column_names(frame: pl.DataFrame, info: DatasetInfo) -> CheckResult:
         >>> import polars as pl
         >>> from xaidata.core import Column, DatasetInfo
         >>> from xaidata.core.check import _check_column_names
-        >>> info = DatasetInfo(license="CC0 1.0", columns={"x": Column(pl.Int64)})
+        >>> info = DatasetInfo(license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64)})
         >>> _check_column_names(pl.DataFrame({"x": [1]}), info).passed
         True
 
@@ -266,8 +265,6 @@ def _check_column_names(frame: pl.DataFrame, info: DatasetInfo) -> CheckResult:
 def _check_column_types(frame: pl.DataFrame, info: DatasetInfo) -> CheckResult:
     r"""Check that each declared column is present with its type.
 
-    A column that declares no ``dtype`` only needs to be present.
-
     Args:
         frame: The frame to check.
         info: The declaration of the dataset.
@@ -280,7 +277,7 @@ def _check_column_types(frame: pl.DataFrame, info: DatasetInfo) -> CheckResult:
         >>> import polars as pl
         >>> from xaidata.core import Column, DatasetInfo
         >>> from xaidata.core.check import _check_column_types
-        >>> info = DatasetInfo(license="CC0 1.0", columns={"x": Column(pl.Int64)})
+        >>> info = DatasetInfo(license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64)})
         >>> _check_column_types(pl.DataFrame({"x": ["a"]}), info).detail
         'x: String, expected Int64'
 
@@ -318,11 +315,10 @@ def _describe_type_problem(name: str, dtype: pl.DataType | None, column: Column)
 
         ```
     """
-    if dtype is not None and column.dtype in (None, dtype):
+    if dtype is not None and dtype == column.dtype:
         return ""
     found = "None" if dtype is None else describe_dtype(dtype)
-    expected = "a column" if column.dtype is None else describe_dtype(column.dtype)
-    return f"{name}: {found}, expected {expected}"
+    return f"{name}: {found}, expected {describe_dtype(column.dtype)}"
 
 
 def _check_targets(frame: pl.DataFrame, info: DatasetInfo) -> CheckResult:
@@ -339,9 +335,11 @@ def _check_targets(frame: pl.DataFrame, info: DatasetInfo) -> CheckResult:
     Example:
         ```pycon
         >>> import polars as pl
-        >>> from xaidata.core import DatasetInfo
+        >>> from xaidata.core import Column, DatasetInfo
         >>> from xaidata.core.check import _check_targets
-        >>> info = DatasetInfo(license="CC0 1.0", targets=("y",))
+        >>> info = DatasetInfo(
+        ...     license="CC0 1.0", name="toy", columns={"y": Column(pl.Float64)}, targets=("y",)
+        ... )
         >>> _check_targets(pl.DataFrame({"y": [1.0, None]}), info).detail
         'y: 1 null values'
 
@@ -377,7 +375,7 @@ def _check_levels(frame: pl.DataFrame, info: DatasetInfo) -> CheckResult:
         >>> from xaidata.core import Column, DatasetInfo
         >>> from xaidata.core.check import _check_levels
         >>> info = DatasetInfo(
-        ...     license="CC0 1.0", columns={"y": Column(pl.Int64, levels=(0, 1))}
+        ...     license="CC0 1.0", name="toy", columns={"y": Column(pl.Int64, levels=(0, 1))}
         ... )
         >>> _check_levels(pl.DataFrame({"y": [1, 2]}), info).detail
         'y: 1 values outside the levels (0, 1)'
@@ -414,7 +412,7 @@ def _describe_level_problem(frame: pl.DataFrame, name: str, column: Column) -> s
         >>> import polars as pl
         >>> from xaidata.core import Column
         >>> from xaidata.core.check import _describe_level_problem
-        >>> _describe_level_problem(pl.DataFrame(), "y", Column(levels=(0, 1)))
+        >>> _describe_level_problem(pl.DataFrame(), "y", Column(pl.Int64, levels=(0, 1)))
         'y: missing'
 
         ```
@@ -422,7 +420,7 @@ def _describe_level_problem(frame: pl.DataFrame, name: str, column: Column) -> s
     if name not in frame.columns:
         return f"{name}: missing"
     series = frame[name]
-    if column.dtype is not None and series.dtype != column.dtype:
+    if series.dtype != column.dtype:
         return _describe_type_problem(name, series.dtype, column)
     if isinstance(column.dtype, pl.Enum):
         return ""

@@ -89,8 +89,8 @@ class BaseDataset(ABC):
     frame. A variant of a dataset is another class with another
     ``name``.
 
-    The ``info`` needs a ``name``, the name of the directory of the
-    dataset, and ``columns``, each with its ``dtype``. It also has the
+    The ``info`` has a ``name``, the name of the directory of the
+    dataset, and the ``columns`` of the frame. It also has the
     ``license``, given for information only: a child class states what
     is known about it, and the user checks the original source.
 
@@ -118,11 +118,10 @@ class BaseDataset(ABC):
             dataset.
 
     Raises:
-        ValueError: if the class has no ``info``, if ``info`` has no
-            name, no columns or a column without ``dtype``, if the class has
-            no file or if two files have the same name, if no data
-            directory is defined, or if ``data_dir``
-            is not a valid directory, see ``get_data_dir``.
+        ValueError: if the class has no ``info`` or no file, if two
+            files have the same name, if no data directory is defined,
+            or if ``data_dir`` is not a valid directory, see
+            ``get_data_dir``.
 
     Example:
         ```pycon
@@ -160,9 +159,8 @@ class BaseDataset(ABC):
             The name of the dataset.
 
         Raises:
-            ValueError: if the class has no ``info``, if ``info`` has no
-                name, no columns or a column without ``dtype``, if the class
-                has no file or if two files have the same name.
+            ValueError: if the class has no ``info`` or no file, or if
+                two files have the same name.
 
         Example:
             ```pycon
@@ -182,16 +180,6 @@ class BaseDataset(ABC):
         if not hasattr(cls, "info"):
             msg = f"{cls.__qualname__} has no info: set info = DatasetInfo(...)"
             raise ValueError(msg)
-        if cls.info.name is None:
-            msg = f"{cls.__qualname__}.info has no name: set DatasetInfo(name=...)"
-            raise ValueError(msg)
-        if not cls.info.columns:
-            msg = f"The dataset {cls.info.name!r} declares no column: set DatasetInfo(columns=...)"
-            raise ValueError(msg)
-        for name, column in cls.info.columns.items():
-            if column.dtype is None:
-                msg = f"The column {name!r} of {cls.info.name!r} has no dtype: set Column(dtype)"
-                raise ValueError(msg)
         files = getattr(cls, "files", ())
         if not files:
             msg = f"The dataset {cls.info.name!r} has no file: set files = (RemoteFile(...),)"

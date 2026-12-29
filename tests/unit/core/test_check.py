@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import logging
 from dataclasses import FrozenInstanceError
-from datetime import date
+from decimal import Decimal
+from typing import Any
 
 import polars as pl
 import pytest
@@ -81,11 +82,6 @@ def test_check_report_raise_if_failed_every_failure() -> None:
         report.raise_if_failed()
 
 
-def test_check_report_raise_if_failed_without_name() -> None:
-    with pytest.raises(RuntimeError, match=r"^The data does not pass the checks"):
-        CheckReport(None, (FAILED_ROWS,)).raise_if_failed()
-
-
 def test_check_report_show(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO)
     CheckReport("fake", (PASSED, FAILED_TARGETS)).show()
@@ -146,8 +142,25 @@ def test_check_frame_does_not_change_the_frame() -> None:
 
 
 def test_check_frame_frame_without_column() -> None:
-    report = check_frame(pl.DataFrame(), DatasetInfo(license="CC0 1.0"))
-    assert [result.name for result in report.results if not result.passed] == ["rows"]
+    report = check_frame(pl.DataFrame(), INFO)
+    failed = [result.name for result in report.results if not result.passed]
+    assert failed == [
+        "rows",
+        "number of columns",
+        "column names and order",
+        "column types",
+        "targets",
+        "levels",
+    ]
+
+
+def make_info(dtype: type[pl.DataType] = pl.Int64, **kwargs: Any) -> DatasetInfo:
+    defaults: dict[str, Any] = {
+        "license": "CC0 1.0",
+        "name": "fake",
+        "columns": {"x": Column(dtype)},
+    }
+    return DatasetInfo(**(defaults | kwargs))
 
 
 #################################
@@ -159,7 +172,7 @@ def test_check_frame_frame_without_column() -> None:
     ("height", "num_rows", "detail"), [(2, 2, "2"), (3, None, "3"), (1000, 1000, "1,000")]
 )
 def test_check_rows_passed(height: int, num_rows: int | None, detail: str) -> None:
-    info = DatasetInfo(license="CC0 1.0", num_rows=num_rows)
+    info = make_info(num_rows=num_rows)
     frame = pl.DataFrame({"x": range(height)})
     assert _check_rows(frame, info) == CheckResult("rows", passed=True, detail=detail)
 
@@ -173,7 +186,7 @@ def test_check_rows_passed(height: int, num_rows: int | None, detail: str) -> No
     ],
 )
 def test_check_rows_failed(height: int, num_rows: int | None, detail: str) -> None:
-    info = DatasetInfo(license="CC0 1.0", num_rows=num_rows)
+    info = make_info(num_rows=num_rows)
     frame = pl.DataFrame({"x": range(height)}, schema={"x": pl.Int64})
     assert _check_rows(frame, info) == CheckResult("rows", passed=False, detail=detail)
 
@@ -247,9 +260,8 @@ def test_check_column_types_failed() -> None:
 ############################################
 
 
-@pytest.mark.parametrize("column", [Column(pl.Int64), Column()])
-def test_describe_type_problem_none(column: Column) -> None:
-    assert _describe_type_problem("x", pl.Int64(), column) == ""
+def test_describe_type_problem_none() -> None:
+    assert _describe_type_problem("x", pl.Int64(), Column(pl.Int64)) == ""
 
 
 @pytest.mark.parametrize(
@@ -257,7 +269,6 @@ def test_describe_type_problem_none(column: Column) -> None:
     [
         (pl.String(), Column(pl.Int64), "x: String, expected Int64"),
         (None, Column(pl.Int64), "x: None, expected Int64"),
-        (None, Column(), "x: None, expected a column"),
         (pl.Enum(["secret"]), Column(pl.Int64), "x: Enum of 1 categories, expected Int64"),
     ],
 )
@@ -271,7 +282,7 @@ def test_describe_type_problem(dtype: pl.DataType | None, column: Column, proble
 
 
 def make_target_info(dtype: type[pl.DataType]) -> DatasetInfo:
-    return DatasetInfo(license="CC0 1.0", name="fake", targets=("y",), columns={"y": Column(dtype)})
+    return make_info(targets=("y",), columns={"y": Column(dtype)})
 
 
 @pytest.mark.parametrize(
@@ -301,7 +312,7 @@ def test_check_targets_missing() -> None:
 
 
 def test_check_targets_nan_in_a_feature() -> None:
-    info = DatasetInfo(license="CC0 1.0", columns={"x": Column(pl.Float64)})
+    info = make_info(pl.Float64)
     assert _check_targets(pl.DataFrame({"x": [float("nan")]}), info).passed
 
 
@@ -316,9 +327,8 @@ def test_check_levels_passed() -> None:
 
 
 def test_check_levels_failed() -> None:
-    info = DatasetInfo(
-        license="CC0 1.0",
-        columns={"a": Column(pl.Int64, levels=(0, 1)), "b": Column(pl.Int64, levels=(0, 1))},
+    info = make_info(
+        columns={"a": Column(pl.Int64, levels=(0, 1)), "b": Column(pl.Int64, levels=(0, 1))}
     )
     assert _check_levels(pl.DataFrame({"a": [2]}), info) == CheckResult(
         "levels", passed=False, detail="a: 1 values outside the levels (0, 1); b: missing"
@@ -380,24 +390,15 @@ def test_describe_level_problem_other_type(column: Column) -> None:
 
 
 def test_describe_level_problem_cannot_compare() -> None:
-    frame = pl.DataFrame({"x": ["secret"]})
-    problem = _describe_level_problem(frame, "x", Column(levels=(0, 1)))
-    assert problem == "x: cannot compare String with the levels"
+    # A ``pl.Decimal`` without parameters accepts levels that the scale of a column cannot hold.
+    column = Column(pl.Decimal, levels=(Decimal(1), Decimal(10**30)))
+    frame = pl.Series("x", [Decimal(1)], dtype=pl.Decimal(38, 20)).to_frame()
+    assert (
+        _describe_level_problem(frame, "x", column) == "x: cannot compare Decimal with the levels"
+    )
 
 
 def test_describe_level_problem_integer_levels_of_a_float_column() -> None:
-    column = Column(levels=(0, 1), missing_codes=(-9.5,))
+    column = Column(pl.Float64, levels=(0, 1), missing_codes=(-9.5,))
     frame = pl.DataFrame({"x": [0.0, 1.0, -9.5]})
     assert _describe_level_problem(frame, "x", column) == ""
-
-
-@pytest.mark.parametrize(
-    ("series", "problem"),
-    [
-        (pl.Series("x", [date(2000, 1, 1)]), "x: cannot compare Date with the levels"),
-        (pl.Series("x", [1], dtype=pl.Int8), "x: cannot compare Int8 with the levels"),
-    ],
-)
-def test_describe_level_problem_levels_of_another_type(series: pl.Series, problem: str) -> None:
-    column = Column(levels=("a", "b"))
-    assert _describe_level_problem(series.to_frame(), "x", column) == problem

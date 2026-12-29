@@ -26,8 +26,12 @@ HIDDEN = "s3cret-value"
 #############################
 
 
+COLUMNS = {"x": Column(pl.Float64), "y": Column(pl.Int64)}
+
+
 def make_info(**kwargs: Any) -> DatasetInfo:
-    return replace(DatasetInfo(license="CC0 1.0", targets=("y",)), **kwargs)
+    info = DatasetInfo(license="CC0 1.0", name="toy", columns=COLUMNS, targets=("y",))
+    return replace(info, **kwargs)
 
 
 def make_raw(info: DatasetInfo | None = None, frame: pl.DataFrame | None = None) -> RawData:
@@ -36,15 +40,27 @@ def make_raw(info: DatasetInfo | None = None, frame: pl.DataFrame | None = None)
     return RawData(frame, info or make_info())
 
 
-def test_raw_data_missing_target() -> None:
-    with pytest.raises(ValueError, match=r"target"):
-        RawData(pl.DataFrame({"x": [1]}), make_info())
+def make_frame_raw(frame: pl.DataFrame, *, name: str = "toy") -> RawData:
+    columns = {name: Column(dtype) for name, dtype in frame.schema.items()}
+    return RawData(frame, DatasetInfo(license="CC0 1.0", name=name, columns=columns))
 
 
-def test_raw_data_missing_declared_column() -> None:
-    info = make_info(targets=(), columns={"z": Column()})
-    with pytest.raises(ValueError, match=r"declared column"):
-        make_raw(info)
+@pytest.mark.parametrize(
+    ("frame", "match"),
+    [
+        (pl.DataFrame({"y": [0]}), r"'toy': missing \['x'\]$"),
+        (pl.DataFrame({"x": [1.0], "y": [0], "z": [1]}), r"'toy': unexpected \['z'\]$"),
+        (pl.DataFrame({"x": [1], "y": [0]}), r"'toy': x: Int64, expected Float64$"),
+    ],
+)
+def test_raw_data_other_schema(frame: pl.DataFrame, match: str) -> None:
+    with pytest.raises(ValueError, match=match):
+        RawData(frame, make_info())
+
+
+def test_raw_data_target_with_a_null() -> None:
+    frame = pl.DataFrame({"x": [1.0], "y": [None]}, schema={"x": pl.Float64, "y": pl.Int64})
+    assert make_raw(frame=frame).frame.rows() == [(1.0, None)]
 
 
 def test_raw_data_equal() -> None:
@@ -56,7 +72,6 @@ def test_raw_data_equal() -> None:
     [
         pl.DataFrame({"x": [1.0, 2.0, None], "y": [0, 1, 0]}),
         pl.DataFrame({"x": [1.0, float("nan"), None], "y": [1, 0, 0]}),
-        pl.DataFrame({"x": [1.0, float("nan"), None], "y": [0.0, 1.0, 0.0]}),
     ],
 )
 def test_raw_data_not_equal_frame(frame: pl.DataFrame) -> None:
@@ -68,7 +83,8 @@ def test_raw_data_not_equal_frame(frame: pl.DataFrame) -> None:
     [
         {"targets": ("x",)},
         {"license": "MIT"},
-        {"columns": {"x": Column(type="numerical"), "y": Column()}},
+        {"name": "other"},
+        {"columns": COLUMNS | {"x": Column(pl.Float64, "numerical")}},
     ],
 )
 def test_raw_data_not_equal_info(kwargs: dict[str, Any]) -> None:
@@ -97,12 +113,7 @@ def test_raw_data_unhashable() -> None:
 
 
 def test_raw_data_repr() -> None:
-    assert repr(make_raw()) == "RawData(shape=(3, 2), target_names=('y',))"
-
-
-def test_raw_data_repr_with_name() -> None:
-    raw = make_raw(make_info(name="toy"))
-    assert repr(raw) == "RawData(name='toy', shape=(3, 2), target_names=('y',))"
+    assert repr(make_raw()) == "RawData(name='toy', shape=(3, 2), target_names=('y',))"
 
 
 def test_raw_data_license() -> None:
@@ -114,25 +125,22 @@ def test_raw_data_target_names() -> None:
 
 
 def test_raw_data_columns() -> None:
-    raw = make_raw(make_info(columns={"y": Column(type="numerical")}))
-    assert list(raw.columns.items()) == [
-        ("x", Column(pl.Float64)),
-        ("y", Column(pl.Int64, "numerical")),
-    ]
+    assert list(make_raw().columns.items()) == list(COLUMNS.items())
 
 
 def make_typed_raw() -> RawData:
     columns = {
-        "id": Column(roles=("identifier",)),
-        "color": Column(type="categorical", roles=("sensitive",)),
-        "size": Column(type="ordinal", roles=("leakage",)),
-        "age": Column(type="numerical", roles=("sensitive", "leakage")),
-        "day": Column(type="numerical", roles=("date",)),
-        "note": Column(roles=("text",)),
-        "code": Column(type="mixed"),
-        "y": Column(type="categorical", levels=(0, 1), positive_class=1),
+        "id": Column(pl.Int64, roles=("identifier",)),
+        "color": Column(pl.Int64, type="categorical", roles=("sensitive",)),
+        "size": Column(pl.Int64, type="ordinal", roles=("leakage",)),
+        "age": Column(pl.Int64, type="numerical", roles=("sensitive", "leakage")),
+        "day": Column(pl.Int64, type="numerical", roles=("date",)),
+        "note": Column(pl.Int64, roles=("text",)),
+        "code": Column(pl.Int64, type="mixed"),
+        "y": Column(pl.Int64, type="categorical", levels=(0, 1), positive_class=1),
+        "other": Column(pl.Int64),
     }
-    frame = pl.DataFrame({name: [1] for name in [*columns, "other"]})
+    frame = pl.DataFrame({name: [1] for name in columns})
     return RawData(frame, make_info(columns=columns))
 
 
@@ -141,17 +149,16 @@ def test_raw_data_tasks() -> None:
 
 
 def test_raw_data_tasks_multiclass_enum() -> None:
-    raw = RawData(
-        pl.DataFrame({"y": ["a"]}, schema={"y": pl.Enum(["a", "b", "c"])}),
-        make_info(columns={"y": Column(type="categorical")}),
-    )
+    dtype = pl.Enum(["a", "b", "c"])
+    info = make_info(columns={"y": Column(dtype, "categorical")})
+    raw = RawData(pl.DataFrame({"y": ["a"]}, schema={"y": dtype}), info)
     assert raw.tasks == {"y": "multiclass_classification"}
 
 
 @pytest.mark.parametrize("column_type", ["unknown", "mixed", "categorical"])
 def test_raw_data_tasks_cannot_be_told(column_type: str) -> None:
-    raw = make_raw(make_info(columns={"y": Column(type=column_type)}))
-    assert raw.tasks == {}
+    info = make_info(columns=COLUMNS | {"y": Column(pl.Int64, column_type)})
+    assert make_raw(info).tasks == {}
 
 
 def test_raw_data_feature_names() -> None:
@@ -239,45 +246,6 @@ def test_raw_data_columns_are_the_ones_of_info() -> None:
     assert raw.columns is raw.info.columns
 
 
-def test_raw_data_does_not_change_the_given_info() -> None:
-    info = make_info(columns={"y": Column(type="numerical")})
-    make_raw(info)
-    assert info == make_info(columns={"y": Column(type="numerical")})
-
-
-def test_raw_data_fills_the_levels_of_an_enum() -> None:
-    frame = pl.DataFrame({"y": ["a"]}, schema={"y": pl.Enum(["a", "b"])})
-    assert RawData(frame, make_info()).columns["y"].levels == ("a", "b")
-
-
-def test_raw_data_declared_dtype() -> None:
-    raw = make_raw(make_info(columns={"y": Column(pl.Int64)}))
-    assert raw.columns["y"] == Column(pl.Int64)
-
-
-def test_raw_data_wrong_dtype() -> None:
-    info = make_info(columns={"y": Column(pl.String)})
-    with pytest.raises(ValueError, match=r"'y' has the type Int64, but String is declared"):
-        make_raw(info)
-
-
-@pytest.mark.parametrize(
-    "column",
-    [Column(missing_codes=("-9",)), Column(levels=("a", "b")), Column(levels=(0.5, 1.5))],
-)
-def test_raw_data_declaration_that_contradicts_the_frame(column: Column) -> None:
-    info = make_info(columns={"y": column})
-    with pytest.raises(ValueError, match=r"column 'y' of the type Int64: .* not values of"):
-        make_raw(info)
-
-
-def test_raw_data_levels_that_contradict_an_enum() -> None:
-    frame = pl.DataFrame({"y": ["a"]}, schema={"y": pl.Enum(["a", "b"])})
-    info = make_info(columns={"y": Column(levels=("x", "y"))})
-    with pytest.raises(ValueError, match=r"column 'y' .* levels of a pl.Enum"):
-        RawData(frame, info)
-
-
 def test_raw_data_frozen() -> None:
     raw = make_raw()
     with pytest.raises(FrozenInstanceError, match=r"frame"):
@@ -287,32 +255,7 @@ def test_raw_data_frozen() -> None:
 def test_raw_data_unsortable_column() -> None:
     frame = pl.DataFrame({"x": pl.Series([object(), object()], dtype=pl.Object)})
     with pytest.raises(pl.exceptions.InvalidOperationError, match=r"does not support sorting"):
-        RawData(frame, DatasetInfo(license="CC0 1.0"))
-
-
-def test_raw_data_frame_without_column() -> None:
-    raw = RawData(pl.DataFrame(), DatasetInfo(license="CC0 1.0"))
-    assert raw.frame.shape == (0, 0)
-    assert dict(raw.columns) == {}
-
-
-##############################################
-#     Tests for RawData._complete_column     #
-##############################################
-
-
-def test_complete_column_declared() -> None:
-    raw = make_raw(make_info(columns={"y": Column(type="numerical")}))
-    assert raw._complete_column("y", pl.Int64()) == Column(pl.Int64, "numerical")
-
-
-def test_complete_column_not_declared() -> None:
-    assert make_raw()._complete_column("z", pl.String()) == Column(pl.String)
-
-
-def test_complete_column_wrong_dtype() -> None:
-    with pytest.raises(ValueError, match=r"has the type String, but Int64 is declared"):
-        make_raw()._complete_column("y", pl.String())
+        make_frame_raw(frame)
 
 
 ###################################
@@ -321,8 +264,7 @@ def test_complete_column_wrong_dtype() -> None:
 
 
 def test_raw_data_check_passed() -> None:
-    raw = RawData(pl.DataFrame({"age": [20]}), DatasetInfo(license="CC0 1.0", name="toy"))
-    assert raw.check() == CheckReport(
+    assert make_frame_raw(pl.DataFrame({"age": [20]})).check() == CheckReport(
         "toy",
         (
             CheckResult("rows", passed=True, detail="1"),
@@ -336,7 +278,7 @@ def test_raw_data_check_passed() -> None:
 
 
 def test_raw_data_check_after_a_change_in_place() -> None:
-    raw = RawData(pl.DataFrame({"age": [20]}), DatasetInfo(license="CC0 1.0"))
+    raw = make_frame_raw(pl.DataFrame({"age": [20]}))
     raw.frame.drop_in_place("age")
     assert not raw.check().passed
 
@@ -347,44 +289,41 @@ def test_raw_data_check_after_a_change_in_place() -> None:
 
 
 def test_raw_data_rows_are_sorted() -> None:
-    raw = RawData(pl.DataFrame({"x": [2, None, 1]}), DatasetInfo(license="CC0 1.0"))
+    raw = make_frame_raw(pl.DataFrame({"x": [2, None, 1]}))
     assert raw.frame["x"].to_list() == [None, 1, 2]
 
 
 def test_raw_data_equal_with_rows_in_another_order() -> None:
-    info = DatasetInfo(license="CC0 1.0")
     schema = {"x": pl.Float64, "y": pl.Enum(["b", "a"])}
     first = pl.DataFrame({"x": [float("nan"), None, 1.0, 1.0], "y": ["a", "b", "a", "a"]}, schema)
     second = pl.DataFrame({"x": [1.0, float("nan"), 1.0, None], "y": ["a", "a", "a", "b"]}, schema)
-    assert RawData(first, info) == RawData(second, info)
+    assert make_frame_raw(first) == make_frame_raw(second)
 
 
 def test_raw_data_equal_with_columns_in_another_order() -> None:
-    info = DatasetInfo(license="CC0 1.0")
-    first = RawData(pl.DataFrame({"x": [1], "y": [2]}), info)
-    second = RawData(pl.DataFrame({"y": [2], "x": [1]}), info)
+    first = make_frame_raw(pl.DataFrame({"x": [1], "y": [2]}))
+    second = make_frame_raw(pl.DataFrame({"y": [2], "x": [1]}))
     assert first == second
 
 
 def test_raw_data_sorts_the_columns_of_the_frame() -> None:
-    raw = RawData(pl.DataFrame({"b": [1], "a": [2]}), DatasetInfo(license="CC0 1.0"))
+    raw = make_frame_raw(pl.DataFrame({"b": [1], "a": [2]}))
     assert raw.frame.columns == ["a", "b"]
 
 
 def test_raw_data_sorts_the_columns_of_info() -> None:
-    info = DatasetInfo(license="CC0 1.0", columns={"b": Column(), "a": Column()})
-    raw = RawData(pl.DataFrame({"b": [1], "a": [2]}), info)
+    raw = make_frame_raw(pl.DataFrame({"b": [1], "a": [2]}))
     assert list(raw.columns) == ["a", "b"]
 
 
 def test_raw_data_sorts_the_rows_by_the_first_column_by_name() -> None:
-    raw = RawData(pl.DataFrame({"b": [1, 2], "a": [4, 3]}), DatasetInfo(license="CC0 1.0"))
+    raw = make_frame_raw(pl.DataFrame({"b": [1, 2], "a": [4, 3]}))
     assert raw.frame.rows() == [(3, 2), (4, 1)]
 
 
 def test_raw_data_does_not_change_the_given_frame() -> None:
     frame = pl.DataFrame({"x": [2, 1]})
-    RawData(frame, DatasetInfo(license="CC0 1.0"))
+    make_frame_raw(frame)
     assert frame["x"].to_list() == [2, 1]
 
 
@@ -394,16 +333,14 @@ def test_raw_data_does_not_change_the_given_frame() -> None:
 
 
 @pytest.mark.parametrize(
-    ("column", "match"),
+    ("dtype", "match"),
     [
-        (Column(pl.String), r"has the type Enum of 1 categories, but String is declared"),
-        (Column(levels=("a", "b")), r"of the type Enum of 1 categories: The levels of a pl\.Enum"),
-        (Column(missing_codes=(1,)), r"missing codes \(1,\) are not values of Enum of 1"),
+        (pl.String, r"y: Enum of 1 categories, expected String"),
+        (pl.Enum(["a", "b"]), r"y: Enum of 1 categories, expected Enum of 2 categories"),
     ],
 )
-def test_raw_data_error_shows_no_category(column: Column, match: str) -> None:
+def test_raw_data_error_shows_no_category(dtype: Any, match: str) -> None:
     frame = pl.DataFrame({"y": [HIDDEN]}, schema={"y": pl.Enum([HIDDEN])})
-    info = DatasetInfo(license="CC0 1.0", columns={"y": column})
     with pytest.raises(ValueError, match=match) as error:
-        RawData(frame, info)
+        RawData(frame, make_info(columns={"y": Column(dtype)}))
     assert HIDDEN not in "".join(traceback.format_exception(error.value))

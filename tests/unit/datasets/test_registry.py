@@ -92,11 +92,11 @@ def test_register_dataset_not_a_concrete_dataset(registry: Registry, obj: Any) -
 
 
 def test_register_dataset_invalid_info(registry: Registry) -> None:
-    class NoColumn(ToyDataset):
-        info = DatasetInfo(name="toy", license="CC0 1.0")
+    class NoFile(ToyDataset):
+        files = ()
 
-    with pytest.raises(ValueError, match=r"declares no column"):
-        register_dataset(NoColumn)
+    with pytest.raises(ValueError, match=r"'toy' has no file"):
+        register_dataset(NoFile)
     assert not registry.has("toy")
 
 
