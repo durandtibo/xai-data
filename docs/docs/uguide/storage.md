@@ -31,8 +31,9 @@ necessarily read the file of the current working directory.
 
 ## The status of the datasets
 
-`print_status` shows, for each dataset, if it is downloaded, when the download was completed (in
-UTC), the version and the size of its Parquet file and the path of this file. It needs
+`print_status` shows, for each dataset, if it is downloaded, the modification time of its Parquet file
+(in UTC), which is when the download was completed, the version and the size of this file and its
+path. It needs
 [`rich`](https://github.com/Textualize/rich); `format_status` returns the same information as plain
 text:
 
@@ -98,6 +99,6 @@ Parquet files can be removed by hand. The files of the source are downloaded in 
 temporary directory and deleted once converted, so a new version of the Parquet file of a dataset,
 or a damaged one, needs the network again.
 
-Beside the Parquet file, a JSON file of the same name records when the download was completed. A
-Parquet file written before this record existed has an `unknown` time, until it is downloaded again
-with `force=True`.
+No other file is written. The modification time of the Parquet file is the download time that
+`download_time` and the status display give, so a copy that does not preserve times changes it. An
+earlier version of `xaidata` also wrote a JSON file of the same name, which can be removed by hand.

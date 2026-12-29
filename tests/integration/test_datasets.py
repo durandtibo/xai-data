@@ -7,7 +7,7 @@ import inspect
 import os
 import pickle
 import traceback
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 import polars as pl
@@ -171,10 +171,7 @@ def test_load_refuses_invalid_values(tmp_path: Path, value: float) -> None:
 def test_download_keeps_only_the_parquet_file(tmp_path: Path) -> None:
     dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
     dataset.download()
-    assert sorted(path.name for path in dataset.path.iterdir()) == [
-        "data-v1-31b1ab2d.json",
-        "data-v1-31b1ab2d.parquet",
-    ]
+    assert [path.name for path in dataset.path.iterdir()] == ["data-v1-31b1ab2d.parquet"]
 
 
 def test_fetch_no_download_does_not_rebuild(tmp_path: Path) -> None:
@@ -372,4 +369,5 @@ def test_download_records_the_time_of_completion(tmp_path: Path) -> None:
     dataset.download()
     time_ = dataset.download_time()
     assert time_ is not None
-    assert before <= time_ <= datetime.now(tz=UTC)
+    # The clock of the file system can be a little behind the one of ``datetime``.
+    assert abs(time_ - before) < timedelta(seconds=10)

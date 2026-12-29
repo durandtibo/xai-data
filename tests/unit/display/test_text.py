@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import replace
 from typing import TYPE_CHECKING
@@ -436,7 +437,8 @@ def test_format_status_downloaded(tmp_path: Path) -> None:
     dataset = CompasDataset(data_dir=tmp_path)
     dataset.path.mkdir()
     dataset.cache_path.write_bytes(b"x")
-    dataset.metadata_path.write_text('{"downloaded_at": "2026-01-02T03:04:05+00:00"}')
+    # 2026-01-02 03:04:05 UTC.
+    os.utime(dataset.cache_path, (1767323045, 1767323045))
     lines = format_status(["compas"], data_dir=tmp_path).splitlines()
     assert lines[0] == "1 of 1 datasets downloaded"
     assert lines[-1].split() == [

@@ -188,10 +188,10 @@ def format_catalog(infos: Iterable[DatasetInfo] | None = None) -> str:
 def format_status(names: Iterable[str] | None = None, *, data_dir: Path | str | None = None) -> str:
     r"""Format the status of datasets on the disk.
 
-    For each dataset, it gives its name, if it is downloaded, when the
-    download was completed (in UTC), the version of its frame, the size
-    of its Parquet file and the path of this file, where it is or will
-    be. Nothing is downloaded, and the files are not read: a downloaded
+    For each dataset, it gives its name, if it is downloaded, the
+    modification time of its Parquet file (in UTC), which is when the
+    download was completed, the version of its frame, the size of this
+    file and its path, where it is or will be. Nothing is downloaded, and the files are not read: a downloaded
     file can be damaged, see ``BaseDataset.check``.
 
     Args:
