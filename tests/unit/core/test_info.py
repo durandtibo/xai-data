@@ -168,8 +168,34 @@ def test_column_codes_of_the_type(dtype: Any, codes: tuple[Any, ...]) -> None:
 
 
 def test_column_nan_code() -> None:
-    with pytest.raises(ValueError, match=r"NaN cannot be a code"):
+    with pytest.raises(ValueError, match=r"NaN cannot be in missing_codes"):
         Column(pl.Float64, missing_codes=(float("nan"),))
+
+
+# Two different ``NaN`` objects are not seen as repeated.
+@pytest.mark.parametrize("levels", [(float("nan"), float("nan")), (1.0, float("nan"))])
+def test_column_nan_level(levels: tuple[float, ...]) -> None:
+    with pytest.raises(ValueError, match=r"NaN cannot be in levels"):
+        Column(pl.Float64, "categorical", levels=levels)
+
+
+@pytest.mark.parametrize("name", ["levels", "missing_codes"])
+@pytest.mark.parametrize("dtype", [pl.Int64, pl.Float64, pl.String])
+def test_column_bool_of_a_column_that_is_not_boolean(name: str, dtype: Any) -> None:
+    kwargs: dict[str, Any] = {name: (False, True)}
+    with pytest.raises(ValueError, match=rf"{name} cannot have a bool in a column of"):
+        Column(dtype, **kwargs)
+
+
+@pytest.mark.parametrize(("name", "values"), [("levels", (0, True)), ("missing_codes", (True,))])
+def test_column_bool_with_numbers(name: str, values: tuple[Any, ...]) -> None:
+    kwargs: dict[str, Any] = {name: values}
+    with pytest.raises(ValueError, match=rf"{name} cannot have a bool in a column of Int64"):
+        Column(pl.Int64, **kwargs)
+
+
+def test_column_bool_code_of_a_boolean_column() -> None:
+    assert Column(pl.Boolean, missing_codes=(False,)).missing_codes == (False,)
 
 
 @pytest.mark.parametrize(
@@ -334,6 +360,25 @@ def test_column_check_hashable() -> None:
 
 def test_column_check_positive_class() -> None:
     Column(pl.Int64, "categorical", levels=(0, 1), positive_class=1)._check_positive_class()
+
+
+def test_column_check_nan_and_bool() -> None:
+    column = Column(pl.Int64, "categorical", levels=(0, 1), missing_codes=(-9,))
+    assert column._check_nan_and_bool() is None
+
+
+def test_column_check_nan_and_bool_nan() -> None:
+    column = Column(pl.Float64)
+    object.__setattr__(column, "levels", (0.0, float("nan")))
+    with pytest.raises(ValueError, match=r"NaN cannot be in levels"):
+        column._check_nan_and_bool()
+
+
+def test_column_check_nan_and_bool_bool() -> None:
+    column = Column(pl.Int64)
+    object.__setattr__(column, "missing_codes", (True,))
+    with pytest.raises(ValueError, match=r"missing_codes cannot have a bool"):
+        column._check_nan_and_bool()
 
 
 def test_column_check_codes() -> None:
