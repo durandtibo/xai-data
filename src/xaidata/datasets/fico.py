@@ -83,14 +83,16 @@ class FicoHelocDataset(BaseDataset):
     The features use special values: -7 (condition not met, for
     example no delinquency), -8 (no usable trade or inquiry) and -9 (no
     bureau record or no investigation). 588 examples have -9 for all
-    the features; they are kept. The values are not replaced: the codes
-    are the ``missing_codes`` of the columns, see
-    ``replace_missing_values``.
+    the features; they are kept. The values are the ones of the source,
+    so the codes stay in the frame, where they look like numbers. They
+    are the ``missing_codes`` of the columns, and
+    ``replace_missing_values`` replaces them by nulls.
 
     The rows are sorted by all the columns, see ``RawData``, not in the
-    order of the published file. The target is the first column, so the
-    first 1000 rows are all ``Good``: shuffle the frame before taking a
-    split or a batch in order.
+    order of the published file, and they are not shuffled, which would
+    need a hidden seed. The target is the first column, so the first 1000
+    rows are all ``Good``: shuffle the frame with ``shuffle_rows`` before
+    taking a split or a batch in order.
 
     The features are numerical, except ``MaxDelq2PublicRecLast12M`` and
     ``MaxDelqEver``, which are ``mixed``. According to the data
