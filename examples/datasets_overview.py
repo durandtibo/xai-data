@@ -1,5 +1,5 @@
-r"""Download the datasets, then show their catalog, their status and
-an overview of each one.
+r"""Download the datasets, then show their catalog, their status and an
+overview of each one.
 
 It downloads the datasets that are not already in the data directory,
 then displays, with ``rich``, a catalog that compares them and their
@@ -11,9 +11,8 @@ group, which ``uv run`` installs by default and which has ``rich``. The
 data directory is given by ``XAI_DATA_DIR``, which must be set in the
 environment or in a ``.env`` file of the current working directory:
 
-```shell
-XAI_DATA_DIR=~/data/xaidata uv run python examples/datasets_overview.py
-```
+```shell XAI_DATA_DIR=~/data/xaidata uv run python
+examples/datasets_overview.py ```
 
 The license and the other information about the datasets may be
 inaccurate or out of date: check the original sources, and that their
@@ -103,8 +102,8 @@ def main(*, data_dir: Path | str, console: Console | None = None) -> None:
 
         ```
     """
-    download_datasets(data_dir=data_dir)
     print_catalog(console=console)
+    download_datasets(data_dir=data_dir)
     print_status(data_dir=data_dir, console=console)
     for name in list_datasets():
         cls = get_dataset_class(name)
