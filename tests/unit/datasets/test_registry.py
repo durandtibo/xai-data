@@ -20,6 +20,7 @@ from xaidata.datasets import (
     list_datasets,
     register_dataset,
 )
+from xaidata.datasets.registry import resolve_names
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
@@ -159,6 +160,46 @@ def test_fetch_dataset_force(tmp_path: Path) -> None:
 def test_fetch_dataset_unknown_name() -> None:
     with pytest.raises(ValueError, match=r"name"):
         fetch_dataset("iris")
+
+
+###################################
+#     Tests for resolve_names     #
+###################################
+
+
+@pytest.mark.parametrize("names", [["compas", "fico_heloc"], ("compas", "fico_heloc")])
+def test_resolve_names(names: list[str] | tuple[str, ...]) -> None:
+    assert resolve_names(names) == ("compas", "fico_heloc")
+
+
+def test_resolve_names_none_is_every_dataset() -> None:
+    assert resolve_names(None) == list_datasets()
+
+
+def test_resolve_names_default_is_every_dataset() -> None:
+    assert resolve_names() == list_datasets()
+
+
+def test_resolve_names_repeated() -> None:
+    assert resolve_names(["fico_heloc", "compas", "fico_heloc"]) == ("fico_heloc", "compas")
+
+
+def test_resolve_names_generator() -> None:
+    assert resolve_names(name for name in ["compas"]) == ("compas",)
+
+
+def test_resolve_names_empty() -> None:
+    assert resolve_names([]) == ()
+
+
+def test_resolve_names_str() -> None:
+    with pytest.raises(TypeError, match=r"use \['compas'\]"):
+        resolve_names("compas")
+
+
+def test_resolve_names_unknown() -> None:
+    with pytest.raises(ValueError, match=r"name"):
+        resolve_names(["compas", "unknown"])
 
 
 #######################################
