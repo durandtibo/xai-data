@@ -76,7 +76,7 @@ it is not covered by this property. It is kept wherever you send it.
 | Configurable directory | The data directory is the argument, else `XAI_DATA_DIR`. There is no default.                       | `get_data_dir`                              |
 | Light                  | Importing the package imports no optional library, and a plain install loads every dataset.         | lazy imports, package checks                |
 | Extensible             | A new dataset is one class with `info`, `files` and `read`. It gets the checks for free.            | `BaseDataset`, the registry                 |
-| Layered                | `display` uses `datasets`, then `core`, then `utils`, never the reverse.                                      | import-linter                               |
+| Layered                | `display` uses `datasets`, then `core`, then `utils`, never the reverse.                            | import-linter                               |
 
 ### Not guaranteed
 
