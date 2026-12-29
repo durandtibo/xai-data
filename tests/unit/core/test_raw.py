@@ -8,7 +8,15 @@ import polars as pl
 import pytest
 from rich.console import Console
 
-from xaidata.core import Column, ColumnRole, ColumnType, DatasetInfo, RawData
+from xaidata.core import (
+    CheckReport,
+    CheckResult,
+    Column,
+    ColumnRole,
+    ColumnType,
+    DatasetInfo,
+    RawData,
+)
 
 #############################
 #     Tests for RawData     #
@@ -44,7 +52,7 @@ def test_raw_data_equal() -> None:
     "frame",
     [
         pl.DataFrame({"x": [1.0, 2.0, None], "y": [0, 1, 0]}),
-        pl.DataFrame({"x": [None, float("nan"), 1.0], "y": [0, 1, 0]}),
+        pl.DataFrame({"x": [1.0, float("nan"), None], "y": [1, 0, 0]}),
         pl.DataFrame({"x": [1.0, float("nan"), None], "y": [0.0, 1.0, 0.0]}),
     ],
 )
@@ -252,3 +260,60 @@ def test_complete_column_not_declared() -> None:
 def test_complete_column_wrong_dtype() -> None:
     with pytest.raises(ValueError, match=r"has the type String, but Int64 is declared"):
         make_raw()._complete_column("y", pl.String())
+
+
+###################################
+#     Tests for RawData.check     #
+###################################
+
+
+def test_raw_data_check_passed() -> None:
+    raw = RawData(pl.DataFrame({"age": [20]}), DatasetInfo(license="CC0 1.0", name="toy"))
+    assert raw.check() == CheckReport(
+        "toy",
+        (
+            CheckResult("rows", passed=True, detail="1"),
+            CheckResult("number of columns", passed=True, detail="1"),
+            CheckResult("column names and order", passed=True),
+            CheckResult("column types", passed=True),
+            CheckResult("targets", passed=True),
+            CheckResult("levels", passed=True),
+        ),
+    )
+
+
+def test_raw_data_check_after_a_change_in_place() -> None:
+    raw = RawData(pl.DataFrame({"age": [20]}), DatasetInfo(license="CC0 1.0"))
+    raw.frame.drop_in_place("age")
+    assert not raw.check().passed
+
+
+##################################
+#     Tests for the row order     #
+##################################
+
+
+def test_raw_data_rows_are_sorted() -> None:
+    raw = RawData(pl.DataFrame({"x": [2, None, 1]}), DatasetInfo(license="CC0 1.0"))
+    assert raw.frame["x"].to_list() == [None, 1, 2]
+
+
+def test_raw_data_equal_with_rows_in_another_order() -> None:
+    info = DatasetInfo(license="CC0 1.0")
+    schema = {"x": pl.Float64, "y": pl.Enum(["b", "a"])}
+    first = pl.DataFrame({"x": [float("nan"), None, 1.0, 1.0], "y": ["a", "b", "a", "a"]}, schema)
+    second = pl.DataFrame({"x": [1.0, float("nan"), 1.0, None], "y": ["a", "a", "a", "b"]}, schema)
+    assert RawData(first, info) == RawData(second, info)
+
+
+def test_raw_data_not_equal_with_columns_in_another_order() -> None:
+    info = DatasetInfo(license="CC0 1.0")
+    first = RawData(pl.DataFrame({"x": [1], "y": [2]}), info)
+    second = RawData(pl.DataFrame({"y": [2], "x": [1]}), info)
+    assert first != second
+
+
+def test_raw_data_does_not_change_the_given_frame() -> None:
+    frame = pl.DataFrame({"x": [2, 1]})
+    RawData(frame, DatasetInfo(license="CC0 1.0"))
+    assert frame["x"].to_list() == [2, 1]

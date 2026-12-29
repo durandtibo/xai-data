@@ -76,6 +76,9 @@ class CompasDataset(BaseDataset):
     column type, a judgement to check. The positive class of the target
     is 1.
 
+    The rows are sorted by all the columns, see ``RawData``: the first
+    column is ``id``.
+
     No row is filtered and no feature is selected. Some columns, such
     as ``is_recid``, give the target away: choose the features, for
     example with ``feature_names(exclude_roles=("leakage",))``. The
@@ -107,7 +110,7 @@ class CompasDataset(BaseDataset):
 
     info = DatasetInfo(
         name="compas",
-        version=3,
+        version=4,
         source="https://github.com/propublica/compas-analysis",
         license="No license declared by ProPublica (https://github.com/propublica/compas-analysis).",
         targets=(TARGET_NAME,),

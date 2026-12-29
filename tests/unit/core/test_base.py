@@ -8,7 +8,14 @@ from unittest.mock import patch
 import polars as pl
 import pytest
 
-from xaidata.core import BaseDataset, Column, DatasetInfo, RemoteFile
+from xaidata.core import (
+    BaseDataset,
+    CheckReport,
+    CheckResult,
+    Column,
+    DatasetInfo,
+    RemoteFile,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
@@ -106,8 +113,8 @@ def test_remote_file_sha256_invalid(sha256: str) -> None:
 #################################
 
 
-def test_base_dataset_check_info() -> None:
-    assert FakeDataset.check_info() == "fake"
+def test_base_dataset_validate_info() -> None:
+    assert FakeDataset.validate_info() == "fake"
 
 
 @pytest.mark.parametrize(
@@ -118,24 +125,24 @@ def test_base_dataset_check_info() -> None:
         ({"columns": {"y": Column()}}, r"column 'y' of 'fake' has no dtype"),
     ],
 )
-def test_base_dataset_check_info_invalid(changes: dict[str, Any], match: str) -> None:
+def test_base_dataset_validate_info_invalid(changes: dict[str, Any], match: str) -> None:
     class Invalid(FakeDataset):
         info = replace(INFO, **changes)
 
     with pytest.raises(ValueError, match=match):
-        Invalid.check_info()
+        Invalid.validate_info()
 
 
-def test_base_dataset_check_info_without_info() -> None:
+def test_base_dataset_validate_info_without_info() -> None:
     class Invalid(BaseDataset):
         def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
             raise NotImplementedError
 
     with pytest.raises(ValueError, match=r"Invalid has no info"):
-        Invalid.check_info()
+        Invalid.validate_info()
 
 
-def test_base_dataset_check_info_without_files() -> None:
+def test_base_dataset_validate_info_without_files() -> None:
     class Invalid(BaseDataset):
         info = INFO
 
@@ -143,23 +150,23 @@ def test_base_dataset_check_info_without_files() -> None:
             raise NotImplementedError
 
     with pytest.raises(ValueError, match=r"'fake' has no file"):
-        Invalid.check_info()
+        Invalid.validate_info()
 
 
-def test_base_dataset_check_info_empty_files() -> None:
+def test_base_dataset_validate_info_empty_files() -> None:
     class Invalid(FakeDataset):
         files = ()
 
     with pytest.raises(ValueError, match=r"'fake' has no file"):
-        Invalid.check_info()
+        Invalid.validate_info()
 
 
-def test_base_dataset_check_info_repeated_filename() -> None:
+def test_base_dataset_validate_info_repeated_filename() -> None:
     class Invalid(FakeDataset):
         files = (FILE, RemoteFile("data.csv", url="https://example.com/b.csv", sha256="0" * 64))
 
     with pytest.raises(ValueError, match=r"files of 'fake' have the same name"):
-        Invalid.check_info()
+        Invalid.validate_info()
 
 
 def test_base_dataset_init_invalid_info(tmp_path: Path) -> None:
@@ -301,16 +308,18 @@ def test_base_dataset_load_unreadable(dataset: FakeDataset, content: bytes) -> N
 @pytest.mark.usefixtures("download")
 def test_base_dataset_download_invalid_data(tmp_path: Path) -> None:
     dataset = SchemaDataset(data_dir=tmp_path)
-    with pytest.raises(RuntimeError, match=r"has 1 rows, expected 2"):
+    with pytest.raises(RuntimeError, match=r"\(rows: 1, expected 2\)"):
         dataset.download()
     assert list(dataset.path.iterdir()) == []
 
 
-def test_base_dataset_load_out_of_date(tmp_path: Path) -> None:
+def test_base_dataset_load_stale_file(tmp_path: Path) -> None:
     dataset = SchemaDataset(data_dir=tmp_path)
     dataset.path.mkdir()
     pl.DataFrame({"y": [1]}).write_parquet(dataset.cache_path)
-    with pytest.raises(RuntimeError, match=r"is out of date: call download\(force=True\)"):
+    with pytest.raises(
+        RuntimeError, match=r"does not pass the checks .*: call download\(force=True\)"
+    ):
         dataset.load()
 
 
@@ -326,14 +335,30 @@ def test_base_dataset_load_invalid_data(tmp_path: Path, frame: pl.DataFrame) -> 
     dataset = SchemaDataset(data_dir=tmp_path)
     dataset.path.mkdir()
     frame.write_parquet(dataset.cache_path)
-    with pytest.raises(RuntimeError, match=r"is out of date: call download\(force=True\)"):
+    with pytest.raises(
+        RuntimeError, match=r"does not pass the checks .*: call download\(force=True\)"
+    ):
         dataset.load()
 
 
 def test_base_dataset_load_missing_target(dataset: FakeDataset) -> None:
     dataset.path.mkdir()
     pl.DataFrame({"x": [1]}).write_parquet(dataset.cache_path)
-    with pytest.raises(RuntimeError, match=r"is out of date: call download\(force=True\)"):
+    with pytest.raises(
+        RuntimeError, match=r"does not pass the checks .*: call download\(force=True\)"
+    ):
+        dataset.load()
+
+
+def test_base_dataset_load_names_every_failed_check(tmp_path: Path) -> None:
+    dataset = SchemaDataset(data_dir=tmp_path)
+    dataset.path.mkdir()
+    pl.DataFrame({"x": [1], "y": [None]}, schema={"x": pl.Int64, "y": pl.Int64}).write_parquet(
+        dataset.cache_path
+    )
+    with pytest.raises(
+        RuntimeError, match=r"\(rows: 1, expected 2; targets: y: 1 null values\): call"
+    ):
         dataset.load()
 
 
@@ -345,4 +370,73 @@ def test_base_dataset_fetch(dataset: FakeDataset, download: Any) -> None:
 def test_base_dataset_fetch_no_download(dataset: FakeDataset, download: Any) -> None:
     with pytest.raises(RuntimeError, match=r"call download first"):
         dataset.fetch(download=False)
+    download.assert_not_called()
+
+
+#######################################
+#     Tests for BaseDataset.check     #
+#######################################
+
+
+@pytest.mark.usefixtures("download")
+def test_base_dataset_check_passed(dataset: FakeDataset) -> None:
+    dataset.download()
+    assert dataset.check() == CheckReport(
+        "fake",
+        (
+            CheckResult("readable file", passed=True),
+            CheckResult("rows", passed=True, detail="1"),
+            CheckResult("number of columns", passed=True, detail="2"),
+            CheckResult("column names and order", passed=True),
+            CheckResult("column types", passed=True),
+            CheckResult("targets", passed=True),
+            CheckResult("levels", passed=True),
+        ),
+    )
+
+
+def test_base_dataset_check_not_downloaded(dataset: FakeDataset) -> None:
+    with pytest.raises(RuntimeError, match=r"'fake' is not in .*: call download first"):
+        dataset.check()
+    assert not dataset.path.exists()
+
+
+@pytest.mark.parametrize("content", [b"", b"PAR1junk"])
+def test_base_dataset_check_damaged_file(dataset: FakeDataset, content: bytes) -> None:
+    dataset.path.mkdir()
+    dataset.cache_path.write_bytes(content)
+    report = dataset.check()
+    assert report.dataset == "fake"
+    assert [(result.name, result.passed) for result in report.results] == [("readable file", False)]
+
+
+def test_base_dataset_check_os_error(downloaded: FakeDataset) -> None:
+    with patch("xaidata.core.base.pl.read_parquet", side_effect=PermissionError("denied")):
+        report = downloaded.check()
+    assert report.results == (
+        CheckResult(
+            "readable file",
+            passed=False,
+            detail="cannot read data-v1-c9744479.parquet: PermissionError",
+        ),
+    )
+
+
+def test_base_dataset_check_stale_file(tmp_path: Path) -> None:
+    dataset = SchemaDataset(data_dir=tmp_path)
+    dataset.path.mkdir()
+    pl.DataFrame({"y": [1]}).write_parquet(dataset.cache_path)
+    report = dataset.check()
+    assert report.results[0] == CheckResult("readable file", passed=True)
+    assert not report.passed
+
+
+def test_base_dataset_check_does_not_change_the_file(downloaded: FakeDataset) -> None:
+    content = downloaded.cache_path.read_bytes()
+    downloaded.check()
+    assert downloaded.cache_path.read_bytes() == content
+
+
+def test_base_dataset_check_does_not_download(downloaded: FakeDataset, download: Any) -> None:
+    downloaded.check()
     download.assert_not_called()

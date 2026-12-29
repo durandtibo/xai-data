@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import inspect
+import os
 import pickle
 from typing import TYPE_CHECKING
 
@@ -119,8 +120,8 @@ def test_fetch_new_source_file(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("content", "match"),
     [
-        (b"x,y\n1,2\n", r"'y' of 'local' has 1 values that are not among its levels"),
-        (b"x,y\n1,NaN\n", r"target 'y' of 'local' has NaN"),
+        (b"x,y\n1,2\n", r"levels: y: 1 values outside the levels"),
+        (b"x,y\n1,NaN\n", r"targets: y: 1 NaN values"),
     ],
 )
 def test_download_and_load_refuse_the_same_values(
@@ -137,7 +138,7 @@ def test_load_refuses_invalid_values(tmp_path: Path, value: float) -> None:
     dataset = make_checked_dataset(tmp_path, CONTENT)
     dataset.path.mkdir(parents=True)
     pl.DataFrame({"x": [1], "y": [value]}).write_parquet(dataset.cache_path)
-    with pytest.raises(RuntimeError, match=r"is out of date"):
+    with pytest.raises(RuntimeError, match=r"does not pass the checks"):
         dataset.load()
 
 
@@ -162,7 +163,7 @@ def test_replace_missing_values_of_a_loaded_dataset(tmp_path: Path) -> None:
 
 def test_fetch_unexpected_data(tmp_path: Path) -> None:
     dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest(), y_dtype=pl.String)
-    with pytest.raises(RuntimeError, match=r"'y' has the type Int64, expected String"):
+    with pytest.raises(RuntimeError, match=r"column types: y: Int64, expected String"):
         dataset.fetch()
     assert not dataset.is_downloaded()
 
@@ -173,7 +174,7 @@ def make_empty_raw(cls: type[BaseDataset]) -> RawData:
 
 @pytest.mark.parametrize("cls", DATASET_CLASSES)
 def test_dataset_class_info_is_valid(cls: type[BaseDataset]) -> None:
-    assert cls.check_info() == cls.info.name
+    assert cls.validate_info() == cls.info.name
 
 
 @pytest.mark.parametrize("cls", DATASET_CLASSES)
@@ -216,3 +217,47 @@ def test_dataset_class_has_the_license_notice(cls: type[BaseDataset]) -> None:
 @pytest.mark.parametrize("cls", DATASET_CLASSES)
 def test_dataset_module_has_the_license_notice(cls: type[BaseDataset]) -> None:
     assert NOTICE in get_docstring(inspect.getmodule(cls))
+
+
+def test_check_downloaded_dataset(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
+    dataset.download()
+    assert dataset.check().passed
+
+
+def test_check_stale_file(tmp_path: Path) -> None:
+    dataset = make_checked_dataset(tmp_path, CONTENT)
+    dataset.path.mkdir(parents=True)
+    pl.DataFrame({"x": [1], "y": [2.0]}).write_parquet(dataset.cache_path)
+    failed = [result.name for result in dataset.check().results if not result.passed]
+    assert failed == ["levels"]
+
+
+def test_check_damaged_file(tmp_path: Path) -> None:
+    dataset = make_checked_dataset(tmp_path, CONTENT)
+    dataset.path.mkdir(parents=True)
+    dataset.cache_path.write_bytes(b"PAR1junk")
+    assert [result.name for result in dataset.check().results] == ["readable file"]
+
+
+@pytest.mark.skipif(
+    not hasattr(os, "geteuid") or os.geteuid() == 0, reason="needs file permissions"
+)
+def test_check_file_without_permission(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
+    dataset.download()
+    dataset.cache_path.chmod(0)
+    assert not dataset.check().passed
+
+
+def test_load_sorts_the_rows_of_the_file(tmp_path: Path) -> None:
+    content = b"x,y\n3,0\n1,2\n"
+    dataset = make_dataset(tmp_path, hashlib.sha256(content).hexdigest(), content=content)
+    assert dataset.fetch().frame.rows() == [(1, 2), (3, 0)]
+
+
+def test_load_keeps_the_order_of_the_parquet_file(tmp_path: Path) -> None:
+    content = b"x,y\n3,0\n1,2\n"
+    dataset = make_dataset(tmp_path, hashlib.sha256(content).hexdigest(), content=content)
+    dataset.download()
+    assert pl.read_parquet(dataset.cache_path).rows() == [(3, 0), (1, 2)]

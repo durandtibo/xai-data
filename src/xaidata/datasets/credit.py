@@ -45,8 +45,9 @@ class CreditCardFraudDataset(BaseDataset):
     features are ``Time``, the seconds since the first transaction,
     ``V1`` to ``V28``, the principal components of confidential
     features, and ``Amount``. The target ``Class`` is 1 for a fraud and
-    0 otherwise. The rows are in the order of the file. The download is
-    about 150 MB.
+    0 otherwise. The rows are sorted by all the columns, see
+    ``RawData``: the first column is ``Time``. The download is about
+    150 MB.
 
     The license and the other information given here may be inaccurate
     or out of date: check the original source, and that its terms allow
@@ -66,6 +67,7 @@ class CreditCardFraudDataset(BaseDataset):
 
     info = DatasetInfo(
         name="credit_card_fraud",
+        version=2,
         source="https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud",
         license="Open Database License (ODbL) 1.0, contents under the Database Contents License 1.0",
         targets=(TARGET_NAME,),

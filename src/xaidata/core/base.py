@@ -7,7 +7,7 @@ __all__ = ["BaseDataset", "RemoteFile"]
 import hashlib
 import re
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, ClassVar
@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, ClassVar
 import polars as pl
 from rich.console import Console
 
-from xaidata.core.check import check_frame
+from xaidata.core.check import CheckReport, CheckResult, check_frame
 from xaidata.core.data_dir import get_data_dir
 from xaidata.core.raw import RawData
 from xaidata.utils.download import download_file
@@ -98,7 +98,8 @@ class BaseDataset(ABC):
     columns and types of ``info.columns``, has no row, has a null or a
     ``NaN`` in a target, has a value that is not one of the levels of
     its column or does not have ``info.num_rows`` rows, if it is
-    declared.
+    declared. The error names every failed check, and ``check`` reports
+    all of them, passed or failed.
 
     Args:
         data_dir: The directory of the datasets, see ``get_data_dir``.
@@ -135,12 +136,12 @@ class BaseDataset(ABC):
     files: ClassVar[tuple[RemoteFile, ...]]
 
     def __init__(self, *, data_dir: Path | str | None = None) -> None:
-        self.path = get_data_dir(data_dir) / self.check_info()
+        self.path = get_data_dir(data_dir) / self.validate_info()
 
     @classmethod
-    def check_info(cls) -> str:
-        r"""Check that ``info`` and ``files`` declare what a dataset
-        needs.
+    def validate_info(cls) -> str:
+        r"""Validate that ``info`` and ``files`` declare what a
+        dataset needs.
 
         Returns:
             The name of the dataset.
@@ -160,7 +161,7 @@ class BaseDataset(ABC):
             ...     def read(self, paths):
             ...         return pl.DataFrame({"x": [1]})
             ...
-            >>> ToyDataset.check_info()
+            >>> ToyDataset.validate_info()
             'toy'
 
             ```
@@ -244,7 +245,7 @@ class BaseDataset(ABC):
             RuntimeError: if a downloaded file does not have the
                 expected SHA-256 digest (it is not saved), or if the data
                 does not pass the checks (the Parquet file is not
-                written).
+                written). The message names every failed check.
         """
         if not force and self.is_downloaded():
             return
@@ -256,7 +257,7 @@ class BaseDataset(ABC):
             for file in self.files:
                 download_file(file.url, paths[file.filename], sha256=file.sha256, console=console)
             frame = self.read(paths)
-            check_frame(frame, self.info)
+            check_frame(frame, self.info).raise_if_failed()
             # The file is moved in place once complete, so a partial one is never loaded.
             path = Path(directory) / self.cache_path.name
             frame.write_parquet(path)
@@ -266,12 +267,12 @@ class BaseDataset(ABC):
         r"""Load the dataset from the disk, without downloading it.
 
         Returns:
-            The dataset.
+            The dataset, with its rows sorted, see ``RawData``.
 
         Raises:
             RuntimeError: if the dataset is not on the disk, or if its
                 Parquet file cannot be read or does not pass the checks of
-                ``download``.
+                ``download``, which the message names.
         """
         if not self.is_downloaded():
             msg = f"The dataset {self.info.name!r} is not in {self.path}: call download first"
@@ -282,11 +283,51 @@ class BaseDataset(ABC):
             msg = f"Cannot read {self.cache_path}: call download(force=True) to build it again"
             raise RuntimeError(msg) from error
         try:
-            check_frame(frame, self.info)
+            check_frame(frame, self.info).raise_if_failed()
         except RuntimeError as error:
-            msg = f"{self.cache_path} is out of date: call download(force=True) to build it again"
+            msg = f"{self.cache_path}: {error}: call download(force=True) to build it again"
             raise RuntimeError(msg) from error
         return RawData(frame, self.info)
+
+    def check(self) -> CheckReport:
+        r"""Check the Parquet file of the dataset, without downloading or
+        writing anything.
+
+        The first result, ``readable file``, says if the file can be
+        read. The others are the ones of
+        ``xaidata.core.check.check_frame``, which ``download`` and
+        ``load`` run too. A file that cannot be read gives a report with
+        the first result only.
+
+        Returns:
+            The report. Nothing is raised for data that does not pass.
+
+        Raises:
+            RuntimeError: if the dataset is not on the disk, because
+                there is nothing to check.
+
+        Example:
+            ```pycon
+            >>> from xaidata.datasets import get_dataset_class
+            >>> report = get_dataset_class("fico_heloc")().check()  # doctest: +SKIP
+            >>> report.show()  # doctest: +SKIP
+            >>> report.passed  # doctest: +SKIP
+            True
+
+            ```
+        """
+        if not self.is_downloaded():
+            msg = f"The dataset {self.info.name!r} is not in {self.path}: call download first"
+            raise RuntimeError(msg)
+        try:
+            frame = pl.read_parquet(self.cache_path)
+        except (OSError, pl.exceptions.PolarsError) as error:
+            # The message of the error is not used: it can show a value of the data.
+            detail = f"cannot read {self.cache_path.name}: {type(error).__name__}"
+            result = CheckResult("readable file", passed=False, detail=detail)
+            return CheckReport(self.info.name, (result,))
+        report = check_frame(frame, self.info)
+        return replace(report, results=(CheckResult("readable file", passed=True), *report.results))
 
     def fetch(self, *, download: bool = True, progress: bool = True) -> RawData:
         r"""Load the dataset, after downloading it if it is not

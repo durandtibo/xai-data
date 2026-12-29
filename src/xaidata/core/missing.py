@@ -59,7 +59,8 @@ def replace_missing_values(raw: RawData, *, include_targets: bool = False) -> pl
             replaced.
 
     Returns:
-        A new frame, where the codes are nulls.
+        A new frame, where the codes are nulls. Its rows are in the order
+            of ``raw.frame``, so they stay aligned with it.
 
     Example:
         ```pycon
@@ -68,7 +69,7 @@ def replace_missing_values(raw: RawData, *, include_targets: bool = False) -> pl
         >>> info = DatasetInfo(license="CC0 1.0", columns={"age": Column(missing_codes=(-9,))})
         >>> raw = RawData(pl.DataFrame({"age": [30, -9]}), info)
         >>> replace_missing_values(raw)["age"].to_list()
-        [30, None]
+        [None, 30]
 
         ```
     """
