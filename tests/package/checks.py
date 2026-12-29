@@ -9,7 +9,7 @@ extras) are installed, so it does not import ``pytest``.
 Usage::
 
     python tests/package/checks.py                    # no extra
-    python tests/package/checks.py --extra dotenv     # python-dotenv is required
+    python tests/package/checks.py --extra <name>     # the library of the extra is required
     python tests/package/checks.py --extra all        # every extra is required
 """
 
@@ -35,9 +35,7 @@ logger: logging.Logger = logging.getLogger(__name__)
 PACKAGE = "xaidata"
 
 # Extra name -> (distribution, module) that the extra installs.
-EXTRAS = {
-    "dotenv": ("python-dotenv", "dotenv"),
-}
+EXTRAS: dict[str, tuple[str, str]] = {}
 
 
 def check_version() -> None:

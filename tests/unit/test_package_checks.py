@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from importlib.metadata import PackageNotFoundError
 from pathlib import Path
+from typing import TYPE_CHECKING
 from unittest.mock import Mock, patch
 
 import pytest
@@ -20,7 +21,18 @@ from tests.package.checks import (
     parse_args,
 )
 
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
 MODULE = "tests.package.checks"
+
+
+# The package has no extra, so the tests declare one.
+@pytest.fixture(autouse=True)
+def _extras() -> Iterator[None]:
+    with patch.dict(f"{MODULE}.EXTRAS", {"dotenv": ("python-dotenv", "dotenv")}):
+        yield
+
 
 ###################################
 #     Tests for check_version     #

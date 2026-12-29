@@ -7,7 +7,7 @@ reads what the datasets declare: nothing is downloaded.
 Run it from the root of the repository:
 
 ```shell
-uv run --extra dotenv python examples/datasets_overview.py
+uv run python examples/datasets_overview.py
 ```
 
 The license and the other information about the datasets may be
