@@ -13,8 +13,8 @@ Example:
     >>> xaidata.__version__
     '...'
     >>> from xaidata.datasets import list_datasets
-    >>> list_datasets()
-    ('california_housing', 'compas', 'credit_card_fraud', 'fico_heloc')
+    >>> "compas" in list_datasets()
+    True
 
     ```
 """

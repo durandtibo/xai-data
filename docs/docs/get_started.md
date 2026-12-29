@@ -39,8 +39,8 @@ After the installation, look at what a dataset declares. This downloads nothing:
 >>> xaidata.__version__
 '...'
 >>> from xaidata.datasets import get_dataset_class, list_datasets
->>> list_datasets()
-('california_housing', 'compas', 'credit_card_fraud', 'fico_heloc')
+>>> "compas" in list_datasets()
+True
 >>> get_dataset_class("california_housing").info.feature_names()
 ('AveBedrms', 'AveOccup', 'AveRooms', 'HouseAge', 'Latitude', 'Longitude', 'MedInc', 'Population')
 

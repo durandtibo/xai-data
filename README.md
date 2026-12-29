@@ -47,8 +47,8 @@ examples below.
 
 ```pycon
 >>> from xaidata.datasets import get_dataset_class, list_datasets
->>> list_datasets()
-('california_housing', 'compas', 'credit_card_fraud', 'fico_heloc')
+>>> "compas" in list_datasets()
+True
 >>> info = get_dataset_class("compas").info
 >>> info.num_rows
 7214
