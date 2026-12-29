@@ -124,7 +124,7 @@ to make decisions about people.
   `leakage` or `sensitive`. [Learn more →](docs/docs/uguide/raw_data.md#column-types-and-tasks)
 - **Missing values**: `replace_missing_values` turns the codes of a source into nulls.
   [Learn more →](docs/docs/uguide/raw_data.md#missing-values)
-- **Splits**: `split_frame` and `shuffle_rows` take an explicit seed.
+- **Splits**: `split_frame` and `shuffle_rows` are reproducible when given a seed.
   [Learn more →](docs/docs/uguide/raw_data.md#splitting-a-dataset)
 - **Checks**: `check` reports whether the data is the one that the dataset declares.
   [Learn more →](docs/docs/uguide/checking.md)

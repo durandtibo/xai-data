@@ -25,8 +25,9 @@ dataset.
 :warning: A sorted frame can be ordered by its target, so shuffle it before taking a split or a
 batch in order. For example, the rows of California Housing are sorted by `AveBedrms`.
 
-`xaidata.utils.rows.shuffle_rows` shuffles the rows of a frame. The `seed` is required, and the same
-frame and seed give the same order. It returns a frame, not a `RawData`, which would sort it again:
+`xaidata.utils.rows.shuffle_rows` shuffles the rows of a frame. The `seed` is an optional integer: the same
+frame and seed give the same order, and without a seed the order is random. Give a seed for a result
+that must be reproduced. It returns a frame, not a `RawData`, which would sort it again:
 
 ```pycon
 >>> from xaidata.datasets import fetch_dataset
@@ -162,8 +163,8 @@ or column is dropped.
 ## Splitting a dataset
 
 `xaidata` makes no protocol of split: papers use different ones (holdout, k-fold, stratified, by
-time), and other libraries support them. For a random holdout split, `split_frame` shuffles the rows
-with a seed, then slices them in parts of the given sizes:
+time), and other libraries support them. For a random holdout split, `split_frame` shuffles the rows,
+then slices them in parts of the given sizes. Give a `seed` to get the same split again:
 
 ```pycon
 >>> from xaidata.datasets import fetch_dataset

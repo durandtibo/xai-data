@@ -23,7 +23,7 @@ It has three deliberate exceptions, where another property wins:
   `exclude_roles=("sensitive",)` leaves them out.
 - **The rows are sorted, not shuffled,** so a split by slicing is biased (the first 1000 rows of
   California Housing have the lowest `AveBedrms`). A default shuffle would need a hidden seed.
-  `shuffle_rows` and `split_frame` take an explicit one.
+  `shuffle_rows` and `split_frame` shuffle them, reproducibly when a seed is given.
 - **Codes of missing values stay in the frame** (-7, -8 and -9 of FICO HELOC look like numbers),
   because the values are the ones of the source. `replace_missing_values` replaces them.
 
@@ -36,7 +36,7 @@ it is not covered by this property. It is kept wherever you send it.
 | --------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------- |
 | Raw                   | The values are the ones of the source. A derived column exists only if it is what the dataset is known as.       | `read`, the pinned fingerprints |
 | Canonical order       | The columns of a `RawData` are sorted by name and its rows by all the columns, so any order gives equal objects. | `RawData`                       |
-| Reproducible shuffle  | A random order comes from an explicit seed only: the same data and seed give the same order.                     | `shuffle_rows`                  |
+| Reproducible shuffle  | With a seed, the same data and seed give the same order. Without one, the order is random.                       | `shuffle_rows`                  |
 | One name, one frame   | A dataset name and version give one frame. No option of a dataset changes it: a variant is another dataset.      | cache name, `BaseDataset`       |
 | Pinned                | Every downloaded file, of the package, of a user's dataset or of a test, is checked against a SHA-256 digest.    | `RemoteFile`, `download_file`   |
 | Cross-checked sources | When a dataset has a second independent source, a weekly test says if both still give the same data.             | `tests/downloads/`              |

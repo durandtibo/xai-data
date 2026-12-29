@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import random
+from typing import Any
 
 import polars as pl
 import pytest
@@ -85,6 +86,23 @@ def test_shuffle_rows_opposite_seed() -> None:
     assert objects_are_equal(shuffle_rows(FRAME, seed=-42), shuffle_rows(FRAME, seed=42))
 
 
+@pytest.mark.parametrize("kwargs", [{}, {"seed": None}])
+def test_shuffle_rows_without_seed_keeps_every_row(kwargs: dict[str, None]) -> None:
+    assert objects_are_equal(sort_rows(shuffle_rows(FRAME, **kwargs)), FRAME)
+
+
+def test_shuffle_rows_without_seed_is_not_the_same_on_each_call() -> None:
+    frame = pl.DataFrame({"x": range(100)})
+    # The probability of the same order twice is 1 / 100!.
+    assert not objects_are_equal(shuffle_rows(frame), shuffle_rows(frame))
+
+
+@pytest.mark.parametrize("seed", [1.5, float("nan"), True, "a"])
+def test_shuffle_rows_wrong_seed(seed: Any) -> None:
+    with pytest.raises(TypeError, match=r"seed must be an int"):
+        shuffle_rows(FRAME, seed=seed)
+
+
 def test_shuffle_rows_does_not_use_the_global_generator() -> None:
     state = random.getstate()
     shuffle_rows(FRAME, seed=42)
@@ -135,6 +153,24 @@ def test_split_frame_zero_size() -> None:
 @pytest.mark.parametrize("sizes", [[], [0]])
 def test_split_frame_empty(sizes: list[int]) -> None:
     assert len(split_frame(FRAME.clear(), sizes, seed=1)) == len(sizes)
+
+
+@pytest.mark.parametrize("kwargs", [{}, {"seed": None}])
+def test_split_frame_without_seed_keeps_every_row(kwargs: dict[str, None]) -> None:
+    parts = split_frame(FRAME, [3, 2], **kwargs)
+    assert objects_are_equal(sort_rows(pl.concat(parts)), FRAME)
+
+
+@pytest.mark.parametrize("seed", [1.5, float("nan"), True, "a"])
+def test_split_frame_wrong_seed(seed: Any) -> None:
+    with pytest.raises(TypeError, match=r"seed must be an int"):
+        split_frame(FRAME, [3, 2], seed=seed)
+
+
+@pytest.mark.parametrize("size", [5.0, True, "5", None])
+def test_split_frame_wrong_size_type(size: Any) -> None:
+    with pytest.raises(TypeError, match=r"size must be an int"):
+        split_frame(FRAME, [size], seed=42)
 
 
 def test_split_frame_negative_size() -> None:
