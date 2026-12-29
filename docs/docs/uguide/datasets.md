@@ -285,13 +285,16 @@ in `xaidata.core`.
 
 Each dataset is a `BaseDataset` with the methods `download`, `is_downloaded`, `load` (from the
 disk only) and `fetch` (download if needed, then load), which return a `RawData`. If the Parquet
-file of a dataset is damaged, or does not pass the checks below, loading it raises an error: `download(force=True)` builds it again.
+file of a dataset cannot be read (damaged, without permission, ...), or does not pass the checks
+below, loading it raises a `RuntimeError` that names what failed: `download(force=True)` builds it
+again.
 
 Each dataset declares its columns and their types (`info.columns`), and the datasets of `xaidata`
 their number of rows (`info.num_rows`). `download` does not save data that does not match them, that
 has no row, that has a null or a `NaN` in a target or that has, in a column with `levels`, a value
 that is not a level, a null or a code of a missing value, so a change of a source is reported
-instead of being loaded. `load` runs the same checks on the Parquet file. Every check runs, and the
+instead of being loaded. `load` reads the Parquet file and runs the same checks, the same way as
+`check`, so it refuses exactly what `check` reports as failed. Every check runs, and the
 error names each one that failed, with names, types and counts but no value of the data.
 
 To add a dataset, derive from `BaseDataset`, set `info` and `files` (at least one file), and implement `read`, which
@@ -342,13 +345,14 @@ True
 ```
 
 A dataset that is not downloaded raises a `RuntimeError`, but data that does not pass raises
-nothing: the report says what failed. A damaged file gives a report with the failed check
-`readable file` only. `report.results` has the `name`, `passed` and `detail` of each check, and
+nothing: the report says what failed. A file that cannot be read gives a report with the failed
+check `readable file` only. A damaged file can make `polars` print a panic message on the standard
+error, and some corrupted files abort the process, which Python cannot catch. `report.results` has the `name`, `passed` and `detail` of each check, and
 `report.raise_if_failed()` raises an error that names every failed check.
 
 | Check                  | Passes if                                                                              |
 | ---------------------- | -------------------------------------------------------------------------------------- |
-| readable file          | the Parquet file can be read (only for the `check` of a dataset)                       |
+| readable file          | the Parquet file can be read (only for the `check` and `load` of a dataset)            |
 | rows                   | there is at least one row, and `info.num_rows` rows if it is declared                  |
 | number of columns      | the frame has as many columns as `info.columns`                                        |
 | column names and order | the names are the ones of `info.columns`, in their order                               |

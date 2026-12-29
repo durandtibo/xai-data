@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import polars as pl
 import pytest
+from coola.equality import objects_are_equal
 
 from xaidata.core import (
     BaseDataset,
@@ -300,9 +301,23 @@ def test_base_dataset_load_unreadable(dataset: FakeDataset, content: bytes) -> N
     dataset.path.mkdir(parents=True)
     dataset.cache_path.write_bytes(content)
     with pytest.raises(
-        RuntimeError, match=r"Cannot read .*data-v1-c9744479\.parquet: call download"
+        RuntimeError,
+        match=r"readable file: cannot read data-v1-c9744479\.parquet: .*: call download",
     ):
         dataset.load()
+
+
+@pytest.mark.parametrize(
+    "error",
+    [PermissionError("denied"), pl.exceptions.PanicException("panicked")],
+    ids=["permission", "panic"],
+)
+def test_base_dataset_load_read_error(downloaded: FakeDataset, error: BaseException) -> None:
+    with (
+        patch("xaidata.core.base.pl.read_parquet", side_effect=error),
+        pytest.raises(RuntimeError, match=rf"parquet: {type(error).__name__}.*: call download"),
+    ):
+        downloaded.load()
 
 
 @pytest.mark.usefixtures("download")
@@ -422,6 +437,19 @@ def test_base_dataset_check_os_error(downloaded: FakeDataset) -> None:
     )
 
 
+def test_base_dataset_check_panic(downloaded: FakeDataset) -> None:
+    error = pl.exceptions.PanicException("panicked")
+    with patch("xaidata.core.base.pl.read_parquet", side_effect=error):
+        report = downloaded.check()
+    assert report.results == (
+        CheckResult(
+            "readable file",
+            passed=False,
+            detail="cannot read data-v1-c9744479.parquet: PanicException",
+        ),
+    )
+
+
 def test_base_dataset_check_stale_file(tmp_path: Path) -> None:
     dataset = SchemaDataset(data_dir=tmp_path)
     dataset.path.mkdir()
@@ -440,3 +468,36 @@ def test_base_dataset_check_does_not_change_the_file(downloaded: FakeDataset) ->
 def test_base_dataset_check_does_not_download(downloaded: FakeDataset, download: Any) -> None:
     downloaded.check()
     download.assert_not_called()
+
+
+#############################################
+#     Tests for BaseDataset._read_cache     #
+#############################################
+
+
+def test_base_dataset_read_cache(downloaded: FakeDataset) -> None:
+    report, frame = downloaded._read_cache()
+    assert report == downloaded.check()
+    assert objects_are_equal(frame, pl.DataFrame({"files": [""], "y": ["a"]}, schema=INFO.schema))
+
+
+def test_base_dataset_read_cache_unreadable(dataset: FakeDataset) -> None:
+    dataset.path.mkdir()
+    dataset.cache_path.write_bytes(b"PAR1junk")
+    report, frame = dataset._read_cache()
+    assert not report.passed
+    assert frame is None
+
+
+def test_base_dataset_read_cache_stale_file(tmp_path: Path) -> None:
+    dataset = SchemaDataset(data_dir=tmp_path)
+    dataset.path.mkdir()
+    pl.DataFrame({"y": [1]}).write_parquet(dataset.cache_path)
+    report, frame = dataset._read_cache()
+    assert not report.passed
+    assert objects_are_equal(frame, pl.DataFrame({"y": [1]}))
+
+
+def test_base_dataset_read_cache_not_downloaded(dataset: FakeDataset) -> None:
+    with pytest.raises(RuntimeError, match=r"call download first"):
+        dataset._read_cache()
