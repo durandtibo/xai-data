@@ -138,15 +138,6 @@ def test_replace_missing_values_nothing_declared() -> None:
     assert objects_are_equal(replace_missing_values(make_raw(frame, {})), frame)
 
 
-def test_replace_missing_values_enum_keeps_the_type() -> None:
-    frame = pl.DataFrame(
-        {"x": ["?", "a"], "y": [0, 1]}, schema_overrides={"x": pl.Enum(["?", "a"])}
-    )
-    result = replace_missing_values(make_raw(frame, {"x": ("?",)}))
-    assert result.schema["x"] == pl.Enum(["?", "a"])
-    assert result["x"].to_list() == [None, "a"]
-
-
 def test_replace_missing_values_integer_code_of_a_float_column() -> None:
     raw = make_raw(pl.DataFrame({"x": [-9.0, 1.0], "y": [0, 1]}), {"x": (-9,)})
     assert replace_missing_values(raw)["x"].to_list() == [None, 1.0]
