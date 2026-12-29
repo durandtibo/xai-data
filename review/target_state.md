@@ -331,7 +331,7 @@ One branch and one pull request per step, stacked where a step needs the previou
 | 4    | **Canonical order:** `utils/rows.py` with `sort_rows`, the sort in `RawData`, the new versions, the fingerprints, the docstrings and the guide.   | F7       | yes      | #69 |
 | 5    | **Shuffle:** `shuffle_rows` and its documentation.                                                                                                | F8       | no       | #70 |
 | 6    | **Second sources:** `tests/downloads/test_consistency.py`, the header of `ci-downloads.yaml`, `GUIDELINES.md`.                                    | F4       | no       | #71 |
-| 7    | **Docstring** of `datasets/credit.py`.                                                                                                            | F5       | no       |     |
+| 7    | **Docstring** of `datasets/credit.py`.                                                                                                            | F5       | no       | #72 |
 
 Steps 1 to 3 are a stack, and so are steps 4 to 6. Step 7 is independent.
 

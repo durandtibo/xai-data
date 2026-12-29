@@ -5,9 +5,9 @@ Machine Learning Group of ULB
 (https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud). It is used
 to evaluate NAMs, for example by Agarwal et al.
 (https://arxiv.org/pdf/2004.13912), whose reference code keeps the
-``Time`` column. The OpenML copy (dataset 1597) hides this column, so
-the file is downloaded from the copy that TensorFlow hosts for its
-tutorials.
+``Time`` column. The file is downloaded from the copy that TensorFlow
+hosts for its tutorials. The OpenML copy (dataset 1597) has the same
+rows, ``Time`` included, with ``Class`` as a category of texts.
 
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
