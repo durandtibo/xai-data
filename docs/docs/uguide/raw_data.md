@@ -4,7 +4,8 @@ A dataset is loaded as a `RawData`: the source values, in a `polars` DataFrame (
 declared about them (`info`, a `DatasetInfo`): its `license`, `targets`, `columns`, `num_rows`,
 `name`, `source` and `version`. The name and version say which data a result used. `source` is the
 page of the original source, where to check the license. What is declared is read on `raw.info`, and
-`raw.target_names` and `raw.feature_names` select columns of `raw.frame`. Two `RawData` are equal if
+`raw.target_names` and `raw.feature_names` select columns of `raw.frame`. The frame of a `RawData` is
+a `pl.DataFrame`: collect a `LazyFrame` first. Two `RawData` are equal if
 their declarations and frames are equal, and the representation of a `RawData` shows no value of the
 data.
 

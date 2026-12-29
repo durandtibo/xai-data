@@ -299,6 +299,14 @@ def test_raw_data_does_not_change_the_given_frame() -> None:
 
 
 @pytest.mark.parametrize(
+    "frame", [pl.LazyFrame({"x": [1.0], "y": [0]}), {"x": [1.0], "y": [0]}, None]
+)
+def test_raw_data_frame_not_a_dataframe(frame: Any) -> None:
+    with pytest.raises(TypeError, match=r"frame must be an instance of DataFrame"):
+        RawData(frame, make_info())
+
+
+@pytest.mark.parametrize(
     ("dtype", "match"),
     [
         (pl.String, r"y: Enum of 1 categories, expected String"),

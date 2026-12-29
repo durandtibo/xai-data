@@ -4,6 +4,7 @@
 
 The files are stored in the data directory, in one subdirectory per dataset, named after it. There
 is no default directory: set the argument `data_dir` or the environment variable `XAI_DATA_DIR`.
+Neither can be empty: the current directory is written `"."`.
 Otherwise, loading a dataset raises a `ValueError`. The argument has the priority over the
 environment variable. The examples of the guide that give no `data_dir` expect `XAI_DATA_DIR` to be
 defined.

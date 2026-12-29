@@ -58,9 +58,17 @@ def test_get_data_dir_ignores_env_file(
         get_data_dir()
 
 
-def test_get_data_dir_empty_argument(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_get_data_dir_empty_argument() -> None:
+    with pytest.raises(ValueError, match=r"data_dir must not be empty"):
+        get_data_dir("")
+
+
+@pytest.mark.parametrize("data_dir", [".", Path()])
+def test_get_data_dir_current_directory(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, data_dir: Path | str
+) -> None:
     monkeypatch.chdir(tmp_path)
-    assert get_data_dir("") == tmp_path
+    assert get_data_dir(data_dir) == tmp_path
 
 
 def test_get_data_dir_resolves_symbolic_links(tmp_path: Path) -> None:
