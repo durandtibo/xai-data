@@ -1,8 +1,8 @@
 r"""Compare the datasets with a second source of their data.
 
 The second sources are test data: the package does not download them. A
-digest mismatch says that a second source changed its file, and a
-failed assertion says that the data differs.
+digest mismatch says that a second source changed its file, and a failed
+assertion says that the data differs.
 
 They need the network.
 """
