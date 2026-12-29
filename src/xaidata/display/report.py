@@ -46,7 +46,8 @@ class Table:
         below: The headers of the columns with long texts. Plain text
             lists them under the table, as ``header of name: text``,
             where ``name`` is the first cell of the row, so they do not
-            widen it. ``rich`` keeps them in the table, where they wrap.
+            widen it. An empty cell is not listed. ``rich`` keeps them
+            in the table, where they wrap.
         notes: The lines under the table, such as the sources.
 
     Example:

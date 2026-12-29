@@ -39,7 +39,8 @@ def to_text(report: Report) -> str:
 
     The title comes first, then one ``label: value`` line per field, the
     notes and the tables. The columns of ``Table.below`` are listed
-    under their table, then come its notes. The tones are ignored.
+    under their table, without their empty cells, then come its notes.
+    The tones are ignored.
 
     Args:
         report: The description.
@@ -69,7 +70,7 @@ def to_text(report: Report) -> str:
             f"{header} of {row[0].text}: {cell.text}"
             for row in table.rows
             for header, cell in zip(table.headers, row, strict=True)
-            if header in table.below
+            if header in table.below and cell.text
         )
         lines.extend(table.notes)
     return "\n".join(lines)
@@ -124,7 +125,9 @@ def format_overview(info: DatasetInfo) -> str:
     tasks and positive classes, the license, the source if it is declared
     and a table of the columns with their types and roles, in the order of
     the declaration. The levels, the codes of missing values and the
-    descriptions are shown if at least one column has one. Nothing is
+    descriptions are shown if at least one column has one. The levels and
+    the descriptions are listed below the table, as ``levels of name:``
+    and ``description of name:``, so they do not widen it. Nothing is
     downloaded or read.
 
     Args:

@@ -106,6 +106,13 @@ def test_to_text_lists_the_columns_below_the_table_then_the_notes() -> None:
     )
 
 
+def test_to_text_skips_the_empty_cells_below_the_table() -> None:
+    table = Table(
+        ("name", "levels"), ((Cell("a"), Cell("")), (Cell("b"), Cell("0, 1"))), below=("levels",)
+    )
+    assert to_text(Report("toy", tables=(table,))) == ("toy\nname\n----\na\nb\nlevels of b: 0, 1")
+
+
 def test_to_text_title_only() -> None:
     assert to_text(Report("toy")) == "toy"
 
@@ -397,6 +404,29 @@ def test_format_overview() -> None:
         "leak    Int64    numerical    leakage\n"
         "x       Float64  numerical\n"
         "y       Int64    numerical"
+    )
+
+
+def test_format_overview_lists_the_long_texts_below_the_table() -> None:
+    info = DatasetInfo(
+        name="toy",
+        license="CC0",
+        columns={
+            "age": Column(pl.Int64, "numerical", missing_codes=(-9,), description="Age."),
+            "sex": Column(pl.Int64, "categorical", levels=(0, 1)),
+        },
+    )
+    assert format_overview(info) == (
+        "dataset toy\n"
+        "targets: none\n"
+        "license: CC0\n"
+        "The license and metadata may be inaccurate or out of date: check the original source.\n"
+        "column  type   column type  roles  missing codes\n"
+        "------  -----  -----------  -----  -------------\n"
+        "age     Int64  numerical           -9\n"
+        "sex     Int64  categorical\n"
+        "description of age: Age.\n"
+        "levels of sex: 0, 1"
     )
 
 

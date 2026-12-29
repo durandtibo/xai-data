@@ -195,6 +195,7 @@ def test_make_overview_report_with_descriptions() -> None:
                 make_cells("age", "Int64", "numerical", "", "Age."),
                 make_cells("x", "Int64", "numerical", "", ""),
             ),
+            below=("description",),
         ),
     )
 
@@ -224,6 +225,7 @@ def test_make_overview_report_with_levels_codes_and_positive_class() -> None:
                     make_cells("sex", "Enum", "categorical", "", "F, M", ""),
                     make_cells("y", "Int64", "categorical", "", "0, 1", ""),
                 ),
+                below=("levels",),
             ),
         ),
         notes=(WARNING,),

@@ -71,6 +71,7 @@ it is not covered by this property. It is kept wherever you send it.
 | Same content   | Both forms of a display show the same values and notes. Only the layout and colors differ. | one description, `Report` |
 | One way to select | A display of several datasets takes their names. A display of one takes the object that it shows. | `xaidata.display` |
 | Complete overview | The overview shows everything that is declared about each column.                                                      | `make_overview_report`    |
+| Readable       | A long text does not widen a table of plain text. | `Table.below` |
 | No side effect | `format_*` returns a `str` and writes and logs nothing. A display downloads nothing.       | `xaidata.display`         |
 
 ## The disk, the network and the installation
