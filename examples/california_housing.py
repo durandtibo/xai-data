@@ -23,6 +23,7 @@ import logging
 from typing import TYPE_CHECKING
 
 import polars as pl
+from coola.display.colorlog import configure_colorlog_logging
 
 from xaidata.datasets import fetch_dataset
 from xaidata.utils.rows import shuffle_rows
@@ -163,5 +164,5 @@ def main(
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
+    configure_colorlog_logging(level=logging.INFO)
     main()
