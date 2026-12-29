@@ -105,9 +105,10 @@ class FicoHelocDataset(BaseDataset):
     r"""The FICO HELOC credit score dataset.
 
     It has 10459 applications and 23 integer features from a credit
-    bureau report. The target ``RiskPerformance`` is an enum: ``Bad``
-    if the applicant was at least 90 days past due once in the 24
-    months after the account was opened, and ``Good`` otherwise.
+    bureau report. The target ``RiskPerformance`` is an enum, ``Good``
+    or ``Bad``: whether the account was paid as agreed over 12 to 36
+    months, according to the data dictionary of the public copy of the
+    challenge data.
 
     The features use special values: -7 (condition not met, for
     example no delinquency), -8 (no usable trade or inquiry) and -9 (no

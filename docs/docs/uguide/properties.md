@@ -49,7 +49,7 @@ it is not covered by this property. It is kept wherever you send it.
 | Honest about licenses   | `license` states only what the source declares, and every display of it gives the page of the source when it is declared. | `DatasetInfo`, the displays                      |
 | Stated order            | The targets and their tasks are in the declared order of `targets`; the other columns are sorted by name.              | `DatasetInfo`                                    |
 | Immutable declarations  | `DatasetInfo`, `Column` and the check reports are frozen and hashable.                                                  | dataclasses, `FrozenDict`                        |
-| Described when known    | A column has the description that a cited source gives. It is never guessed: none means not known.                      | `Column`, the dataset rules                      |
+| Described when known    | A column has the description that a cited source gives. It is never guessed, and it agrees with the rest of the text.   | `Column`, the dataset rules                      |
 
 ## Verification and errors
 

@@ -234,7 +234,7 @@ the properties and the tests.
 | 4    | `feat/compas-redundant-bins`   | §4.3                       | F4       | yes      |       | #178 |
 | 5    | `refactor/single-cache-file`   | §4.4                       | F5       | yes      |       | #179 |
 | 6    | `docs/split-properties`        | §4.5, properties and index | F6       | no       | 1     | #180 |
-| 7    | `docs/fix-fico-target`         | §4.5, FICO                 | F7       | no       |       |      |
+| 7    | `docs/fix-fico-target`         | §4.5, FICO                 | F7       | no       |       | #181 |
 
 Steps 2 to 5 are independent. Step 3 comes first: it is about a declaration that is silently
 accepted.

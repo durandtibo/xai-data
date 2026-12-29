@@ -135,3 +135,11 @@ def test_ficoheloc_description() -> None:
 @pytest.mark.parametrize("name", list(FicoHelocDataset.info.columns))
 def test_ficoheloc_every_column_has_a_description(name: str) -> None:
     assert FicoHelocDataset.info.columns[name].description is not None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [FicoHelocDataset.__doc__, FicoHelocDataset.info.columns["RiskPerformance"].description],
+)
+def test_fico_heloc_target_is_described_like_in_the_data_dictionary(text: str) -> None:
+    assert "paid as agreed over 12 to 36 months" in " ".join(text.split())
