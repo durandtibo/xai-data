@@ -63,7 +63,10 @@ def register_dataset(cls: type[BaseDataset], *, exist_ok: bool = False) -> None:
         cls: The class of the dataset. It is registered under its
             ``info.name``.
         exist_ok: If ``True``, a dataset registered under the same name
-            is replaced.
+            is replaced. The name of the Parquet file does not depend on
+            the class, so a class with the same ``name``, ``version``
+            and ``files`` loads the file that the replaced one built: use
+            another ``name`` or ``version``, or ``force=True``.
 
     Raises:
         TypeError: if ``cls`` is not a subclass of ``BaseDataset``, or

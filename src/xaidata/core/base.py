@@ -469,7 +469,6 @@ class BaseDataset(ABC):
             ...     data_dir="~/data"
             ... ).check()  # doctest: +SKIP
             >>> report.passed  # doctest: +SKIP
-            >>> report.passed  # doctest: +SKIP
             True
 
             ```
