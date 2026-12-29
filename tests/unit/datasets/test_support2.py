@@ -99,8 +99,18 @@ def test_support2_dataset_leakage(name: str) -> None:
     assert name not in Support2Dataset.info.feature_names()
 
 
+@pytest.mark.parametrize("name", ["dzclass", "adls"])
+def test_support2_dataset_redundant(name: str) -> None:
+    assert name not in Support2Dataset.info.feature_names()
+
+
+@pytest.mark.parametrize("name", ["dzgroup", "adlsc"])
+def test_support2_dataset_finer_column_is_a_feature(name: str) -> None:
+    assert name in Support2Dataset.info.feature_names()
+
+
 def test_support2_dataset_number_of_features() -> None:
-    assert len(Support2Dataset.info.feature_names()) == 36
+    assert len(Support2Dataset.info.feature_names()) == 34
 
 
 def test_support2_dataset_target() -> None:

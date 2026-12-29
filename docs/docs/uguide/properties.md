@@ -45,7 +45,7 @@ it is not covered by this property. It is kept wherever you send it.
 | Typed columns           | Every column has a type, unless it is an `identifier`, a `date` or a `text`, and every target has a task.               | `DatasetInfo`                                    |
 | Declared once           | Everything about a column is in its `Column`, and everything derived from it is computed by one implementation.         | `Column`, `DatasetInfo`                          |
 | Consistent declarations | A declaration that is contradictory or of the wrong type raises when it is created. It is never silently reinterpreted. | `Column`, `DatasetInfo`, `RemoteFile`, `RawData` |
-| Safe features           | The default features have no column that leaks the target, is constant, or is a copy or a function of another column.   | `DatasetInfo.feature_names`                      |
+| Safe features           | No default feature leaks the target, is constant, or is a copy or a function of one other default feature.              | `feature_names`, a download test                 |
 | Honest about licenses   | `license` states only what the source declares, and every display of it gives the page of the source when it is declared. | `DatasetInfo`, the displays                      |
 | Stated order            | The targets and their tasks are in the declared order of `targets`; the other columns are sorted by name.              | `DatasetInfo`                                    |
 | Immutable declarations  | `DatasetInfo`, `Column` and the check reports are frozen and hashable.                                                  | dataclasses, `FrozenDict`                        |
