@@ -183,7 +183,7 @@ def test_replace_missing_values_of_a_loaded_dataset(tmp_path: Path) -> None:
 
 def test_fetch_unexpected_data(tmp_path: Path) -> None:
     dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest(), y_dtype=pl.String)
-    with pytest.raises(RuntimeError, match=r"column types: y: Int64, expected String"):
+    with pytest.raises(RuntimeError, match=r"columns: y: Int64, expected String"):
         dataset.fetch()
     assert not dataset.is_downloaded()
 

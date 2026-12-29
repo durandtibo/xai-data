@@ -268,9 +268,7 @@ def test_raw_data_check_passed() -> None:
         "toy",
         (
             CheckResult("rows", passed=True, detail="1"),
-            CheckResult("number of columns", passed=True, detail="1"),
-            CheckResult("column names and order", passed=True),
-            CheckResult("column types", passed=True),
+            CheckResult("columns", passed=True),
             CheckResult("targets", passed=True),
             CheckResult("levels", passed=True),
         ),

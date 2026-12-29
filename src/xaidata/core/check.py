@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 import polars as pl
 
 from xaidata.core.display import make_check_report
-from xaidata.utils.dtype import describe_dtype
+from xaidata.utils.dtype import describe_schema_differences
 
 if TYPE_CHECKING:
     from xaidata.core.info import Column, DatasetInfo
@@ -84,12 +84,36 @@ class CheckReport:
         """
         return all(result.passed for result in self.results)
 
+    def describe_failures(self) -> str:
+        r"""Describe the checks that failed.
+
+        Returns:
+            A message with the name of the dataset and the name and the
+                detail of every failed check, or an empty string if all
+                the checks passed.
+
+        Example:
+            ```pycon
+            >>> from xaidata.core import CheckReport, CheckResult
+            >>> report = CheckReport("toy", (CheckResult("rows", passed=False, detail="0"),))
+            >>> report.describe_failures()
+            "The data of 'toy' does not pass the checks (rows: 0)"
+
+            ```
+        """
+        failures = "; ".join(
+            f"{result.name}: {result.detail}" for result in self.results if not result.passed
+        )
+        if not failures:
+            return ""
+        return f"The data of {self.dataset!r} does not pass the checks ({failures})"
+
     def raise_if_failed(self) -> None:
         r"""Raise an error if a check failed.
 
         Raises:
-            RuntimeError: if a check failed. The message gives the name
-                and the detail of every failed check.
+            RuntimeError: if a check failed, with the message of
+                ``describe_failures``.
 
         Example:
             ```pycon
@@ -98,13 +122,8 @@ class CheckReport:
 
             ```
         """
-        failures = "; ".join(
-            f"{result.name}: {result.detail}" for result in self.results if not result.passed
-        )
-        if not failures:
-            return
-        msg = f"The data of {self.dataset!r} does not pass the checks ({failures})"
-        raise RuntimeError(msg)
+        if not self.passed:
+            raise RuntimeError(self.describe_failures())
 
     def show(self) -> None:
         r"""Log the report, see ``make_check_report``.
@@ -132,12 +151,9 @@ def check_frame(frame: pl.DataFrame, info: DatasetInfo) -> CheckReport:
 
     - ``rows``: there is at least one row, and ``info.num_rows`` rows
       if it is declared.
-    - ``number of columns``: the frame has as many columns as
-      ``info.columns``.
-    - ``column names and order``: the names are the ones of
-      ``info.columns``, in their order.
-    - ``column types``: each declared column is present with its
-      ``dtype``.
+    - ``columns``: the names, types and order of the columns are the
+      ones of ``info.schema``. The detail gives the missing columns, the
+      unexpected ones, the wrong types or a wrong order.
     - ``targets``: each target is present, without null and without
       ``NaN``.
     - ``levels``: each column with ``levels`` is present, with its
@@ -166,9 +182,7 @@ def check_frame(frame: pl.DataFrame, info: DatasetInfo) -> CheckReport:
         dataset=info.name,
         results=(
             _check_rows(frame, info),
-            _check_number_of_columns(frame, info),
-            _check_column_names(frame, info),
-            _check_column_types(frame, info),
+            _check_columns(frame, info),
             _check_targets(frame, info),
             _check_levels(frame, info),
         ),
@@ -204,121 +218,30 @@ def _check_rows(frame: pl.DataFrame, info: DatasetInfo) -> CheckResult:
     return CheckResult("rows", passed=passed, detail=detail)
 
 
-def _check_number_of_columns(frame: pl.DataFrame, info: DatasetInfo) -> CheckResult:
-    r"""Check the number of columns.
+def _check_columns(frame: pl.DataFrame, info: DatasetInfo) -> CheckResult:
+    r"""Check the names, the types and the order of the columns.
 
     Args:
         frame: The frame to check.
         info: The declaration of the dataset.
 
     Returns:
-        The result of the check.
+        The result of the check, with the detail of
+            ``describe_schema_differences``.
 
     Example:
         ```pycon
         >>> import polars as pl
         >>> from xaidata.core import Column, DatasetInfo
-        >>> from xaidata.core.check import _check_number_of_columns
+        >>> from xaidata.core.check import _check_columns
         >>> info = DatasetInfo(license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64)})
-        >>> _check_number_of_columns(pl.DataFrame({"x": [1], "y": [1]}), info)
-        CheckResult(name='number of columns', passed=False, detail='2, expected 1')
-
-        ```
-    """
-    passed = frame.width == len(info.columns)
-    detail = str(frame.width) if passed else f"{frame.width}, expected {len(info.columns)}"
-    return CheckResult("number of columns", passed=passed, detail=detail)
-
-
-def _check_column_names(frame: pl.DataFrame, info: DatasetInfo) -> CheckResult:
-    r"""Check the names and the order of the columns.
-
-    Args:
-        frame: The frame to check.
-        info: The declaration of the dataset.
-
-    Returns:
-        The result of the check.
-
-    Example:
-        ```pycon
-        >>> import polars as pl
-        >>> from xaidata.core import Column, DatasetInfo
-        >>> from xaidata.core.check import _check_column_names
-        >>> info = DatasetInfo(license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64)})
-        >>> _check_column_names(pl.DataFrame({"x": [1]}), info).passed
-        True
-
-        ```
-    """
-    name = "column names and order"
-    if frame.columns == list(info.columns):
-        return CheckResult(name, passed=True)
-    missing = [column for column in info.columns if column not in frame.columns]
-    unexpected = [column for column in frame.columns if column not in info.columns]
-    detail = f"missing {missing}, unexpected {unexpected}"
-    if not missing and not unexpected:
-        detail = "in another order"
-    return CheckResult(name, passed=False, detail=detail)
-
-
-def _check_column_types(frame: pl.DataFrame, info: DatasetInfo) -> CheckResult:
-    r"""Check that each declared column is present with its type.
-
-    Args:
-        frame: The frame to check.
-        info: The declaration of the dataset.
-
-    Returns:
-        The result of the check.
-
-    Example:
-        ```pycon
-        >>> import polars as pl
-        >>> from xaidata.core import Column, DatasetInfo
-        >>> from xaidata.core.check import _check_column_types
-        >>> info = DatasetInfo(license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64)})
-        >>> _check_column_types(pl.DataFrame({"x": ["a"]}), info).detail
+        >>> _check_columns(pl.DataFrame({"x": ["a"]}), info).detail
         'x: String, expected Int64'
 
         ```
     """
-    problems = [
-        _describe_type_problem(name, frame.schema.get(name), column)
-        for name, column in info.columns.items()
-    ]
-    detail = "; ".join(problem for problem in problems if problem)
-    return CheckResult("column types", passed=not detail, detail=detail)
-
-
-def _describe_type_problem(name: str, dtype: pl.DataType | None, column: Column) -> str:
-    r"""Describe what is wrong with the type of a column.
-
-    Args:
-        name: The name of the column.
-        dtype: Its type in the frame, ``None`` if the frame does not
-            have it.
-        column: The declaration of the column.
-
-    Returns:
-        The description, or an empty string if nothing is wrong. The
-            categories of an enum are counted, not shown, see
-            ``describe_dtype``.
-
-    Example:
-        ```pycon
-        >>> import polars as pl
-        >>> from xaidata.core import Column
-        >>> from xaidata.core.check import _describe_type_problem
-        >>> _describe_type_problem("x", None, Column(pl.Int64))
-        'x: None, expected Int64'
-
-        ```
-    """
-    if dtype is not None and dtype == column.dtype:
-        return ""
-    found = "None" if dtype is None else describe_dtype(dtype)
-    return f"{name}: {found}, expected {describe_dtype(column.dtype)}"
+    detail = describe_schema_differences(frame.schema, info.schema)
+    return CheckResult("columns", passed=not detail, detail=detail)
 
 
 def _check_targets(frame: pl.DataFrame, info: DatasetInfo) -> CheckResult:
@@ -421,7 +344,7 @@ def _describe_level_problem(frame: pl.DataFrame, name: str, column: Column) -> s
         return f"{name}: missing"
     series = frame[name]
     if series.dtype != column.dtype:
-        return _describe_type_problem(name, series.dtype, column)
+        return describe_schema_differences({name: series.dtype}, {name: column.dtype})
     if isinstance(column.dtype, pl.Enum):
         return ""
     try:

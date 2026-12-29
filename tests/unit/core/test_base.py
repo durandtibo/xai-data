@@ -481,7 +481,7 @@ def test_base_dataset_download_logs_the_number_of_checks(
     caplog.set_level(logging.DEBUG, logger="xaidata.core.base")
     dataset.download()
     download.assert_called_once()
-    assert "Dataset 'fake' passed 6 checks" in caplog.messages
+    assert "Dataset 'fake' passed 4 checks" in caplog.messages
 
 
 def test_base_dataset_download_url_without_scheme(tmp_path: Path) -> None:
@@ -507,9 +507,7 @@ def test_base_dataset_check_passed(dataset: FakeDataset) -> None:
         (
             CheckResult("readable file", passed=True),
             CheckResult("rows", passed=True, detail="1"),
-            CheckResult("number of columns", passed=True, detail="2"),
-            CheckResult("column names and order", passed=True),
-            CheckResult("column types", passed=True),
+            CheckResult("columns", passed=True),
             CheckResult("targets", passed=True),
             CheckResult("levels", passed=True),
         ),

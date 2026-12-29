@@ -348,18 +348,13 @@ class BaseDataset(ABC):
         """
         logger.info("Loading dataset %r from %s", self.info.name, self.cache_path)
         report, frame = self._read_cache()
-        failure = None
-        try:
-            report.raise_if_failed()
-        except RuntimeError as error:
-            failure = error
         # There is no frame only if the check "readable file" failed.
-        if failure is not None or frame is None:
+        if not report.passed or frame is None:
             msg = (
-                f"{self.cache_path}: {failure}: build it again with force=True, "
-                "in download, fetch or fetch_dataset"
+                f"{self.cache_path}: {report.describe_failures()}: build it again with "
+                "force=True, in download, fetch or fetch_dataset"
             )
-            raise RuntimeError(msg) from failure
+            raise RuntimeError(msg)
         logger.info(
             "Loaded dataset %r: %s rows, %d columns",
             self.info.name,

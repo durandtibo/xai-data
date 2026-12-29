@@ -215,7 +215,7 @@ Each step updates the docstrings, the guide (with its Properties tables) and the
 | Step | Branch                           | Change                     | Findings | Breaking | After | PR   |
 | ---- | -------------------------------- | -------------------------- | -------- | -------- | ----- | ---- |
 | 1    | `refactor/complete-declarations` | §4.1                       | F1, F2   | yes      |       | #116 |
-| 2    | `refactor/one-columns-check`     | §4.2                       | F3, F4   | yes      | 1     |      |
+| 2    | `refactor/one-columns-check`     | §4.2                       | F3, F4   | yes      | 1     | #117 |
 | 3    | `refactor/remove-info-shortcuts` | §4.3                       | F5       | yes      | 1     |      |
 | 4    | `feat/redundant-role`            | §4.4, the COMPAS docstring | F6, F7   | yes      |       |      |
 | 5    | `feat/report-duplicated-rows`    | §4.5                       | F8, F9   | no       |       |      |

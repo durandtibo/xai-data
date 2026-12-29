@@ -10,14 +10,11 @@ import pytest
 
 from xaidata.core import CheckReport, CheckResult, Column, DatasetInfo
 from xaidata.core.check import (
-    _check_column_names,
-    _check_column_types,
+    _check_columns,
     _check_levels,
-    _check_number_of_columns,
     _check_rows,
     _check_targets,
     _describe_level_problem,
-    _describe_type_problem,
     check_frame,
 )
 
@@ -88,6 +85,23 @@ def test_check_report_show(caplog: pytest.LogCaptureFixture) -> None:
     assert "fake: 1 of 2 checks passed" in caplog.text
 
 
+#####################################################
+#     Tests for CheckReport.describe_failures     #
+#####################################################
+
+
+@pytest.mark.parametrize("results", [(), (PASSED,)])
+def test_check_report_describe_failures_none(results: tuple[CheckResult, ...]) -> None:
+    assert CheckReport("fake", results).describe_failures() == ""
+
+
+def test_check_report_describe_failures() -> None:
+    report = CheckReport("fake", (FAILED_ROWS, PASSED, FAILED_TARGETS))
+    assert report.describe_failures() == (
+        "The data of 'fake' does not pass the checks (rows: 1, expected 2; targets: y: missing)"
+    )
+
+
 #################################
 #     Tests for check_frame     #
 #################################
@@ -99,9 +113,7 @@ def test_check_frame_valid() -> None:
         "fake",
         (
             CheckResult("rows", passed=True, detail="2"),
-            CheckResult("number of columns", passed=True, detail="2"),
-            CheckResult("column names and order", passed=True),
-            CheckResult("column types", passed=True),
+            CheckResult("columns", passed=True),
             CheckResult("targets", passed=True),
             CheckResult("levels", passed=True),
         ),
@@ -114,15 +126,7 @@ def test_check_frame_every_failure() -> None:
         "fake",
         (
             CheckResult("rows", passed=False, detail="1, expected 2"),
-            CheckResult("number of columns", passed=False, detail="1, expected 2"),
-            CheckResult(
-                "column names and order", passed=False, detail="missing ['y'], unexpected []"
-            ),
-            CheckResult(
-                "column types",
-                passed=False,
-                detail="x: String, expected Int64; y: None, expected Int64",
-            ),
+            CheckResult("columns", passed=False, detail="missing ['y']; x: String, expected Int64"),
             CheckResult("targets", passed=False, detail="y: missing"),
             CheckResult("levels", passed=False, detail="y: missing"),
         ),
@@ -144,14 +148,36 @@ def test_check_frame_does_not_change_the_frame() -> None:
 def test_check_frame_frame_without_column() -> None:
     report = check_frame(pl.DataFrame(), INFO)
     failed = [result.name for result in report.results if not result.passed]
-    assert failed == [
-        "rows",
-        "number of columns",
-        "column names and order",
-        "column types",
-        "targets",
-        "levels",
-    ]
+    assert failed == ["rows", "columns", "targets", "levels"]
+
+
+@pytest.mark.parametrize(
+    ("data", "detail", "targets_detail", "levels_detail"),
+    [
+        ({"y": [0, 1]}, "missing ['x']", "", ""),
+        ({"x": [1, 2], "y": [0, 1], "z": [1, 2]}, "unexpected ['z']", "", ""),
+        ({"x": ["1", "2"], "y": [0, 1]}, "x: String, expected Int64", "", ""),
+        ({"y": [0, 1], "x": [1, 2]}, "in another order", "", ""),
+        (
+            {"x": [1, 2], "y": [0.0, 1.0]},
+            "y: Float64, expected Int64",
+            "",
+            "y: Float64, expected Int64",
+        ),
+    ],
+)
+def test_check_frame_other_schema(
+    data: dict[str, list[Any]], detail: str, targets_detail: str, levels_detail: str
+) -> None:
+    assert check_frame(pl.DataFrame(data), INFO) == CheckReport(
+        "fake",
+        (
+            CheckResult("rows", passed=True, detail="2"),
+            CheckResult("columns", passed=False, detail=detail),
+            CheckResult("targets", passed=not targets_detail, detail=targets_detail),
+            CheckResult("levels", passed=not levels_detail, detail=levels_detail),
+        ),
+    )
 
 
 def make_info(dtype: type[pl.DataType] = pl.Int64, **kwargs: Any) -> DatasetInfo:
@@ -191,89 +217,23 @@ def test_check_rows_failed(height: int, num_rows: int | None, detail: str) -> No
     assert _check_rows(frame, info) == CheckResult("rows", passed=False, detail=detail)
 
 
-##############################################
-#     Tests for _check_number_of_columns     #
-##############################################
+####################################
+#     Tests for _check_columns     #
+####################################
 
 
-def test_check_number_of_columns_passed() -> None:
-    frame = pl.DataFrame({"a": [1], "b": [1]})
-    assert _check_number_of_columns(frame, INFO) == CheckResult(
-        "number of columns", passed=True, detail="2"
-    )
-
-
-@pytest.mark.parametrize("columns", [["x"], ["x", "y", "z"]])
-def test_check_number_of_columns_failed(columns: list[str]) -> None:
-    frame = pl.DataFrame({name: [1] for name in columns})
-    result = _check_number_of_columns(frame, INFO)
-    assert not result.passed
-    assert result.detail == f"{len(columns)}, expected 2"
-
-
-#########################################
-#     Tests for _check_column_names     #
-#########################################
-
-
-def test_check_column_names_passed() -> None:
+def test_check_columns_passed() -> None:
     frame = pl.DataFrame({"x": [1], "y": [0]})
-    assert _check_column_names(frame, INFO) == CheckResult("column names and order", passed=True)
+    assert _check_columns(frame, INFO) == CheckResult("columns", passed=True)
 
 
-@pytest.mark.parametrize(
-    ("columns", "detail"),
-    [
-        (["x"], "missing ['y'], unexpected []"),
-        (["x", "y", "z"], "missing [], unexpected ['z']"),
-        (["y", "x"], "in another order"),
-    ],
-)
-def test_check_column_names_failed(columns: list[str], detail: str) -> None:
-    frame = pl.DataFrame({name: [1] for name in columns})
-    assert _check_column_names(frame, INFO) == CheckResult(
-        "column names and order", passed=False, detail=detail
-    )
-
-
-#########################################
-#     Tests for _check_column_types     #
-#########################################
-
-
-def test_check_column_types_passed() -> None:
-    frame = pl.DataFrame({"y": [0], "x": [1]})
-    assert _check_column_types(frame, INFO) == CheckResult("column types", passed=True)
-
-
-def test_check_column_types_failed() -> None:
+def test_check_columns_failed() -> None:
     frame = pl.DataFrame({"x": ["1"], "y": [0.0]})
-    assert _check_column_types(frame, INFO) == CheckResult(
-        "column types",
+    assert _check_columns(frame, INFO) == CheckResult(
+        "columns",
         passed=False,
         detail="x: String, expected Int64; y: Float64, expected Int64",
     )
-
-
-############################################
-#     Tests for _describe_type_problem     #
-############################################
-
-
-def test_describe_type_problem_none() -> None:
-    assert _describe_type_problem("x", pl.Int64(), Column(pl.Int64)) == ""
-
-
-@pytest.mark.parametrize(
-    ("dtype", "column", "problem"),
-    [
-        (pl.String(), Column(pl.Int64), "x: String, expected Int64"),
-        (None, Column(pl.Int64), "x: None, expected Int64"),
-        (pl.Enum(["secret"]), Column(pl.Int64), "x: Enum of 1 categories, expected Int64"),
-    ],
-)
-def test_describe_type_problem(dtype: pl.DataType | None, column: Column, problem: str) -> None:
-    assert _describe_type_problem("x", dtype, column) == problem
 
 
 ####################################
