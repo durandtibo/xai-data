@@ -137,7 +137,12 @@ class BankMarketingDataset(BaseDataset):
                 missing_codes=("unknown",),
                 description="Type of the phone of the last contact.",
             ),
-            "day": Column(pl.Int64, "ordinal", description="Day of the month of the last contact."),
+            "day": Column(
+                pl.Int64,
+                "ordinal",
+                levels=tuple(range(1, 32)),
+                description="Day of the month of the last contact.",
+            ),
             "month": Column(pl.Enum(MONTHS), "ordinal", description="Month of the last contact."),
             "duration": Column(
                 pl.Int64,

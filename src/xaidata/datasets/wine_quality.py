@@ -92,7 +92,10 @@ class WineQualityDataset(BaseDataset):
                 pl.Enum(list(MEMBERS)), "categorical", description="Color of the wine."
             ),
             TARGET_NAME: Column(
-                pl.Int64, "ordinal", description="Quality score, between 0 and 10."
+                pl.Int64,
+                "ordinal",
+                levels=tuple(range(11)),
+                description="Quality score, between 0 and 10.",
             ),
         },
     )
