@@ -532,7 +532,7 @@ def test_dataset_info_tasks() -> None:
         "b": Column(pl.Enum(["x", "y"]), "categorical"),
     }
     info = make_info(targets=("b", "a"), columns=columns)
-    assert list(info.tasks.items()) == [("a", "regression"), ("b", "binary_classification")]
+    assert list(info.tasks.items()) == [("b", "binary_classification"), ("a", "regression")]
 
 
 def test_dataset_info_tasks_multiclass_enum() -> None:

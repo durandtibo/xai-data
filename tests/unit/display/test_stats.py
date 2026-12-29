@@ -286,6 +286,29 @@ def test_resolve_infos_wrong_item(infos: Any) -> None:
         resolve_infos(infos)
 
 
+REVERSED_TARGETS = DatasetInfo(
+    license="CC0 1.0",
+    name="toy",
+    targets=("b", "a"),
+    columns={"a": Column(pl.Int64, "numerical"), "b": Column(pl.Int64, "numerical")},
+)
+
+
+def test_make_summary_report_order_of_the_targets() -> None:
+    report = make_summary_report(RawData(pl.DataFrame({"a": [1], "b": [2]}), REVERSED_TARGETS))
+    assert [label for label, _ in report.fields[1:4]] == ["targets", "task of b", "task of a"]
+
+
+def test_make_overview_report_order_of_the_targets() -> None:
+    fields = dict(make_overview_report(REVERSED_TARGETS).fields)
+    assert fields["targets"] == "b (regression), a (regression)"
+
+
+def test_make_catalog_report_order_of_the_targets() -> None:
+    rows = make_catalog_report([REVERSED_TARGETS]).tables[0].rows
+    assert rows[0][3].text == "b: regression, a: regression"
+
+
 def test_make_catalog_report_wrong_item() -> None:
     infos: Any = ["compas"]
     with pytest.raises(TypeError, match=r"each of infos must be an instance of .*DatasetInfo"):
