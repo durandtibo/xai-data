@@ -6,7 +6,7 @@ import polars as pl
 import pytest
 from coola.equality import objects_are_equal
 
-from xaidata.utils.rows import shuffle_rows, sort_rows
+from xaidata.utils.rows import shuffle_rows, sort_rows, split_frame
 
 ###############################
 #     Tests for sort_rows     #
@@ -104,3 +104,53 @@ def test_shuffle_rows_does_not_change_the_frame() -> None:
     frame = pl.DataFrame({"x": [1, 2, 3]})
     shuffle_rows(frame, seed=42)
     assert frame["x"].to_list() == [1, 2, 3]
+
+
+#################################
+#     Tests for split_frame     #
+#################################
+
+
+def test_split_frame() -> None:
+    assert objects_are_equal(
+        split_frame(FRAME, [3, 1, 1], seed=42),
+        [
+            pl.DataFrame({"x": [2, 4, 3], "y": ["b", "d", "c"]}),
+            pl.DataFrame({"x": [1], "y": ["a"]}),
+            pl.DataFrame({"x": [5], "y": ["e"]}),
+        ],
+    )
+
+
+def test_split_frame_same_seed() -> None:
+    assert objects_are_equal(split_frame(FRAME, [3, 2], seed=1), split_frame(FRAME, [3, 2], seed=1))
+
+
+def test_split_frame_zero_size() -> None:
+    first, second = split_frame(FRAME, [0, 5], seed=42)
+    assert first.shape == (0, 2)
+    assert second.shape == (5, 2)
+
+
+@pytest.mark.parametrize("sizes", [[], [0]])
+def test_split_frame_empty(sizes: list[int]) -> None:
+    assert len(split_frame(FRAME.clear(), sizes, seed=1)) == len(sizes)
+
+
+def test_split_frame_negative_size() -> None:
+    with pytest.raises(ValueError, match=r"size"):
+        split_frame(FRAME, [6, -1], seed=42)
+
+
+@pytest.mark.parametrize("sizes", [[], [4], [3, 3]])
+def test_split_frame_wrong_sum(sizes: list[int]) -> None:
+    with pytest.raises(ValueError, match=r"sum of sizes"):
+        split_frame(FRAME, sizes, seed=42)
+
+
+def test_split_frame_does_not_change_the_arguments() -> None:
+    frame = pl.DataFrame({"x": [1, 2, 3]})
+    sizes = [2, 1]
+    split_frame(frame, sizes, seed=42)
+    assert frame["x"].to_list() == [1, 2, 3]
+    assert sizes == [2, 1]
