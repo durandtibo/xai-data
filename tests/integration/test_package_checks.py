@@ -4,8 +4,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from tests.conftest import dotenv_available
-
 ROOT = Path(__file__).parents[2]
 
 ###############################
@@ -26,7 +24,6 @@ def test_package_checks() -> None:
     assert result.returncode == 0, result.stderr
 
 
-@dotenv_available
 def test_package_checks_all_extras() -> None:
     result = subprocess.run(
         [sys.executable, "-m", "tests.package.checks", "--extra", "all"],

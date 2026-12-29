@@ -4,11 +4,12 @@ It loads the dataset, which is downloaded the first time, shows the
 checks of its data, splits it and shows what a model has to do better
 than: the error of always predicting the mean of the training target.
 
-Run it from the root of the repository, with the ``dotenv`` extra. The
+Run it from the root of the repository, with the ``dev``
+dependency group, which ``uv run`` installs by default. The
 data directory is given by ``XAI_DATA_DIR``, in the environment or in a
 ``.env`` file of the current working directory:
 
-```shell uv run --extra dotenv python examples/california_housing.py ```
+```shell uv run python examples/california_housing.py ```
 
 The license and the other information about the dataset may be
 inaccurate or out of date: check the original source, and that its terms

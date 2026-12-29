@@ -64,8 +64,9 @@ No `.env` file is read automatically. To define `XAI_DATA_DIR` in a `.env` file:
 XAI_DATA_DIR=~/data/xaidata
 ```
 
-add the `dotenv` extra (`xaidata[dotenv]`), which installs
-[`python-dotenv`](https://pypi.org/project/python-dotenv/), and load the file before the datasets:
+install [`python-dotenv`](https://pypi.org/project/python-dotenv/), which `xaidata` does not depend
+on (in a clone of the repository, the `dev` dependency group installs it), and load the file before
+the datasets:
 
 ```pycon
 >>> from dotenv import load_dotenv

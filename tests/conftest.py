@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from coola.testing.marks import requires
-from coola.utils.imports import is_numpy_available, module_available
+from coola.utils.imports import is_numpy_available
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -13,7 +13,6 @@ if TYPE_CHECKING:
 pytest_plugins = ["coola.testing.fixtures"]
 
 numpy_available, numpy_not_available = requires(is_numpy_available(), "numpy")
-dotenv_available, dotenv_not_available = requires(module_available("dotenv"), "python-dotenv")
 
 # The tests that download the real datasets, which need the network.
 downloads_enabled = pytest.mark.skipif(

@@ -9,12 +9,6 @@ cd xai-tabular-data
 uv sync
 ```
 
-To load a `.env` file with `load_dotenv`, add the `dotenv` extra:
-
-```shell
-uv sync --extra dotenv
-```
-
 ```pycon
 >>> import xaidata
 >>> xaidata.__version__
