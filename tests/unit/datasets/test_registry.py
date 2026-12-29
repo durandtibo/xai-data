@@ -3,7 +3,7 @@ from __future__ import annotations
 import inspect
 import logging
 from typing import TYPE_CHECKING, Any
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import polars as pl
 import pytest
@@ -14,6 +14,7 @@ from xaidata.core import BaseDataset, Column, DatasetInfo, RemoteFile
 from xaidata.datasets import (
     CompasDataset,
     FicoHelocDataset,
+    download_datasets,
     fetch_dataset,
     get_dataset_class,
     list_datasets,
@@ -158,3 +159,81 @@ def test_fetch_dataset_force(tmp_path: Path) -> None:
 def test_fetch_dataset_unknown_name() -> None:
     with pytest.raises(ValueError, match=r"name"):
         fetch_dataset("iris")
+
+
+#######################################
+#     Tests for download_datasets     #
+#######################################
+
+
+@pytest.fixture
+def download() -> Iterator[Mock]:
+    with patch.object(BaseDataset, "download", autospec=True) as mock:
+        yield mock
+
+
+def downloaded_names(download: Mock) -> list[str]:
+    return [call.args[0].info.name for call in download.call_args_list]
+
+
+def test_downloaded_names() -> None:
+    download = Mock()
+    download(CompasDataset(data_dir="data"))
+    assert downloaded_names(download) == ["compas"]
+
+
+@pytest.mark.usefixtures("registry")
+def test_download_datasets_all(tmp_path: Path, download: Mock) -> None:
+    register_dataset(ToyDataset)
+    download_datasets(data_dir=tmp_path)
+    assert downloaded_names(download) == ["compas", "toy"]
+
+
+def test_download_datasets_subset_in_order(tmp_path: Path, download: Mock) -> None:
+    download_datasets(["fico_heloc", "compas"], data_dir=tmp_path)
+    assert downloaded_names(download) == ["fico_heloc", "compas"]
+
+
+def test_download_datasets_generator(tmp_path: Path, download: Mock) -> None:
+    download_datasets((name for name in ["compas"]), data_dir=tmp_path)
+    assert downloaded_names(download) == ["compas"]
+
+
+def test_download_datasets_duplicates(tmp_path: Path, download: Mock) -> None:
+    download_datasets(["compas", "compas"], data_dir=tmp_path)
+    assert downloaded_names(download) == ["compas"]
+
+
+def test_download_datasets_empty(tmp_path: Path, download: Mock) -> None:
+    download_datasets([], data_dir=tmp_path)
+    download.assert_not_called()
+
+
+def test_download_datasets_data_dir(tmp_path: Path, download: Mock) -> None:
+    download_datasets(["compas"], data_dir=tmp_path)
+    assert download.call_args.args[0].path == tmp_path / "compas"
+
+
+@pytest.mark.parametrize("force", [True, False])
+def test_download_datasets_force(tmp_path: Path, download: Mock, force: bool) -> None:
+    download_datasets(["compas"], data_dir=tmp_path, force=force)
+    assert download.call_args.kwargs == {"force": force}
+
+
+def test_download_datasets_unknown_name(tmp_path: Path, download: Mock) -> None:
+    with pytest.raises(ValueError, match=r"'unknown'"):
+        download_datasets(["compas", "unknown"], data_dir=tmp_path)
+    download.assert_not_called()
+
+
+def test_download_datasets_str(tmp_path: Path, download: Mock) -> None:
+    with pytest.raises(TypeError, match=r"not a str"):
+        download_datasets("compas", data_dir=tmp_path)
+    download.assert_not_called()
+
+
+def test_download_datasets_stops_at_first_error(tmp_path: Path, download: Mock) -> None:
+    download.side_effect = OSError("no network")
+    with pytest.raises(OSError, match=r"no network"):
+        download_datasets(["compas", "fico_heloc"], data_dir=tmp_path)
+    assert downloaded_names(download) == ["compas"]

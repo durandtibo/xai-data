@@ -47,6 +47,20 @@ Nothing is downloaded or read, so a file shown as downloaded can be damaged, see
 
 ## Downloads
 
+`download_datasets` downloads several datasets at once, without loading them. Without names, it
+downloads all the registered datasets, including `credit_card_fraud` (about 150 MB). Check the
+license and terms of use of each one first.
+
+```pycon
+>>> from xaidata.datasets import download_datasets
+>>> download_datasets()  # doctest: +SKIP
+>>> download_datasets(["compas", "fico_heloc"], data_dir="~/data/xaidata")  # doctest: +SKIP
+
+```
+
+A dataset already on the disk is skipped, unless `force=True`. The first error stops the downloads,
+and the datasets saved before it are kept.
+
 A file downloaded from a URL is
 checked against its SHA-256 digest, and `download=False` prevents any download. A download that
 fails for a temporary reason, such as a timeout or a server error, is tried again twice.

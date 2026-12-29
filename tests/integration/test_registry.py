@@ -12,6 +12,7 @@ import pytest
 from xaidata.core import BaseDataset, Column, DatasetInfo, RemoteFile
 from xaidata.datasets import (
     FicoHelocDataset,
+    download_datasets,
     fetch_dataset,
     list_datasets,
     register_dataset,
@@ -80,6 +81,19 @@ def test_fetch_dataset_force_builds_a_damaged_file_again(tmp_path: Path) -> None
     fetch_dataset("local", data_dir=data_dir)
     next((data_dir / "local").iterdir()).write_bytes(b"PAR1junk")
     assert fetch_dataset("local", data_dir=data_dir, force=True).frame.to_dicts() == [{"y": 0}]
+
+
+#######################################
+#     Tests for download_datasets     #
+#######################################
+
+
+@pytest.mark.usefixtures("local_dataset")
+def test_download_datasets_from_the_disk(tmp_path: Path) -> None:
+    data_dir = tmp_path / "data"
+    download_datasets(["local"], data_dir=data_dir)
+    raw = fetch_dataset("local", data_dir=data_dir, download=False)
+    assert raw.frame.to_dicts() == [{"y": 0}]
 
 
 ######################################

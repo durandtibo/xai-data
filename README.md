@@ -23,6 +23,7 @@ papers. It downloads a dataset from a third party, checks it, and returns it as 
 [`polars`](https://pola.rs) DataFrame with what is declared about it:
 
 - **Load**: `fetch_dataset` downloads a dataset once, then loads it from the disk.
+  `download_datasets` downloads several, or all of them, in advance.
 - **Describe**: each column declares its type, its role and its missing-value codes, and each target
   its task.
 - **Verify**: every downloaded file is checked against a SHA-256 digest, and the data against its

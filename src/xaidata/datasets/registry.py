@@ -9,6 +9,7 @@ use case.
 from __future__ import annotations
 
 __all__ = [
+    "download_datasets",
     "fetch_dataset",
     "get_dataset_class",
     "list_datasets",
@@ -29,6 +30,7 @@ from xaidata.datasets.credit import CreditCardFraudDataset
 from xaidata.datasets.fico import FicoHelocDataset
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
     from pathlib import Path
 
     from xaidata.core.raw import RawData
@@ -190,3 +192,59 @@ def fetch_dataset(
     """
     dataset = get_dataset_class(name)(data_dir=data_dir)
     return dataset.fetch(download=download, force=force)
+
+
+def download_datasets(
+    names: Iterable[str] | None = None,
+    *,
+    data_dir: Path | str | None = None,
+    force: bool = False,
+) -> None:
+    r"""Download several datasets, without loading them.
+
+    The datasets are downloaded one after the other. One that is
+    already on the disk is skipped, unless ``force`` is ``True``. The
+    first error stops the downloads: the datasets saved before it stay
+    on the disk, so calling the function again does not download them
+    again.
+
+    The license and the other information given here may be inaccurate
+    or out of date: check the original source, and that its terms allow
+    your use case.
+
+    Args:
+        names: The names of the datasets, see ``list_datasets``.
+            ``None`` means all the registered datasets. A name given
+            twice is downloaded once.
+        data_dir: The directory of the datasets, see ``get_data_dir``.
+        force: If ``True``, the data is downloaded and the Parquet files
+            written again.
+
+    Raises:
+        TypeError: if ``names`` is a ``str`` instead of several names.
+        ValueError: if a name is unknown (nothing is downloaded), if
+            ``data_dir`` is ``None`` and ``XAI_DATA_DIR`` is not
+            defined, if ``data_dir`` is not a valid directory, see
+            ``get_data_dir``, or if the URL of a file is not a URL.
+        OSError: if the data cannot be downloaded, or a Parquet file
+            cannot be written.
+        RuntimeError: if a downloaded file does not have the expected
+            content, or if the data does not pass the checks, see
+            ``BaseDataset.download``.
+
+    Example:
+        ```pycon
+        >>> from xaidata.datasets import download_datasets
+        >>> download_datasets(data_dir="~/data")  # doctest: +SKIP
+        >>> download_datasets(["compas", "fico_heloc"], data_dir="~/data")  # doctest: +SKIP
+
+        ```
+    """
+    if isinstance(names, str):
+        msg = f"names must be several names, not a str: use [{names!r}]"
+        raise TypeError(msg)
+    names = list_datasets() if names is None else tuple(dict.fromkeys(names))
+    # Every name is checked before the first download.
+    classes = [get_dataset_class(name) for name in names]
+    for cls in classes:
+        cls(data_dir=data_dir).download(force=force)
