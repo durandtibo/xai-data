@@ -154,6 +154,11 @@ When you add a dataset:
 - State only the license that the source declares, or that it declares none. Do not guess it, and
   do not take the one of a mirror.
 
+## Code of Conduct
+
+This project is released with a [Code of Conduct](CODE_OF_CONDUCT.md). By participating in this
+project you agree to abide by its terms.
+
 ## License
 
 By contributing to `xaidata`, you agree that your contributions will be licensed under the
