@@ -24,6 +24,7 @@ import polars as pl
 from xaidata.core.base import BaseDataset, RemoteFile
 from xaidata.core.info import Column, DatasetInfo
 from xaidata.utils.archive import read_zip_member
+from xaidata.utils.csv import read_csv
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -145,8 +146,10 @@ class BikeSharingDataset(BaseDataset):
             KeyError: if the archive does not have the hourly file.
             polars.exceptions.ColumnNotFoundError: if a column is
                 missing.
-            polars.exceptions.InvalidOperationError: if a number or a
-                date cannot be parsed.
+            polars.exceptions.ComputeError: if a number cannot be
+                parsed.
+            polars.exceptions.InvalidOperationError: if a date cannot be
+                parsed.
 
         Example:
             ```pycon
@@ -169,8 +172,4 @@ class BikeSharingDataset(BaseDataset):
             ```
         """
         content = read_zip_member(paths[FILENAME], MEMBER)
-        return (
-            pl.read_csv(content, infer_schema=False)
-            .with_columns(pl.col("dteday").str.to_date("%Y-%m-%d"))
-            .cast(dict(self.info.schema))
-        )
+        return read_csv(content, self.info.schema)

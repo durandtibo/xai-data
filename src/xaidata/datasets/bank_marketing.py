@@ -25,6 +25,7 @@ import polars as pl
 from xaidata.core.base import BaseDataset, RemoteFile
 from xaidata.core.info import Column, DatasetInfo
 from xaidata.utils.archive import read_zip_member
+from xaidata.utils.csv import read_csv
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -192,8 +193,10 @@ class BankMarketingDataset(BaseDataset):
             KeyError: if an archive does not have the expected file.
             polars.exceptions.ColumnNotFoundError: if a column is
                 missing.
-            polars.exceptions.InvalidOperationError: if a number cannot
-                be parsed or a category of an enum is unknown.
+            polars.exceptions.ComputeError: if a number cannot be
+                parsed.
+            polars.exceptions.InvalidOperationError: if a category of an
+                enum is unknown.
 
         Example:
             ```pycon
@@ -224,5 +227,4 @@ class BankMarketingDataset(BaseDataset):
         """
         archive = io.BytesIO(read_zip_member(paths[FILENAME], ARCHIVE_MEMBER))
         content = read_zip_member(archive, MEMBER)
-        frame = pl.read_csv(content, separator=";", infer_schema=False)
-        return frame.cast(dict(self.info.schema))
+        return read_csv(content, self.info.schema, separator=";")

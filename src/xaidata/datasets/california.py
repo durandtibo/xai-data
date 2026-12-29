@@ -25,6 +25,7 @@ import polars as pl
 
 from xaidata.core.base import BaseDataset, RemoteFile
 from xaidata.core.info import Column, ColumnType, DatasetInfo
+from xaidata.utils.csv import read_csv
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -122,6 +123,8 @@ class CaliforniaHousingDataset(BaseDataset):
             KeyError: if the archive does not have the data file.
             RuntimeError: if the data file of the archive is not a file.
             polars.exceptions.ComputeError: if a value is not a number.
+            polars.exceptions.SchemaError: if the first line does not
+                have one value per column.
 
         Example:
             ```pycon
@@ -149,9 +152,7 @@ class CaliforniaHousingDataset(BaseDataset):
                 msg = f"{MEMBER!r} of {FILENAME!r} is not a file"
                 raise RuntimeError(msg)
             content = member.read()
-        census = pl.read_csv(
-            content, has_header=False, schema=dict.fromkeys(RAW_COLUMNS, pl.Float64)
-        )
+        census = read_csv(content, dict.fromkeys(RAW_COLUMNS, pl.Float64), has_header=False)
         households = pl.col("households")
         # The divisor is a column of the frame's length: ``polars`` optimises a division by a
         # scalar, even inside an expression, and the last bit of many values then differs from

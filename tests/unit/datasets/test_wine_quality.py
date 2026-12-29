@@ -53,7 +53,7 @@ def test_wine_quality_dataset_read(path: Path) -> None:
 
 def test_wine_quality_dataset_read_not_a_number(tmp_path: Path) -> None:
     path = write_archive(tmp_path / FILENAME, "x;2;3;4;5;6;7;8;9;10;11;5", "")
-    with pytest.raises(pl.exceptions.InvalidOperationError, match=r"fixed acidity"):
+    with pytest.raises(pl.exceptions.ComputeError, match=r"fixed acidity"):
         WineQualityDataset().read({FILENAME: path})
 
 
