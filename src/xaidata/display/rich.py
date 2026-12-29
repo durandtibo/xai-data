@@ -2,8 +2,8 @@ r"""Contain the display of the overview and of the summary of a dataset,
 of the catalog of the datasets and of the report of the checks, with
 ``rich``.
 
-Each display is a panel with a bold title, its fields, its notes and its
-tables, written from the same description as the plain text. The labels,
+Each display is a panel with a bold title, its fields, its tables and its
+notes, written from the same description as the plain text. The labels,
 the headers and the tones are colored.
 
 ``rich`` is an optional dependency: the functions of this module raise a
@@ -49,6 +49,7 @@ if TYPE_CHECKING or is_rich_available():  # pragma: no cover
     from rich.box import SIMPLE_HEAD
     from rich.console import Group
     from rich.panel import Panel
+    from rich.rule import Rule
     from rich.table import Table
     from rich.text import Text
 
@@ -60,9 +61,10 @@ def write_report(report: model.Report, *, console: Console | None = None) -> Non
     r"""Write the description of a display with ``rich``.
 
     It is a panel with the title, then one ``label: value`` line per
-    field, the notes and the tables, each one followed by its notes. A
-    table with ``below`` columns, which wrap, has a line between its
-    rows. The tone of the report colors the title and the border, and
+    field, the tables and the notes of the report. The notes of a table
+    follow it. A separator comes before the notes of a table and before
+    the ones of the report. A table with ``below`` columns, which
+    wrap, has a line between its rows. The tone of the report colors the title and the border, and
     the tone of a cell colors it.
 
     Args:
@@ -88,12 +90,9 @@ def write_report(report: model.Report, *, console: Console | None = None) -> Non
     _print_panel(
         Text(report.title, style=f"bold {color}"),
         *(_make_field(label, value) for label, value in report.fields),
+        *(part for table in report.tables for part in _make_table_parts(table)),
+        *((Rule(style=color),) if report.notes else ()),
         *(_make_warning(note) for note in report.notes),
-        *(
-            part
-            for table in report.tables
-            for part in (_make_report_table(table), *(Text(note) for note in table.notes))
-        ),
         border_style=color,
         console=console,
     )
@@ -368,6 +367,31 @@ def _make_report_table(table: model.Table) -> Table:
             )
         )
     return result
+
+
+def _make_table_parts(table: model.Table) -> tuple[RenderableType, ...]:
+    r"""Make what a panel shows for a table of a display.
+
+    Args:
+        table: The table of the display.
+
+    Returns:
+        The ``rich`` table and, if the table has notes, a separator and
+            one line per note, shown as it is.
+
+    Example:
+        ```pycon
+        >>> from xaidata.display.report import Table
+        >>> from xaidata.display.rich import _make_table_parts
+        >>> len(_make_table_parts(Table(("name",), (), notes=("a note",))))
+        3
+
+        ```
+    """
+    result = _make_report_table(table)
+    if not table.notes:
+        return (result,)
+    return (result, Rule(style="cyan"), *(Text(note) for note in table.notes))
 
 
 def _print_panel(

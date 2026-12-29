@@ -82,7 +82,7 @@ TOY = Report(
 
 def test_to_text() -> None:
     assert to_text(TOY) == (
-        "toy\nlicense: CC0 [1]\nrows: 3\ncareful\nname  rows\n----  ----\na        5\nx\n-"
+        "toy\nlicense: CC0 [1]\nrows: 3\nname  rows\n----  ----\na        5\nx\n-\ncareful"
     )
 
 
@@ -247,11 +247,11 @@ def test_format_summary() -> None:
         "task of y: binary_classification (0: 1, 1: 2)\n"
         "license: CC0\n"
         "source: https://example.com\n"
-        "The license and metadata may be inaccurate or out of date: check the original source.\n"
         "column  type   column type  nulls  missing  distinct  min   max  mean   std\n"
         "------  -----  -----------  -----  -------  --------  ---  ----  ----  ----\n"
         "age     Int64  numerical        1        1         2   30  2000  1015  1393\n"
-        "y       Int64  categorical      0        0         2    0     1"
+        "y       Int64  categorical      0        0         2    0     1\n"
+        "The license and metadata may be inaccurate or out of date: check the original source."
     )
 
 
@@ -358,14 +358,14 @@ def test_format_catalog(register_infos: RegisterInfos) -> None:
     second = DatasetInfo(name="other", license="MIT", columns={"x": Column(pl.Int64, "numerical")})
     assert format_catalog(register_infos(first, second)) == (
         "dataset catalog: 2 datasets\n"
-        "The licenses and metadata may be inaccurate or out of date: check the original sources.\n"
         "name    rows  features  tasks\n"
         "-----  -----  --------  -------------\n"
         "toy    1,000         1  y: regression\n"
         "other                1\n"
         "license of toy: CC0\n"
         "license of other: MIT\n"
-        "source of toy: https://example.com"
+        "source of toy: https://example.com\n"
+        "The licenses and metadata may be inaccurate or out of date: check the original sources."
     )
 
 
@@ -397,13 +397,13 @@ def test_format_overview() -> None:
         "rows: 1,000\n"
         "targets: y (regression)\n"
         "license: CC0 [1.0]\n"
-        "The license and metadata may be inaccurate or out of date: check the original source.\n"
         "column  type     column type  roles\n"
         "------  -------  -----------  ----------\n"
         "id      Int64                 identifier\n"
         "leak    Int64    numerical    leakage\n"
         "x       Float64  numerical\n"
-        "y       Int64    numerical"
+        "y       Int64    numerical\n"
+        "The license and metadata may be inaccurate or out of date: check the original source."
     )
 
 
@@ -420,13 +420,13 @@ def test_format_overview_lists_the_long_texts_below_the_table() -> None:
         "dataset toy\n"
         "targets: none\n"
         "license: CC0\n"
-        "The license and metadata may be inaccurate or out of date: check the original source.\n"
         "column  type   column type  roles  missing codes\n"
         "------  -----  -----------  -----  -------------\n"
         "age     Int64  numerical           -9\n"
         "sex     Int64  categorical\n"
         "description of age: Age.\n"
-        "levels of sex: 0, 1"
+        "levels of sex: 0, 1\n"
+        "The license and metadata may be inaccurate or out of date: check the original source."
     )
 
 
