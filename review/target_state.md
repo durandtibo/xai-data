@@ -219,7 +219,7 @@ Each step updates the docstrings, the guides and the tests.
 | 3    | `refactor/resolve-dataset-names` | §4.4                                                       | F4       | yes      |       | #155|
 | 4    | `refactor/display-report`        | §4.1 for the check report and the status                   | F6       | yes      | 3     | #156|
 | 5    | `refactor/display-report-info`   | §4.1 for the summary, the overview and the catalog         | F5, F6   | yes      | 4     | #157|
-| 6    | `test/documented-datasets`       | §4.5, move the Properties of section 1 into the user guide | F7       | no       | 5     |     |
+| 6    | `test/documented-datasets`       | §4.5, move the Properties of section 1 into the user guide | F7       | no       | 5     | #159|
 | 7    | `feat/column-descriptions`       | §4.6, the field and the descriptions of the datasets       | F8       | no       |       |     |
 | 8    | `feat/show-column-descriptions`  | §4.6, the column of the overview                           | F8       | no       | 5, 7  |     |
 
