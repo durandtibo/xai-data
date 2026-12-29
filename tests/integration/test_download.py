@@ -102,7 +102,7 @@ def test_download_file_logs_after_a_retry(
 
 
 def test_download_file_invalid_url(tmp_path: Path) -> None:
-    with pytest.raises(OSError, match=r"invalid URL .*nonnumeric port"):
+    with pytest.raises(OSError, match=r"invalid URL .*InvalidURL"):
         download_file("http://localhost:abc/data.csv", tmp_path / "data.csv", sha256=SHA256)
     assert list(tmp_path.iterdir()) == []
 

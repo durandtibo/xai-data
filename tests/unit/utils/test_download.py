@@ -4,10 +4,11 @@ import hashlib
 import io
 import logging
 import socket
+import traceback
 import urllib.error
 import urllib.request
 from email.message import Message
-from http.client import IncompleteRead, InvalidURL, RemoteDisconnected
+from http.client import HTTPException, IncompleteRead, InvalidURL, RemoteDisconnected
 from typing import TYPE_CHECKING, Any
 from unittest.mock import Mock, patch
 
@@ -160,7 +161,7 @@ def test_download_file_malformed_response(tmp_path: Path) -> None:
 def test_download_file_invalid_url(tmp_path: Path, sleep: Mock) -> None:
     with (
         patch_copy(InvalidURL("nonnumeric port: 'abc'")),
-        pytest.raises(OSError, match=r"invalid URL .*nonnumeric port"),
+        pytest.raises(OSError, match=r"invalid URL .*InvalidURL"),
     ):
         download_file("http://localhost:abc/data.csv", tmp_path / "data.csv", sha256=SHA256)
     sleep.assert_not_called()
@@ -265,6 +266,35 @@ def test_download_file_logs_the_cause_of_a_url_error(
     assert caplog.messages == [
         "Download of data.csv failed (URLError: TimeoutError): retry 1 of 2 in 1.0 s"
     ]
+
+
+PRIVATE_URL = "https://user:hunter2@example.com/data.csv?token=s3cret"
+
+
+@pytest.mark.parametrize(
+    ("effect", "error", "match"),
+    [
+        (None, RuntimeError, r"invalid hash value for https://\*\*\*@example.com"),
+        (InvalidURL("hunter2 s3cret"), OSError, r"invalid URL https://\*\*\*@example.com"),
+        (HTTPException("hunter2 s3cret"), OSError, r"invalid response from https://\*\*\*@"),
+    ],
+)
+def test_download_file_error_hides_secrets(
+    tmp_path: Path, effect: Exception | None, error: type[Exception], match: str
+) -> None:
+    with patch_copy(effect), pytest.raises(error, match=match) as info:
+        download_file(PRIVATE_URL, tmp_path / "data.csv", sha256="0" * 64, retries=0)
+    output = "".join(traceback.format_exception(info.value))
+    assert "hunter2" not in output
+    assert "s3cret" not in output
+
+
+def test_download_file_invalid_url_hides_secrets(tmp_path: Path) -> None:
+    # A variable, so the source lines of the traceback do not hold the secret.
+    url = PRIVATE_URL.removeprefix("https://user:hunter2@example.com/")
+    with pytest.raises(ValueError, match=r"unknown url type: 'data.csv\?\*\*\*'") as info:
+        download_file(url, tmp_path / "data.csv", sha256=SHA256)
+    assert "s3cret" not in "".join(traceback.format_exception(info.value))
 
 
 def test_download_file_writes_nothing_to_the_standard_streams(
