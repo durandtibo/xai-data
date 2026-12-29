@@ -8,6 +8,7 @@ from rich.text import Text
 
 from xaidata.utils.render import (
     RichColorFormatter,
+    color_displays,
     log_renderable,
     make_panel,
     make_table,
@@ -181,3 +182,42 @@ def test_rich_color_formatter_default_stream(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr("sys.stderr", Terminal())
     record = make_record(renderable=Text("x", style="red"))
     assert RichColorFormatter().format(record) == "\n\x1b[31mx\x1b[0m"
+
+
+####################################
+#     Tests for color_displays     #
+####################################
+
+
+@pytest.fixture
+def logger() -> logging.Logger:
+    logger = logging.getLogger("test_color_displays")
+    logger.handlers = [logging.StreamHandler(Terminal())]
+    return logger
+
+
+def test_color_displays(logger: logging.Logger) -> None:
+    color_displays(logger)
+    record = make_record(renderable=Text("x", style="red"))
+    assert logger.handlers[0].format(record) == "\n\x1b[31mx\x1b[0m"
+
+
+def test_color_displays_keeps_formatter(logger: logging.Logger) -> None:
+    logger.handlers[0].setFormatter(logging.Formatter("%(levelname)s %(message)s"))
+    color_displays(logger)
+    assert logger.handlers[0].format(make_record()) == "INFO plain"
+
+
+def test_color_displays_other_handler() -> None:
+    logger = logging.getLogger("test_color_displays_other_handler")
+    handler = logging.NullHandler()
+    logger.handlers = [handler]
+    color_displays(logger)
+    assert handler.formatter is None
+
+
+def test_color_displays_root_logger(monkeypatch: pytest.MonkeyPatch) -> None:
+    handler = logging.StreamHandler(Terminal())
+    monkeypatch.setattr(logging.getLogger(), "handlers", [handler])
+    color_displays()
+    assert isinstance(handler.formatter, RichColorFormatter)

@@ -164,10 +164,10 @@ def test_show_overview_registered_dataset(caplog: pytest.LogCaptureFixture) -> N
     register_dataset(ToyDataset)
     caplog.set_level(logging.INFO)
     show_overview()
-    assert "\ntoy " in caplog.text
+    assert "\n  toy " in caplog.text
 
 
 def test_show_overview(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO)
     show_overview()
-    assert "\ncompas " in caplog.text
+    assert "\n  compas " in caplog.text

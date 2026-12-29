@@ -12,10 +12,11 @@ from coola.equality import objects_are_equal
 from coola.validation import validate_in
 
 from xaidata.core.check import check_frame
-from xaidata.core.display import make_summary
+from xaidata.core.display import build_summary
 from xaidata.core.info import Column
 from xaidata.utils.columns import sort_columns
 from xaidata.utils.dtype import describe_dtype
+from xaidata.utils.render import log_renderable
 from xaidata.utils.rows import sort_rows
 
 if TYPE_CHECKING:
@@ -311,4 +312,4 @@ class RawData:
 
             ```
         """
-        logger.info("%s", make_summary(self))
+        log_renderable(logger, build_summary(self))
