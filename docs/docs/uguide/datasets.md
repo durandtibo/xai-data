@@ -125,6 +125,8 @@ UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0
 `covtype.info` of the archive also asks to keep the copyright notice of Jock A. Blackard and Colorado
 State University.
 
+The descriptions and units of the columns follow `covtype.info`.
+
 ```pycon
 >>> from xaidata.datasets import fetch_dataset
 >>> raw = fetch_dataset("covertype")  # doctest: +SKIP
