@@ -124,10 +124,12 @@ def format_summary(raw: RawData) -> str:
 def format_overview(info: DatasetInfo) -> str:
     r"""Format what a dataset declares.
 
-    It gives the number of rows if it is declared, the targets and their
-    tasks, the license, the source if it is declared and a table of the
-    columns with their types and roles, and their descriptions if at
-    least one column has one, in the order of the declaration. Nothing is downloaded or read.
+    It gives the number of rows if it is declared, the targets with their
+    tasks and positive classes, the license, the source if it is declared
+    and a table of the columns with their types and roles, in the order of
+    the declaration. The levels, the codes of missing values and the
+    descriptions are shown if at least one column has one. Nothing is
+    downloaded or read.
 
     Args:
         info: The declaration of the dataset.
