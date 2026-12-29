@@ -1,13 +1,14 @@
 # Checking a dataset
 
 `check` says whether the data is the one that the dataset declares. It reads the Parquet file, so the
-dataset has to be downloaded, and it downloads and writes nothing. `show` logs one line per check,
-with a `✓` if it passed and a `✗` otherwise:
+dataset has to be downloaded, and it downloads and writes nothing. `format_check_report` gives one
+line per check, with a `✓` if it passed and a `✗` otherwise:
 
 ```pycon
 >>> from xaidata.datasets import get_dataset_class
+>>> from xaidata.display import format_check_report
 >>> report = get_dataset_class("fico_heloc")().check()  # doctest: +SKIP
->>> report.show()  # doctest: +SKIP
+>>> print(format_check_report(report))  # doctest: +SKIP
 >>> report.passed  # doctest: +SKIP
 True
 

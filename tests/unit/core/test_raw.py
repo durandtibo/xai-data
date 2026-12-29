@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import logging
 import traceback
 from dataclasses import FrozenInstanceError, replace
 from typing import Any
@@ -206,12 +205,6 @@ def test_raw_data_feature_names_unknown_type() -> None:
 def test_raw_data_feature_names_unknown_role() -> None:
     with pytest.raises(ValueError, match=r"'id' is not a valid ColumnRole"):
         make_raw().feature_names(exclude_roles=("id",))
-
-
-def test_raw_data_show_summary(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO)
-    make_typed_raw().show_summary()
-    assert "1 rows, 8 columns" in caplog.text
 
 
 def test_raw_data_frozen() -> None:

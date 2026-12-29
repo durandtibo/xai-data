@@ -41,10 +41,11 @@ data directory: give `data_dir` or set the environment variable `XAI_DATA_DIR`.
 
 ```pycon
 >>> from xaidata.datasets import fetch_dataset
+>>> from xaidata.display import format_summary
 >>> raw = fetch_dataset("fico_heloc", data_dir="~/data")  # doctest: +SKIP
 >>> features = raw.frame.select(raw.feature_names())  # doctest: +SKIP
 >>> target = raw.frame[raw.target_names[0]]  # doctest: +SKIP
->>> raw.show_summary()  # doctest: +SKIP
+>>> print(format_summary(raw))  # doctest: +SKIP
 
 ```
 

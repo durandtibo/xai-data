@@ -38,7 +38,7 @@ It has three deliberate exceptions, where another property wins:
 - **Markers of missing values stay in the frame** (-7, -8 and -9 of FICO HELOC look like numbers),
   because the values are the ones of the source. `replace_missing_values` replaces them.
 
-`show_summary` is an explicit request to describe the data: it gives ranges and target counts, so it
+`format_summary` is an explicit request to describe the data: it gives ranges and target counts, so it
 is not covered by this property.
 
 ### 1.2 The data
@@ -86,7 +86,7 @@ is not covered by this property.
 | Configurable directory | The data directory is the argument, else `XAI_DATA_DIR`. There is no default.                       | `get_data_dir`                 | yes         |
 | Light                  | Importing the package imports no optional library, and a plain install loads every dataset.         | lazy imports, package checks   | yes         |
 | Extensible             | A new dataset is one class with `info`, `files` and `read`.                                         | `BaseDataset`, the registry    | yes         |
-| Layered                | `datasets` uses `core`, which uses `utils`, never the reverse.                                      | import-linter                  | yes         |
+| Layered                | `display` uses `datasets`, then `core`, then `utils`, never the reverse.                            | import-linter                  | yes         |
 
 ### 1.6 Not guaranteed, and documented as such
 
@@ -98,7 +98,7 @@ is not covered by this property.
   `force=True`.
 - **That every damaged file is reported.** `polars` can abort the process on a corrupted file.
 - **That a second source is right,** and **the availability of a source**.
-- **Unique rows.** Duplicates of the source are kept and counted by `show_summary`.
+- **Unique rows.** Duplicates of the source are kept and counted by `format_summary`.
 - **The immutability of the frame.** `RawData` does not see a change made in place.
 - **The order and the files of the source.** They are not kept, so a split that a source makes by
   file or by position is lost (§4.6).

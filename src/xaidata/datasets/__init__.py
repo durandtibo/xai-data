@@ -23,7 +23,6 @@ __all__ = [
     "get_dataset_class",
     "list_datasets",
     "register_dataset",
-    "show_overview",
 ]
 
 from xaidata.datasets.california import CaliforniaHousingDataset
@@ -35,5 +34,4 @@ from xaidata.datasets.registry import (
     get_dataset_class,
     list_datasets,
     register_dataset,
-    show_overview,
 )

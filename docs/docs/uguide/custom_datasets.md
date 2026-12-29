@@ -49,7 +49,8 @@ hexadecimal characters:
 
 `register_dataset` raises a `TypeError` for an object that is not a subclass of `BaseDataset` or that
 does not implement `read`. Once registered, the dataset is used by its name with `fetch_dataset`, listed by `list_datasets` and
-shown by `show_overview`, for as long as the process runs.
+part of the
+catalog of `format_catalog()`, for as long as the process runs.
 
 :warning: A dataset chooses the URLs that are downloaded and runs the Python code of `read`: only
 use dataset classes from a source that you trust, see the

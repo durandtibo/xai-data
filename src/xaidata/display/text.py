@@ -1,0 +1,170 @@
+r"""Contain the summary of a dataset, the catalog of the datasets and the
+report of the checks, in plain text.
+
+The license and the other information given here may be inaccurate or
+out of date: check the original source, and that its terms allow your
+use case.
+"""
+
+from __future__ import annotations
+
+__all__ = ["format_catalog", "format_check_report", "format_summary"]
+
+from typing import TYPE_CHECKING
+
+from xaidata.display.stats import compute_catalog, compute_summary, resolve_infos
+from xaidata.utils.table import format_table
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from xaidata.core.check import CheckReport
+    from xaidata.core.info import DatasetInfo
+    from xaidata.core.raw import RawData
+
+
+def format_summary(raw: RawData) -> str:
+    r"""Format the summary of a dataset.
+
+    It gives the number of rows and columns, the number of duplicated
+    rows (the copies of a row beyond the first one, which a random split
+    can put in both parts), the targets, the license, the source if it is
+    declared and, for each column, its type in ``polars`` and its column type
+    (``categorical``, ...), its numbers of nulls, of missing values
+    (nulls and codes of ``missing_codes``) and of distinct values
+    and, for numbers and dates, its minimum and maximum. For each target
+    with a task, the task is shown and, for a classification, the number
+    of rows of each level, and of nulls if the target has some. Apart
+    from these minima and maxima and the levels of these targets, no
+    value of the data is shown.
+
+    Args:
+        raw: The dataset.
+
+    Returns:
+        The summary, on several lines.
+
+    Example:
+        ```pycon
+        >>> import polars as pl
+        >>> from xaidata.core import Column, DatasetInfo, RawData
+        >>> from xaidata.display import format_summary
+        >>> info = DatasetInfo(
+        ...     license="CC0 1.0", name="toy", columns={"age": Column(pl.Int64, "numerical")}
+        ... )
+        >>> raw = RawData(pl.DataFrame({"age": [20]}), info)
+        >>> summary = format_summary(raw)
+
+        ```
+    """
+    stats = compute_summary(raw)
+    rows = [
+        [
+            column.name,
+            column.dtype,
+            column.column_type,
+            str(column.nulls),
+            str(column.missing),
+            str(column.distinct),
+            column.minimum,
+            column.maximum,
+        ]
+        for column in stats.columns
+    ]
+    numbers = ("nulls", "missing", "distinct", "min", "max")
+    return "\n".join(
+        [
+            f"{stats.num_rows:,} rows, {stats.num_columns} columns",
+            f"duplicated rows: {stats.num_duplicated_rows:,}",
+            f"targets: {', '.join(raw.target_names)}",
+            *stats.tasks,
+            f"license: {raw.info.license}",
+            *([] if raw.info.source is None else [f"source: {raw.info.source}"]),
+            "The license may be inaccurate or out of date: check the original source.",
+            format_table(["column", "type", "column type", *numbers], rows, right=numbers),
+        ]
+    )
+
+
+def format_catalog(infos: Iterable[DatasetInfo] | None = None) -> str:
+    r"""Format the catalog of datasets from what they declare.
+
+    Nothing is downloaded or read. For each dataset, it gives its name,
+    its numbers of rows, of features and of leaking columns and the
+    task of each target, then, below the table, its license and the
+    source if it is declared. The number of features is the one of
+    ``feature_names``. The leaking columns are the ones that it leaves
+    out only because of their ``leakage`` role.
+
+    Args:
+        infos: The declarations of the datasets. ``None`` means the
+            ones of the registered datasets.
+
+    Returns:
+        The catalog, on several lines.
+
+    Example:
+        ```pycon
+        >>> import polars as pl
+        >>> from xaidata.core import Column, DatasetInfo
+        >>> from xaidata.display import format_catalog
+        >>> info = DatasetInfo(
+        ...     license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64, "numerical")}
+        ... )
+        >>> catalog = format_catalog([info])
+
+        ```
+    """
+    infos = resolve_infos(infos)
+    rows = [
+        [
+            row.name,
+            "" if row.num_rows is None else f"{row.num_rows:,}",
+            str(row.num_features),
+            str(row.num_leaking),
+            ", ".join(row.tasks),
+        ]
+        for row in compute_catalog(infos)
+    ]
+    licenses = []
+    for info in infos:
+        licenses.append(f"license of {info.name}: {info.license}")
+        if info.source is not None:
+            licenses.append(f"source of {info.name}: {info.source}")
+    numbers = ("rows", "features", "leaking")
+    return "\n".join(
+        [
+            "The licenses may be inaccurate or out of date: check the original sources.",
+            format_table(["dataset", *numbers, "tasks"], rows, right=numbers),
+            *licenses,
+        ]
+    )
+
+
+def format_check_report(report: CheckReport) -> str:
+    r"""Format the report of the checks of a dataset.
+
+    It gives the number of passed checks and, for each check, a ``✓`` if
+    it passed and a ``✗`` otherwise, its name and its detail.
+
+    Args:
+        report: The report.
+
+    Returns:
+        The display, on several lines.
+
+    Example:
+        ```pycon
+        >>> from xaidata.core import CheckReport, CheckResult
+        >>> from xaidata.display import format_check_report
+        >>> report = CheckReport("toy", (CheckResult("rows", passed=True, detail="1"),))
+        >>> text = format_check_report(report)
+
+        ```
+    """
+    rows = [
+        ["✓" if result.passed else "✗", result.name, result.detail] for result in report.results
+    ]
+    passed = sum(result.passed for result in report.results)
+    title = f"{report.dataset}: {passed} of {len(report.results)} checks passed"
+    return f"{title}\n{format_table(['', 'check', 'detail'], rows)}"

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import logging
 from dataclasses import FrozenInstanceError
 from datetime import UTC, datetime
 from typing import Any
@@ -80,12 +79,6 @@ def test_check_report_raise_if_failed_every_failure() -> None:
         r"\(rows: 1, expected 2; targets: y: missing\)$",
     ):
         report.raise_if_failed()
-
-
-def test_check_report_show(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO)
-    CheckReport("fake", (PASSED, FAILED_TARGETS)).show()
-    assert "fake: 1 of 2 checks passed" in caplog.text
 
 
 #####################################################

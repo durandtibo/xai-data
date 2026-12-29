@@ -42,6 +42,7 @@ nav:
       - refs/index.md
       - refs/core.md
       - refs/datasets.md
+      - refs/display.md
       - refs/utils.md
   - GitHub: https://github.com/durandtibo/xai-tabular-data
 

@@ -41,8 +41,10 @@ fails for a temporary reason, such as a timeout or a server error, is tried agai
 
 - the URL and the destination of each download, and the size and duration of the saved file,
 - whether a dataset is already in the cache or has to be built, and the path of its Parquet file,
-- the reading, checking, saving and loading of the data, with its number of rows and columns,
-- the output of `show`, `show_summary` and `show_overview`.
+- the reading, checking, saving and loading of the data, with its number of rows and columns.
+
+The displays of `xaidata.display` are not logged: they return a `str`, which can be logged under the
+logger of your choice, for example `logger.info("\n%s", format_summary(raw))`.
 
 A failed download attempt that is tried again is logged at the `WARNING` level, so it is shown even
 if `logging` is not configured. The `DEBUG` level adds where the data directory comes from, the verified digests, the number of
