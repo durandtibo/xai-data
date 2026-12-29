@@ -25,8 +25,9 @@ __all__ = [
     "format_summary",
     "print_catalog",
     "print_check_report",
+    "print_overview",
     "print_summary",
 ]
 
-from xaidata.display.rich import print_catalog, print_check_report, print_summary
+from xaidata.display.rich import print_catalog, print_check_report, print_overview, print_summary
 from xaidata.display.text import format_catalog, format_check_report, format_summary

@@ -1,5 +1,9 @@
-r"""Contain the display of the summary of a dataset, of the catalog of
-the datasets and of the report of the checks, with ``rich``.
+r"""Contain the display of the overview and of the summary of a dataset,
+of the catalog of the datasets and of the report of the checks, with
+``rich``.
+
+Each display is a panel with a bold title, and its parts are in panels
+of their own. The labels, the headers and the values are colored.
 
 ``rich`` is an optional dependency: the functions of this module raise a
 ``MissingPackageError`` if it is not installed.
@@ -11,7 +15,7 @@ use case.
 
 from __future__ import annotations
 
-__all__ = ["print_catalog", "print_check_report", "print_summary"]
+__all__ = ["print_catalog", "print_check_report", "print_overview", "print_summary"]
 
 from typing import TYPE_CHECKING
 
@@ -22,7 +26,7 @@ from xaidata.display.stats import compute_catalog, compute_summary, resolve_info
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from rich.console import Console
+    from rich.console import Console, RenderableType
 
     from xaidata.core.check import CheckReport
     from xaidata.core.info import DatasetInfo
@@ -40,8 +44,10 @@ if TYPE_CHECKING or is_rich_available():  # pragma: no cover
 def print_summary(raw: RawData, *, console: Console | None = None) -> None:
     r"""Display the summary of a dataset with ``rich``.
 
-    It shows what ``format_summary`` gives, in a panel. The numbers of
-    nulls and of missing values that are not zero are highlighted.
+    It shows what ``format_summary`` gives, in a panel with the
+    information about the dataset and the table of its columns. The
+    numbers of nulls and of missing values that are not zero are
+    highlighted.
 
     Args:
         raw: The dataset.
@@ -69,19 +75,19 @@ def print_summary(raw: RawData, *, console: Console | None = None) -> None:
     check_rich()
     stats = compute_summary(raw)
     lines = [
-        f"{stats.num_rows:,} rows, {stats.num_columns} columns",
-        f"duplicated rows: {stats.num_duplicated_rows:,}",
-        f"targets: {', '.join(raw.target_names)}",
-        *stats.tasks,
-        f"license: {raw.info.license}",
-        *([] if raw.info.source is None else [f"source: {raw.info.source}"]),
-        "The license may be inaccurate or out of date: check the original source.",
+        Text(f"{stats.num_rows:,} rows, {stats.num_columns} columns", style="bold"),
+        _make_field("duplicated rows", f"{stats.num_duplicated_rows:,}"),
+        _make_field("targets", ", ".join(raw.target_names)),
+        *(_make_field(*task.split(": ", maxsplit=1)) for task in stats.tasks),
+        _make_field("license", raw.info.license),
+        *([] if raw.info.source is None else [_make_field("source", raw.info.source)]),
+        _make_warning("The license may be inaccurate or out of date: check the original source."),
     ]
-    table = Table(box=SIMPLE_HEAD, pad_edge=False, collapse_padding=True)
-    table.add_column("column", overflow="fold")
+    table = _make_table()
+    table.add_column("column", style="bold", overflow="fold")
     # The types and the counts are short, so they are not wrapped: the other columns give the space.
-    for name in ("type", "column type"):
-        table.add_column(name, overflow="fold", no_wrap=True)
+    for name, style in (("type", "green"), ("column type", "magenta")):
+        table.add_column(name, style=style, overflow="fold", no_wrap=True)
     for name in ("nulls", "missing", "distinct"):
         table.add_column(name, justify="right", overflow="fold", no_wrap=True)
     for name in ("min", "max"):
@@ -97,13 +103,72 @@ def print_summary(raw: RawData, *, console: Console | None = None) -> None:
             Text(column.minimum),
             Text(column.maximum),
         )
-    (console or get_console()).print(
-        Panel(
-            Group(*(Text(line) for line in lines), table),
-            title=Text(raw.info.name),
-            title_align="left",
-            expand=False,
+    _print_panel(
+        _make_title("dataset", raw.info.name),
+        _make_box("info", Group(*lines)),
+        _make_box("columns", table),
+        console=console,
+    )
+
+
+def print_overview(info: DatasetInfo, *, console: Console | None = None) -> None:
+    r"""Display the overview of a dataset from what it declares, with
+    ``rich``.
+
+    It shows the number of rows if it is declared, the targets and their
+    tasks, the license, the source if it is declared and a table of the
+    columns with their types and roles, in the order of the
+    declaration. Nothing is downloaded or read.
+
+    Args:
+        info: The declaration of the dataset.
+        console: The console to write to. ``None`` means the current
+            console of ``rich``.
+
+    Raises:
+        MissingPackageError: if ``rich`` is not installed.
+
+    Example:
+        ```pycon
+        >>> from io import StringIO
+        >>> import polars as pl
+        >>> from rich.console import Console
+        >>> from xaidata.core import Column, DatasetInfo
+        >>> from xaidata.display import print_overview
+        >>> info = DatasetInfo(
+        ...     license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64, "numerical")}
+        ... )
+        >>> print_overview(info, console=Console(file=StringIO()))
+
+        ```
+    """
+    check_rich()
+    tasks = info.tasks
+    targets = ", ".join(f"{name} ({tasks[name]})" for name in info.targets)
+    lines = [
+        *([] if info.num_rows is None else [_make_field("rows", f"{info.num_rows:,}")]),
+        _make_field("targets", targets or "none"),
+        _make_field("license", info.license),
+        *([] if info.source is None else [_make_field("source", info.source)]),
+        _make_warning("The license may be inaccurate or out of date: check the original source."),
+    ]
+    table = _make_table()
+    table.add_column("column", style="bold", overflow="fold")
+    table.add_column("type", style="green", overflow="fold", no_wrap=True)
+    table.add_column("column type", style="magenta", overflow="fold", no_wrap=True)
+    table.add_column("roles", style="yellow", overflow="fold")
+    for name, column in info.columns.items():
+        table.add_row(
+            Text(name),
+            Text(info.schema[name].base_type().__name__),
+            Text(str(column.type or "")),
+            Text(", ".join(column.roles)),
         )
+    _print_panel(
+        _make_title("dataset", info.name),
+        _make_box("info", Group(*lines)),
+        _make_box("columns", table),
+        console=console,
     )
 
 
@@ -112,8 +177,9 @@ def print_catalog(
 ) -> None:
     r"""Display the catalog of datasets with ``rich``.
 
-    It shows what ``format_catalog`` gives, in a panel. Nothing is
-    downloaded or read.
+    It shows what ``format_catalog`` gives, in a panel with the table of
+    the datasets and their licenses. The numbers of leaking columns that
+    are not zero are highlighted. Nothing is downloaded or read.
 
     Args:
         infos: The declarations of the datasets. ``None`` means the
@@ -135,32 +201,32 @@ def print_catalog(
     """
     check_rich()
     infos = resolve_infos(infos)
-    table = Table(box=SIMPLE_HEAD, pad_edge=False, collapse_padding=True)
-    table.add_column("dataset", overflow="fold")
+    table = _make_table()
+    table.add_column("dataset", style="bold", overflow="fold")
     for name in ("rows", "features", "leaking"):
         table.add_column(name, justify="right", overflow="fold")
-    table.add_column("tasks", overflow="fold")
+    table.add_column("tasks", style="magenta", overflow="fold")
     for row in compute_catalog(infos):
         table.add_row(
             Text(row.name),
             Text("" if row.num_rows is None else f"{row.num_rows:,}"),
             Text(str(row.num_features)),
-            Text(str(row.num_leaking)),
+            _make_count(row.num_leaking),
             Text(", ".join(row.tasks)),
         )
     lines = []
     for info in infos:
-        lines.append(f"license of {info.name}: {info.license}")
+        lines.append(_make_field(f"license of {info.name}", info.license))
         if info.source is not None:
-            lines.append(f"source of {info.name}: {info.source}")
-    lines.append("The licenses may be inaccurate or out of date: check the original sources.")
-    (console or get_console()).print(
-        Panel(
-            Group(table, *(Text(line) for line in lines)),
-            title=Text("datasets"),
-            title_align="left",
-            expand=False,
-        )
+            lines.append(_make_field(f"source of {info.name}", info.source))
+    lines.append(
+        _make_warning("The licenses may be inaccurate or out of date: check the original sources.")
+    )
+    _print_panel(
+        _make_title("datasets"),
+        _make_box("catalog", table),
+        _make_box("licenses", Group(*lines)),
+        console=console,
     )
 
 
@@ -168,7 +234,8 @@ def print_check_report(report: CheckReport, *, console: Console | None = None) -
     r"""Display the report of the checks of a dataset with ``rich``.
 
     It shows what ``format_check_report`` gives, in a panel that is green
-    if all the checks passed and red otherwise.
+    if all the checks passed and red otherwise. The details of the failed
+    checks are red.
 
     Args:
         report: The report.
@@ -190,21 +257,163 @@ def print_check_report(report: CheckReport, *, console: Console | None = None) -
         ```
     """
     check_rich()
-    table = Table(box=SIMPLE_HEAD)
+    table = _make_table()
     table.add_column("")
-    table.add_column("check", overflow="fold")
+    table.add_column("check", style="bold", overflow="fold")
     table.add_column("detail", overflow="fold")
     for result in report.results:
-        mark = Text("✓", style="green") if result.passed else Text("✗", style="red")
-        table.add_row(mark, Text(result.name), Text(result.detail))
+        mark = Text("✓", style="bold green") if result.passed else Text("✗", style="bold red")
+        detail = Text(result.detail, style="" if result.passed else "red")
+        table.add_row(mark, Text(result.name), detail)
     passed = sum(result.passed for result in report.results)
-    title = Text(f"{report.dataset}: {passed} of {len(report.results)} checks passed")
+    color = "green" if report.passed else "red"
+    title = _make_title(report.dataset)
+    title.append(f": {passed} of {len(report.results)} checks passed", style=f"bold {color}")
+    _print_panel(title, table, border_style=color, console=console)
+
+
+def _make_title(label: str, name: str = "") -> Text:
+    r"""Make the title of the panel of a display.
+
+    Args:
+        label: The first part of the title, in bold.
+        name: The name shown after it, in bold cyan. It is left out if it
+            is empty.
+
+    Returns:
+        The title.
+
+    Example:
+        ```pycon
+        >>> from xaidata.display.rich import _make_title
+        >>> _make_title("dataset", "toy").plain
+        'dataset toy'
+
+        ```
+    """
+    title = Text(label, style="bold")
+    if name:
+        title.append(" ")
+        title.append(name, style="bold cyan")
+    return title
+
+
+def _make_field(label: str, value: str) -> Text:
+    r"""Make a line that gives the value of a label.
+
+    Args:
+        label: The label, in bold cyan.
+        value: The value, shown as it is: it is not read as markup.
+
+    Returns:
+        The line ``label: value``.
+
+    Example:
+        ```pycon
+        >>> from xaidata.display.rich import _make_field
+        >>> _make_field("rows", "3").plain
+        'rows: 3'
+
+        ```
+    """
+    return Text.assemble((f"{label}:", "bold cyan"), " ", value)
+
+
+def _make_warning(message: str) -> Text:
+    r"""Make the line of a warning.
+
+    Args:
+        message: The warning.
+
+    Returns:
+        The line, in italic yellow.
+
+    Example:
+        ```pycon
+        >>> from xaidata.display.rich import _make_warning
+        >>> _make_warning("check the source").style
+        'italic yellow'
+
+        ```
+    """
+    return Text(message, style="italic yellow")
+
+
+def _make_table() -> Table:
+    r"""Make an empty table with the style of the displays.
+
+    Returns:
+        The table, without column.
+
+    Example:
+        ```pycon
+        >>> from xaidata.display.rich import _make_table
+        >>> len(_make_table().columns)
+        0
+
+        ```
+    """
+    return Table(
+        box=SIMPLE_HEAD,
+        header_style="bold cyan",
+        show_edge=False,
+        pad_edge=False,
+        collapse_padding=True,
+    )
+
+
+def _make_box(title: str, content: RenderableType) -> Panel:
+    r"""Make the panel of a part of a display.
+
+    Args:
+        title: The name of the part.
+        content: What the part shows.
+
+    Returns:
+        The panel, with a dim border.
+
+    Example:
+        ```pycon
+        >>> from xaidata.display.rich import _make_box
+        >>> _make_box("info", "text").border_style
+        'dim'
+
+        ```
+    """
+    return Panel(content, title=Text(title), title_align="left", border_style="dim")
+
+
+def _print_panel(
+    title: Text,
+    *parts: RenderableType,
+    border_style: str = "cyan",
+    console: Console | None = None,
+) -> None:
+    r"""Write the panel of a display.
+
+    Args:
+        title: The title of the panel.
+        *parts: What the panel shows, from top to bottom.
+        border_style: The style of the border.
+        console: The console to write to. ``None`` means the current
+            console of ``rich``.
+
+    Example:
+        ```pycon
+        >>> from io import StringIO
+        >>> from rich.console import Console
+        >>> from rich.text import Text
+        >>> from xaidata.display.rich import _print_panel
+        >>> _print_panel(Text("title"), "text", console=Console(file=StringIO()))
+
+        ```
+    """
     (console or get_console()).print(
         Panel(
-            table,
+            Group(*parts),
             title=title,
             title_align="left",
-            border_style="green" if report.passed else "red",
+            border_style=border_style,
             expand=False,
         )
     )

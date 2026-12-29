@@ -108,6 +108,13 @@ def test_main_shows_the_catalog(tmp_path: Path) -> None:
 
 
 @rich_available
+def test_main_shows_the_overview_of_each_dataset(tmp_path: Path) -> None:
+    console = make_console()
+    main(data_dir=tmp_path, console=console)
+    assert "dataset fico_heloc" in read_output(console)
+
+
+@rich_available
 def test_main_shows_the_datasets_on_the_disk(tmp_path: Path) -> None:
     make_toy_dataset(tmp_path, pl.DataFrame({"x": [1]}))
     console = make_console()
@@ -127,6 +134,14 @@ def test_main_without_data_dir(
     caplog.set_level(logging.INFO)
     main(console=make_console())
     assert "Set XAI_DATA_DIR to also show the datasets on the disk" in caplog.text
+
+
+@rich_available
+def test_main_without_data_dir_shows_the_overviews(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("XAI_DATA_DIR")
+    console = make_console()
+    main(console=console)
+    assert "dataset compas" in read_output(console)
 
 
 @rich_available

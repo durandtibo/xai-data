@@ -17,6 +17,7 @@ from xaidata.display import (
     format_summary,
     print_catalog,
     print_check_report,
+    print_overview,
     print_summary,
 )
 
@@ -92,6 +93,17 @@ def test_print_check_report_shows_the_values_of_format_check_report(
     assert value in capture(lambda: print_check_report(report))
 
 
+####################################
+#     Tests for print_overview     #
+####################################
+
+
+@rich_available
+@pytest.mark.parametrize("value", ["california_housing", "20,640", "MedInc", "Float64"])
+def test_print_overview_shows_the_declaration(value: str) -> None:
+    assert value in capture(lambda: print_overview(CaliforniaHousingDataset.info))
+
+
 ##################################
 #     Tests without ``rich``     #
 ##################################
@@ -101,6 +113,12 @@ def test_print_check_report_shows_the_values_of_format_check_report(
 def test_print_summary_without_rich(raw: RawData) -> None:
     with pytest.raises(MissingPackageError, match=r"rich"):
         print_summary(raw)
+
+
+@rich_not_available
+def test_print_overview_without_rich() -> None:
+    with pytest.raises(MissingPackageError, match=r"rich"):
+        print_overview(CaliforniaHousingDataset.info)
 
 
 @rich_not_available

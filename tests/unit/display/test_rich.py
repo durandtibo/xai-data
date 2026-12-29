@@ -11,10 +11,23 @@ from coola.utils.imports import MissingPackageError, is_rich_available
 from tests.conftest import rich_available
 from xaidata.core import CheckReport, CheckResult, Column, DatasetInfo, RawData
 from xaidata.datasets import list_datasets
-from xaidata.display.rich import _make_count, print_catalog, print_check_report, print_summary
+from xaidata.display.rich import (
+    _make_box,
+    _make_count,
+    _make_field,
+    _make_table,
+    _make_title,
+    _make_warning,
+    _print_panel,
+    print_catalog,
+    print_check_report,
+    print_overview,
+    print_summary,
+)
 
 if is_rich_available():
     from rich.console import Console
+    from rich.text import Text
 
 pytestmark = rich_available
 
@@ -64,21 +77,23 @@ def test_print_summary() -> None:
     console = make_console()
     print_summary(make_raw(), console=console)
     assert get_output(console) == (
-        "╭─ toy ────────────────────────────────────────────────────────────────────╮\n"
-        "│ 3 rows, 2 columns                                                        │\n"
-        "│ duplicated rows: 0                                                       │\n"
-        "│ targets: y                                                               │\n"
-        "│ task of y: binary_classification (0: 1, 1: 2)                            │\n"
-        "│ license: CC0                                                             │\n"
-        "│ source: https://example.com                                              │\n"
-        "│ The license may be inaccurate or out of date: check the original source. │\n"
-        "│                                                                          │\n"
-        "│  column  type   column type  nulls  missing  distinct  min   max         │\n"
-        "│  ───────────────────────────────────────────────────────────────         │\n"
-        "│  age     Int64  numerical        1        1         2   30  2000         │\n"
-        "│  y       Int64  categorical      0        0         2    0     1         │\n"
-        "│                                                                          │\n"
-        "╰──────────────────────────────────────────────────────────────────────────╯\n"
+        "╭─ dataset toy ────────────────────────────────────────────────────────────────╮\n"
+        "│ ╭─ info ───────────────────────────────────────────────────────────────────╮ │\n"
+        "│ │ 3 rows, 2 columns                                                        │ │\n"
+        "│ │ duplicated rows: 0                                                       │ │\n"
+        "│ │ targets: y                                                               │ │\n"
+        "│ │ task of y: binary_classification (0: 1, 1: 2)                            │ │\n"
+        "│ │ license: CC0                                                             │ │\n"
+        "│ │ source: https://example.com                                              │ │\n"
+        "│ │ The license may be inaccurate or out of date: check the original source. │ │\n"
+        "│ ╰──────────────────────────────────────────────────────────────────────────╯ │\n"
+        "│ ╭─ columns ────────────────────────────────────────────────────────────────╮ │\n"
+        "│ │ column  type   column type  nulls  missing  distinct  min   max          │ │\n"
+        "│ │ ───────────────────────────────────────────────────────────────          │ │\n"
+        "│ │ age     Int64  numerical        1        1         2   30  2000          │ │\n"
+        "│ │ y       Int64  categorical      0        0         2    0     1          │ │\n"
+        "│ ╰──────────────────────────────────────────────────────────────────────────╯ │\n"
+        "╰──────────────────────────────────────────────────────────────────────────────╯\n"
     )
 
 
@@ -124,16 +139,18 @@ def test_print_catalog() -> None:
     console = make_console()
     print_catalog([INFO], console=console)
     assert get_output(console) == (
-        "╭─ datasets ─────────────────────────────────────────────────────────────────╮\n"
-        "│                                                                            │\n"
-        "│  dataset  rows  features  leaking  tasks                                   │\n"
-        "│  ──────────────────────────────────────────────────────────                │\n"
-        "│  toy         3         1        0  y: binary_classification                │\n"
-        "│                                                                            │\n"
-        "│ license of toy: CC0                                                        │\n"
-        "│ source of toy: https://example.com                                         │\n"
-        "│ The licenses may be inaccurate or out of date: check the original sources. │\n"
-        "╰────────────────────────────────────────────────────────────────────────────╯\n"
+        "╭─ datasets ─────────────────────────────────────────────────────────────────────╮\n"
+        "│ ╭─ catalog ──────────────────────────────────────────────────────────────────╮ │\n"
+        "│ │ dataset  rows  features  leaking  tasks                                    │ │\n"
+        "│ │ ──────────────────────────────────────────────────────────                 │ │\n"
+        "│ │ toy         3         1        0  y: binary_classification                 │ │\n"
+        "│ ╰────────────────────────────────────────────────────────────────────────────╯ │\n"
+        "│ ╭─ licenses ─────────────────────────────────────────────────────────────────╮ │\n"
+        "│ │ license of toy: CC0                                                        │ │\n"
+        "│ │ source of toy: https://example.com                                         │ │\n"
+        "│ │ The licenses may be inaccurate or out of date: check the original sources. │ │\n"
+        "│ ╰────────────────────────────────────────────────────────────────────────────╯ │\n"
+        "╰────────────────────────────────────────────────────────────────────────────────╯\n"
     )
 
 
@@ -187,12 +204,10 @@ def test_print_check_report() -> None:
     print_check_report(CheckReport("toy", (PASSED, FAILED)), console=console)
     assert get_output(console) == (
         "╭─ toy: 1 of 2 checks passed ─╮\n"
-        "│                             │\n"
-        "│       check    detail       │\n"
-        "│  ─────────────────────      │\n"
-        "│   ✓   rows     3            │\n"
-        "│   ✗   levels   bad          │\n"
-        "│                             │\n"
+        "│    check   detail           │\n"
+        "│ ─────────────────           │\n"
+        "│ ✓  rows    3                │\n"
+        "│ ✗  levels  bad              │\n"
         "╰─────────────────────────────╯\n"
     )
 
@@ -244,3 +259,161 @@ def test_make_count_style(count: int, style: str) -> None:
 
 def test_make_count_text() -> None:
     assert _make_count(12).plain == "12"
+
+
+####################################
+#     Tests for print_overview     #
+####################################
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "dataset toy",
+        "rows: 3",
+        "targets: y (binary_classification)",
+        "license: CC0",
+        "source: https://example.com",
+        "may be inaccurate or out of date",
+    ],
+)
+def test_print_overview_shows_the_declaration(value: str) -> None:
+    console = make_console()
+    print_overview(INFO, console=console)
+    assert value in get_output(console)
+
+
+def test_print_overview_shows_the_roles() -> None:
+    console = make_console()
+    columns = {"sex": Column(pl.String, "categorical", roles=("sensitive",))}
+    print_overview(DatasetInfo(name="toy", license="CC0", columns=columns), console=console)
+    assert "sex     String  categorical  sensitive" in get_output(console)
+
+
+@pytest.mark.parametrize("value", ["rows:", "source:"])
+def test_print_overview_leaves_out_what_is_not_declared(value: str) -> None:
+    console = make_console()
+    print_overview(replace(INFO, num_rows=None, source=None), console=console)
+    assert value not in get_output(console)
+
+
+def test_print_overview_without_target() -> None:
+    console = make_console()
+    columns = {"x": Column(pl.Int64, "numerical")}
+    print_overview(DatasetInfo(name="toy", license="CC0", columns=columns), console=console)
+    assert "targets: none" in get_output(console)
+
+
+def test_print_overview_column_without_type() -> None:
+    console = make_console()
+    columns = {"id": Column(pl.Int64, roles=("identifier",))}
+    print_overview(DatasetInfo(name="toy", license="CC0", columns=columns), console=console)
+    assert "id      Int64               identifier" in get_output(console)
+
+
+def test_print_overview_uses_colors() -> None:
+    console = make_console(color=True)
+    print_overview(INFO, console=console)
+    assert "\x1b[1;36mlicense:" in get_output(console)
+
+
+def test_print_overview_default_console() -> None:
+    console = make_console()
+    with patch(f"{MODULE}.get_console", return_value=console):
+        print_overview(INFO)
+    assert "dataset toy" in get_output(console)
+
+
+def test_print_overview_without_rich() -> None:
+    with (
+        patch(f"{MODULE}.check_rich", side_effect=MissingPackageError("rich is missing")),
+        pytest.raises(MissingPackageError, match=r"rich is missing"),
+    ):
+        print_overview(INFO)
+
+
+#################################
+#     Tests for _make_title     #
+#################################
+
+
+def test_make_title() -> None:
+    assert _make_title("dataset", "toy").plain == "dataset toy"
+
+
+def test_make_title_without_name() -> None:
+    assert _make_title("datasets").plain == "datasets"
+
+
+#################################
+#     Tests for _make_field     #
+#################################
+
+
+def test_make_field_text() -> None:
+    assert _make_field("rows", "[red]3[/red]").plain == "rows: [red]3[/red]"
+
+
+def test_make_field_label_style() -> None:
+    assert _make_field("rows", "3").spans[0].style == "bold cyan"
+
+
+###################################
+#     Tests for _make_warning     #
+###################################
+
+
+def test_make_warning_text() -> None:
+    assert _make_warning("careful").plain == "careful"
+
+
+def test_make_warning_style() -> None:
+    assert _make_warning("careful").style == "italic yellow"
+
+
+#################################
+#     Tests for _make_table     #
+#################################
+
+
+def test_make_table_header_style() -> None:
+    assert _make_table().header_style == "bold cyan"
+
+
+def test_make_table_has_no_column() -> None:
+    assert len(_make_table().columns) == 0
+
+
+###############################
+#     Tests for _make_box     #
+###############################
+
+
+def test_make_box() -> None:
+    console = make_console(width=12)
+    console.print(_make_box("info", "text"))
+    assert get_output(console) == "╭─ info ───╮\n│ text     │\n╰──────────╯\n"
+
+
+##################################
+#     Tests for _print_panel     #
+##################################
+
+
+def test_print_panel() -> None:
+    console = make_console()
+    _print_panel(Text("title"), "first", "second", console=console)
+    assert get_output(console) == "╭─ title ─╮\n│ first   │\n│ second  │\n╰─────────╯\n"
+
+
+def test_print_panel_border_style() -> None:
+    console = make_console(color=True)
+    _print_panel(Text("title"), "text", border_style="red", console=console)
+    assert get_output(console).startswith("\x1b[31m╭")
+
+
+def test_print_panel_default_console() -> None:
+    console = make_console()
+    with patch(f"{MODULE}.get_console", return_value=console):
+        _print_panel(Text("title"), "text")
+    assert "text" in get_output(console)

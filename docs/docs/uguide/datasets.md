@@ -172,13 +172,15 @@ and the range of the numbers and dates:
 
 ```
 
-`print_catalog` and `print_summary` show the same information with colors and tables. They need
+`print_catalog` and `print_summary` show the same information with colors and tables, and
+`print_overview` shows what one dataset declares, with the roles of its columns. They need
 [`rich`](https://github.com/Textualize/rich), which `pip install xaidata[rich]` installs, and write to
 the current console of `rich`, or to the one given by `console`:
 
 ```pycon
->>> from xaidata.display import print_catalog, print_summary
+>>> from xaidata.display import print_catalog, print_overview, print_summary
 >>> print_catalog()  # doctest: +SKIP
+>>> print_overview(raw.info)  # doctest: +SKIP
 >>> print_summary(raw)  # doctest: +SKIP
 
 ```

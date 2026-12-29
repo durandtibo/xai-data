@@ -1,15 +1,15 @@
-r"""Show the catalog of the datasets and the ones that are on the disk.
+r"""Show the catalog of the datasets and an overview of each one.
 
 It displays, with ``rich``, a catalog that compares the datasets, then,
-for each dataset that is already in the data directory, the report of the
-checks of its data and its summary. The other datasets are only named.
-Nothing is downloaded.
+for each dataset, the overview of what it declares. For a dataset that
+is already in the data directory, the report of the checks of its data
+and its summary follow. Nothing is downloaded.
 
 Run it from the root of the repository, with the ``dev`` dependency
 group, which ``uv run`` installs by default and which has ``rich``. The
 data directory is given by ``XAI_DATA_DIR``, in the environment or in a
-``.env`` file of the current working directory. Without it, only the
-catalog is shown:
+``.env`` file of the current working directory. Without it, no data is
+read:
 
 ```shell
 uv run python examples/datasets_overview.py
@@ -33,7 +33,12 @@ from dotenv import load_dotenv
 
 from xaidata.core.data_dir import DATA_DIR_ENV_VAR
 from xaidata.datasets import get_dataset_class, list_datasets
-from xaidata.display import print_catalog, print_check_report, print_summary
+from xaidata.display import (
+    print_catalog,
+    print_check_report,
+    print_overview,
+    print_summary,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -83,8 +88,8 @@ def main(*, data_dir: Path | str | None = None, console: Console | None = None) 
 
     Args:
         data_dir: The directory of the datasets, see ``get_data_dir``.
-            If it is ``None`` and ``XAI_DATA_DIR`` is not set, only the
-            catalog is shown.
+            If it is ``None`` and ``XAI_DATA_DIR`` is not set, only what
+            the datasets declare is shown.
         console: The console to write to. ``None`` means the current
             console of ``rich``.
 
@@ -101,11 +106,14 @@ def main(*, data_dir: Path | str | None = None, console: Console | None = None) 
         ```
     """
     print_catalog(console=console)
-    if data_dir is None and not os.environ.get(DATA_DIR_ENV_VAR):
+    has_data_dir = data_dir is not None or bool(os.environ.get(DATA_DIR_ENV_VAR))
+    if not has_data_dir:
         logger.info("Set %s to also show the datasets on the disk", DATA_DIR_ENV_VAR)
-        return
     for name in list_datasets():
-        show_dataset(get_dataset_class(name)(data_dir=data_dir), console=console)
+        cls = get_dataset_class(name)
+        print_overview(cls.info, console=console)
+        if has_data_dir:
+            show_dataset(cls(data_dir=data_dir), console=console)
 
 
 if __name__ == "__main__":
