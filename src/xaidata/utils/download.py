@@ -169,7 +169,8 @@ def download_file(
         OSError: if the file cannot be downloaded.
         RuntimeError: if the file does not have the expected digest.
             It is not saved.
-        ValueError: if ``retries`` or ``delay`` is negative.
+        ValueError: if ``retries`` or ``delay`` is negative, or if
+            ``url`` is not a URL, for example without a scheme.
 
     Example:
         ```pycon

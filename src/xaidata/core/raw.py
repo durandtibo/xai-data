@@ -147,12 +147,33 @@ class RawData:
 
     @property
     def license(self) -> str:
-        r"""The license of the data, see ``DatasetInfo``."""
+        r"""The license of the data, see ``DatasetInfo``.
+
+        Example:
+            ```pycon
+            >>> import polars as pl
+            >>> from xaidata.core import DatasetInfo, RawData
+            >>> RawData(pl.DataFrame({"age": [20]}), DatasetInfo(license="CC0 1.0")).license
+            'CC0 1.0'
+
+            ```
+        """
         return self.info.license
 
     @property
     def target_names(self) -> tuple[str, ...]:
-        r"""The names of the target columns."""
+        r"""The names of the target columns.
+
+        Example:
+            ```pycon
+            >>> import polars as pl
+            >>> from xaidata.core import DatasetInfo, RawData
+            >>> info = DatasetInfo(license="CC0 1.0", targets=("y",))
+            >>> RawData(pl.DataFrame({"y": [1]}), info).target_names
+            ('y',)
+
+            ```
+        """
         return self.info.targets
 
     @property

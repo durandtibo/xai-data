@@ -55,7 +55,8 @@ def get_data_dir(data_dir: Path | str | None = None) -> Path:
             ``XAI_DATA_DIR`` and ``XAI_DATA_DIR`` in the ``.env``
             file of the current working directory, otherwise
             ``~/.cache/xaidata/datasets``. Reading the ``.env`` file
-            needs the ``dotenv`` extra.
+            needs the ``dotenv`` extra. An empty string that is given
+            here is not replaced: it is the current directory.
 
     Returns:
         The absolute path of the directory, with ``~`` expanded and the

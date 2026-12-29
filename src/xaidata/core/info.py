@@ -120,10 +120,10 @@ class Column:
         type: The type of the column, as ``ColumnType`` or its value.
         roles: The roles of the column, as ``ColumnRole`` or their
             values, in a tuple.
-        levels: The levels, at least two, in a tuple. The levels of a ``pl.Enum``
-            column are its categories: they are filled from them, and
-            other levels are refused. With a ``dtype``, the levels are
-            values of it.
+        levels: The levels, at least two, in a tuple. The levels of a
+            ``pl.Enum`` column are its categories, however many there
+            are: they are filled from them, and other levels are
+            refused. With a ``dtype``, the levels are values of it.
         positive_class: The positive level of a binary target.
         missing_codes: The codes that the source uses for a missing
             value, in a tuple. The nulls are not listed. With a
@@ -134,8 +134,9 @@ class Column:
         TypeError: if ``roles``, ``levels`` or ``missing_codes`` is not
             a tuple, so that a string is not read as its characters.
         ValueError: if the type or a role is unknown, if the column has
-            less than two levels or a repeated level, if the levels of a
-            ``pl.Enum`` are not its categories, if a level or a code is
+            less than two levels or a repeated level (except a
+            ``pl.Enum``), if the levels of a ``pl.Enum`` are not its
+            categories, if a level or a code is
             not a value of ``dtype``, if a code is ``NaN``, or if the
             positive class is not one of the levels.
 
@@ -274,8 +275,8 @@ class DatasetInfo:
             columns. They are copied in a read-only mapping.
         num_rows: The number of rows, at least 1.
         source: The page of the original source, where the license is
-            checked. It is not the URL of a file, and it is not filled
-            when it is ``None``.
+            checked, not the URL of a file. ``None`` means that it is
+            not declared.
         version: The version of the frame that ``xaidata`` builds from
             the source, not a version of the source, at least 1.
 

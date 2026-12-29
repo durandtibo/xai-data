@@ -47,7 +47,8 @@ Credit Card Fraud are frauds.
 
 ## Where the files are stored
 
-The files are stored in `~/.cache/xaidata/datasets`. To use another directory, set the argument
+The files are stored in `~/.cache/xaidata/datasets`, in one subdirectory per dataset, named after
+it. To use another directory, set the argument
 `data_dir`, the environment variable `XAI_DATA_DIR`, or this variable in a `.env` file of the
 current working directory (the parent directories are not searched):
 
@@ -68,7 +69,7 @@ An interactive session shows the progress of a download on the standard error, o
 Nothing is written to a pipe, a file or in CI, and `progress=False`
 (in `fetch_dataset`, `fetch` and `download`) turns it off. In Jupyter, `rich` needs `ipywidgets` to show it.
 
-The directory holds one Parquet file per dataset, named `data-v{version}-{key}.parquet`, where the
+The directory of a dataset holds its Parquet file, named `data-v{version}-{key}.parquet`, where the
 key comes from the SHA-256 digests of the files of the source, so a new file of the source is not
 answered by an old Parquet file. `xaidata` deletes no file that an earlier version wrote: the old
 Parquet files can be removed by hand. The files of the source are downloaded in a
@@ -99,7 +100,7 @@ True
 ```
 
 `show_overview` prints what every dataset declares, without downloading anything: its number of
-rows and of features, its tasks, its license and its source:
+rows, of features and of features that give the target away, its tasks, its license and its source:
 
 ```pycon
 >>> from xaidata.datasets import show_overview
@@ -238,8 +239,8 @@ them out by default. The scores of the COMPAS tool have no role and stay feature
 parsed: `dob` and the other date columns are `pl.Date`, and `c_jail_in` and `c_jail_out` are
 `pl.Datetime`.
 
-:warning: The data has sensitive attributes (`sex`, `race`) and the names and dates of birth of
-real people, and it is known to be biased. Do not use a model trained on it to make decisions about
+:warning: The data has sensitive attributes (`sex`, `race`, `age`) and the names and dates of birth
+of real people, and it is known to be biased. Do not use a model trained on it to make decisions about
 people.
 
 ProPublica declares no license, which does not mean that the data is free to use or to
@@ -318,8 +319,16 @@ if you use it as a regression target, drop the rows where it is null.
 a dataset or to handle a `RawData`, such as `BaseDataset`, `Column` or `replace_missing_values`, is
 in `xaidata.core`.
 
-Each dataset is a `BaseDataset` with the methods `download`, `is_downloaded`, `load` (from the
-disk only) and `fetch` (download if needed, then load), which return a `RawData`. If the Parquet
+Each dataset is a `BaseDataset` with these methods:
+
+- `download` downloads the data and saves it in its Parquet file, if the file does not exist.
+- `is_downloaded` says if the Parquet file exists.
+- `load` reads the file, without downloading, and returns a `RawData`.
+- `fetch` downloads if needed, then returns the `RawData` of `load`.
+- `check` reports whether the data of the file is the one declared, see
+  [Checking a dataset](#checking-a-dataset).
+
+If the Parquet
 file of a dataset cannot be read (damaged, without permission, ...), or does not pass the checks
 below, loading it raises a `RuntimeError` that names what failed. `force=True`, in `download`,
 `fetch` or `fetch_dataset`, downloads the data and builds the file again. Nothing is built again
