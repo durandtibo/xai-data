@@ -14,12 +14,9 @@ from xaidata.core import CheckReport, CheckResult, Column, DatasetInfo, RawData
 from xaidata.datasets import CompasDataset, list_datasets
 from xaidata.display.report import Cell, Report, Table
 from xaidata.display.rich import (
-    _make_box,
-    _make_count,
     _make_field,
     _make_report_table,
     _make_table,
-    _make_title,
     _make_warning,
     _print_panel,
     print_catalog,
@@ -104,6 +101,12 @@ def test_write_report() -> None:
     )
 
 
+def test_write_report_table_notes() -> None:
+    console = make_console()
+    write_report(Report("toy", tables=(Table(("x",), (), notes=("[b]source",)),)), console=console)
+    assert "[b]source" in get_output(console)
+
+
 @pytest.mark.parametrize(
     ("tone", "color"), [("", "36"), ("good", "32"), ("bad", "31"), ("notice", "33")]
 )
@@ -154,6 +157,11 @@ def test_make_report_table_alignment() -> None:
     assert table.columns[1].justify == "right"
 
 
+@pytest.mark.parametrize(("below", "show_lines"), [((), False), (("x",), True)])
+def test_make_report_table_lines(below: tuple[str, ...], show_lines: bool) -> None:
+    assert _make_report_table(Table(("x",), (), below=below)).show_lines is show_lines
+
+
 def test_make_report_table_does_not_read_markup() -> None:
     table = _make_report_table(Table(("x",), ((Cell("[red]a[/red]"),),)))
     assert first_cell(table).plain == "[red]a[/red]"
@@ -164,40 +172,22 @@ def test_make_report_table_does_not_read_markup() -> None:
 ###################################
 
 
-def test_print_summary_without_range_has_no_statistics() -> None:
-    info = DatasetInfo(license="CC0", name="toy", columns={"x": Column(pl.String, "categorical")})
-    console = make_console()
-    print_summary(RawData(pl.DataFrame({"x": ["a"]}), info), console=console)
-    assert "statistics" not in get_output(console)
-
-
 def test_print_summary() -> None:
     console = make_console()
     print_summary(make_raw(), console=console)
     assert get_output(console) == (
-        "╭─ dataset toy ─────────────────────────────────────────────────────────────────────────────╮\n"
-        "│ ╭─ info ────────────────────────────────────────────────────────────────────────────────╮ │\n"
-        "│ │ 3 rows, 2 columns                                                                     │ │\n"
-        "│ │ duplicated rows: 0                                                                    │ │\n"
-        "│ │ targets: y                                                                            │ │\n"
-        "│ │ task of y: binary_classification (0: 1, 1: 2)                                         │ │\n"
-        "│ │ license: CC0                                                                          │ │\n"
-        "│ │ source: https://example.com                                                           │ │\n"
-        "│ │ The license and metadata may be inaccurate or out of date: check the original source. │ │\n"
-        "│ ╰───────────────────────────────────────────────────────────────────────────────────────╯ │\n"
-        "│ ╭─ columns ─────────────────────────────────────────────────────────────────────────────╮ │\n"
-        "│ │ column  type   column type  nulls  missing  distinct                                  │ │\n"
-        "│ │ ────────────────────────────────────────────────────                                  │ │\n"
-        "│ │ age     Int64  numerical        1        1         2                                  │ │\n"
-        "│ │ y       Int64  categorical      0        0         2                                  │ │\n"
-        "│ ╰───────────────────────────────────────────────────────────────────────────────────────╯ │\n"
-        "│ ╭─ statistics ──────────────────────────────────────────────────────────────────────────╮ │\n"
-        "│ │ column  min   max  mean   std                                                         │ │\n"
-        "│ │ ─────────────────────────────                                                         │ │\n"
-        "│ │ age      30  2000  1015  1393                                                         │ │\n"
-        "│ │ y         0     1                                                                     │ │\n"
-        "│ ╰───────────────────────────────────────────────────────────────────────────────────────╯ │\n"
-        "╰───────────────────────────────────────────────────────────────────────────────────────────╯\n"
+        "╭─ toy: 3 rows, 2 columns ──────────────────────────────────────────────────────────────╮\n"
+        "│ duplicated rows: 0                                                                    │\n"
+        "│ targets: y                                                                            │\n"
+        "│ task of y: binary_classification (0: 1, 1: 2)                                         │\n"
+        "│ license: CC0                                                                          │\n"
+        "│ source: https://example.com                                                           │\n"
+        "│ The license and metadata may be inaccurate or out of date: check the original source. │\n"
+        "│ column  type   column type  nulls  missing  distinct  min   max  mean   std           │\n"
+        "│ ───────────────────────────────────────────────────────────────────────────           │\n"
+        "│ age     Int64  numerical        1        1         2   30  2000  1015  1393           │\n"
+        "│ y       Int64  categorical      0        0         2    0     1                       │\n"
+        "╰───────────────────────────────────────────────────────────────────────────────────────╯\n"
     )
 
 
@@ -223,7 +213,7 @@ def test_print_summary_default_console() -> None:
     console = make_console()
     with patch(f"{MODULE}.get_console", return_value=console):
         print_summary(make_raw())
-    assert "3 rows, 2 columns" in get_output(console)
+    assert "toy: 3 rows, 2 columns" in get_output(console)
 
 
 def test_print_summary_without_rich() -> None:
@@ -244,10 +234,11 @@ def test_print_catalog() -> None:
     print_catalog([INFO], console=console)
     assert get_output(console) == (
         "╭─ dataset catalog: 1 dataset ────────────────────────────────────────────────────────────╮\n"
+        "│ The licenses and metadata may be inaccurate or out of date: check the original sources. │\n"
         "│ name  rows  features  tasks                     license                                 │\n"
         "│ ───────────────────────────────────────────────────────                                 │\n"
         "│ toy      3         1  y: binary_classification  CC0                                     │\n"
-        "│ The licenses and metadata may be inaccurate or out of date: check the original sources. │\n"
+        "│ source of toy: https://example.com                                                      │\n"
         "╰─────────────────────────────────────────────────────────────────────────────────────────╯\n"
     )
 
@@ -271,10 +262,10 @@ def test_print_catalog_has_no_leaking_column() -> None:
     assert "leaking" not in get_output(console)
 
 
-def test_print_catalog_has_no_source() -> None:
+def test_print_catalog_has_the_sources() -> None:
     console = make_console()
     print_catalog([INFO], console=console)
-    assert "https://example.com" not in get_output(console)
+    assert "source of toy: https://example.com" in get_output(console)
 
 
 def test_print_catalog_keeps_brackets_of_the_license() -> None:
@@ -370,20 +361,6 @@ def test_print_check_report_without_rich() -> None:
         print_check_report(CheckReport("toy", ()))
 
 
-#################################
-#     Tests for _make_count     #
-#################################
-
-
-@pytest.mark.parametrize(("count", "style"), [(0, ""), (1, "bold yellow")])
-def test_make_count_style(count: int, style: str) -> None:
-    assert _make_count(count).style == style
-
-
-def test_make_count_text() -> None:
-    assert _make_count(12).plain == "12"
-
-
 ####################################
 #     Tests for print_overview     #
 ####################################
@@ -456,19 +433,6 @@ def test_print_overview_without_rich() -> None:
 
 
 #################################
-#     Tests for _make_title     #
-#################################
-
-
-def test_make_title() -> None:
-    assert _make_title("dataset", "toy").plain == "dataset toy"
-
-
-def test_make_title_without_name() -> None:
-    assert _make_title("datasets").plain == "datasets"
-
-
-#################################
 #     Tests for _make_field     #
 #################################
 
@@ -505,17 +469,6 @@ def test_make_table_header_style() -> None:
 
 def test_make_table_has_no_column() -> None:
     assert len(_make_table().columns) == 0
-
-
-###############################
-#     Tests for _make_box     #
-###############################
-
-
-def test_make_box() -> None:
-    console = make_console(width=12)
-    console.print(_make_box("info", "text"))
-    assert get_output(console) == "╭─ info ───╮\n│ text     │\n╰──────────╯\n"
 
 
 ##################################

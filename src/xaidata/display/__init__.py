@@ -22,6 +22,7 @@ from __future__ import annotations
 __all__ = [
     "format_catalog",
     "format_check_report",
+    "format_overview",
     "format_status",
     "format_summary",
     "print_catalog",
@@ -41,6 +42,7 @@ from xaidata.display.rich import (
 from xaidata.display.text import (
     format_catalog,
     format_check_report,
+    format_overview,
     format_status,
     format_summary,
 )
