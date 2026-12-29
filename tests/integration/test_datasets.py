@@ -232,12 +232,6 @@ def test_dataset_class_info_is_hashable(cls: type[BaseDataset]) -> None:
 
 
 @pytest.mark.parametrize("cls", DATASET_CLASSES)
-def test_dataset_class_targets_are_not_leakage(cls: type[BaseDataset]) -> None:
-    columns = cls.info.columns
-    assert all(ColumnRole.LEAKAGE not in columns[name].roles for name in cls.info.targets)
-
-
-@pytest.mark.parametrize("cls", DATASET_CLASSES)
 def test_dataset_class_default_features_do_not_leak(cls: type[BaseDataset]) -> None:
     names = make_empty_raw(cls).feature_names()
     assert all(ColumnRole.LEAKAGE not in cls.info.columns[name].roles for name in names)

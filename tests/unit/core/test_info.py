@@ -269,6 +269,21 @@ def test_column_code_out_of_the_range_of_the_type() -> None:
         Column(pl.Int8, missing_codes=(1000,))
 
 
+@pytest.mark.parametrize(
+    "roles", [("sensitive", "sensitive"), ("identifier", ColumnRole.IDENTIFIER)]
+)
+def test_column_role_written_twice(roles: tuple[str, ...]) -> None:
+    with pytest.raises(ValueError, match=r"A role is written twice"):
+        Column(pl.Int64, roles=roles)
+
+
+@pytest.mark.parametrize("name", ["levels", "missing_codes"])
+def test_column_null_listed(name: str) -> None:
+    kwargs: dict[str, Any] = {name: (0, None)}
+    with pytest.raises(ValueError, match=rf"None cannot be in {name}"):
+        Column(pl.Int64, **kwargs)
+
+
 #################################
 #     Tests for DatasetInfo     #
 #################################
@@ -442,7 +457,6 @@ def test_dataset_info_tasks_multiclass_enum() -> None:
 @pytest.mark.parametrize(
     "column",
     [
-        Column(pl.Int64, roles=("identifier",)),
         Column(pl.Int64, "mixed", levels=(0, 1)),
         Column(pl.Int64, "categorical"),
         Column(pl.Enum(["a"]), "categorical"),
@@ -616,3 +630,59 @@ def test_dataset_info_check_columns_and_targets_unknown_target() -> None:
     object.__setattr__(info, "targets", ("z",))
     with pytest.raises(ValueError, match=r"target"):
         info._check_columns_and_targets()
+
+
+@pytest.mark.parametrize("role", ["identifier", "date", "text", "redundant", "leakage"])
+def test_dataset_info_target_with_a_refused_role(role: str) -> None:
+    column = Column(pl.Int64, "numerical", roles=(role,))
+    with pytest.raises(ValueError, match=r"role of the target 'y' must be"):
+        make_info(targets=("y",), columns={"y": column})
+
+
+def test_dataset_info_sensitive_target() -> None:
+    column = Column(pl.Int64, "numerical", roles=("sensitive",))
+    assert make_info(targets=("y",), columns={"y": column}).targets == ("y",)
+
+
+@pytest.mark.parametrize("name", [1, None])
+def test_dataset_info_column_name_not_a_string(name: Any) -> None:
+    columns = {name: Column(pl.Int64, "numerical")}
+    with pytest.raises(TypeError, match=r"column name must be an instance of str"):
+        make_info(columns=columns)
+
+
+@pytest.mark.parametrize("source", [3, b"https://example.com"])
+def test_dataset_info_source_not_a_string(source: Any) -> None:
+    with pytest.raises(TypeError, match=r"source must be an instance of"):
+        make_info(source=source)
+
+
+@pytest.mark.parametrize("name", ["version", "num_rows"])
+@pytest.mark.parametrize("value", [1.5, 2.0, "2", True])
+def test_dataset_info_number_not_an_int(name: str, value: Any) -> None:
+    with pytest.raises(TypeError, match=rf"{name} must be an int"):
+        make_info(**{name: value})
+
+
+###################################################
+#     Tests for Column._check_roles_and_nulls     #
+###################################################
+
+
+def test_column_check_roles_and_nulls() -> None:
+    column = Column(pl.Int64, "numerical", roles=("sensitive",), levels=(0, 1))
+    assert column._check_roles_and_nulls() is None
+
+
+def test_column_check_roles_and_nulls_repeated_role() -> None:
+    column = Column(pl.Int64)
+    object.__setattr__(column, "roles", (ColumnRole.DATE, ColumnRole.DATE))
+    with pytest.raises(ValueError, match=r"A role is written twice"):
+        column._check_roles_and_nulls()
+
+
+def test_column_check_roles_and_nulls_null_code() -> None:
+    column = Column(pl.Int64)
+    object.__setattr__(column, "missing_codes", (None,))
+    with pytest.raises(ValueError, match=r"None cannot be in missing_codes"):
+        column._check_roles_and_nulls()

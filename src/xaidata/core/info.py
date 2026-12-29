@@ -16,6 +16,7 @@ import polars as pl
 from coola.validation import (
     validate_ge,
     validate_in,
+    validate_int,
     validate_isinstance,
     validate_not_empty,
     validate_range,
@@ -128,15 +129,16 @@ class Column:
             ``None`` means no type, which a ``DatasetInfo`` accepts only
             for an ``identifier``, a ``date`` or a ``text`` column.
         roles: The roles of the column, as ``ColumnRole`` or their
-            values, in a tuple.
+            values, in a tuple, each written once.
         levels: The levels, at least two, in a tuple. The levels of a
             ``pl.Enum`` column are its categories, however many there
             are: they are filled from them, and other levels are
             refused. The levels are values of ``dtype``.
         positive_class: The positive level of a binary target.
         missing_codes: The codes that the source uses for a missing
-            value, in a tuple. The nulls are not listed. The codes are
-            values of ``dtype``. ``NaN`` is not a code.
+            value, in a tuple. The codes are values of ``dtype``. A null
+            is not listed, in ``levels`` either, and ``NaN`` is not a
+            code.
 
     Raises:
         TypeError: if ``dtype`` is not a type of ``polars``, if it is
@@ -144,7 +146,9 @@ class Column:
             without its parameters, or if
             ``roles``, ``levels`` or ``missing_codes`` is not a tuple,
             so that a string is not read as its characters.
-        ValueError: if the type or a role is unknown, if the column has
+        ValueError: if the type or a role is unknown, if a role is
+            written twice, if ``None`` is one of the levels or of the
+            codes, if the column has
             less than two levels or a repeated level (except a
             ``pl.Enum``), if the levels of a ``pl.Enum`` are not its
             categories, if a level or a code is
@@ -180,6 +184,7 @@ class Column:
         # The values are converted, so an unknown one raises.
         object.__setattr__(self, "type", None if self.type is None else ColumnType(self.type))
         object.__setattr__(self, "roles", tuple(ColumnRole(role) for role in self.roles))
+        self._check_roles_and_nulls()
         if any(isinstance(code, float) and math.isnan(code) for code in self.missing_codes):
             msg = f"NaN cannot be a code of a missing value: {self.missing_codes}"
             raise ValueError(msg)
@@ -208,6 +213,31 @@ class Column:
                 f"got {self.positive_class!r}"
             )
             raise ValueError(msg)
+
+    def _check_roles_and_nulls(self) -> None:
+        r"""Check that no role is written twice and that no null is
+        listed in the levels or the codes.
+
+        Raises:
+            ValueError: if a role is written twice, or if ``None`` is one
+                of the levels or of the codes of missing values.
+
+        Example:
+            ```pycon
+            >>> import polars as pl
+            >>> from xaidata.core import Column
+            >>> Column(pl.Int64, "numerical")._check_roles_and_nulls()
+
+            ```
+        """
+        if len(set(self.roles)) != len(self.roles):
+            msg = f"A role is written twice: {tuple(str(role) for role in self.roles)}"
+            raise ValueError(msg)
+        for name, values in (("levels", self.levels), ("missing_codes", self.missing_codes)):
+            # A null is the missing value of ``polars``, not a value of the column.
+            if values is not None and any(value is None for value in values):
+                msg = f"None cannot be in {name}: a null is never listed"
+                raise ValueError(msg)
 
     def _check_values(self, values: tuple[Any, ...], *, name: str) -> None:
         r"""Check that values are values of the type of the column.
@@ -273,7 +303,8 @@ class DatasetInfo:
 
     A declaration is complete: every column has a type, unless it has the
     role ``identifier``, ``date`` or ``text``, and every target has a type
-    that gives its task, see ``Column.task``.
+    that gives its task, see ``Column.task``. A target is the value to
+    predict, so ``sensitive`` is the only role that it can have.
 
     Args:
         license: The license of the data, or what is known about it
@@ -295,12 +326,15 @@ class DatasetInfo:
 
     Raises:
         TypeError: if ``name`` is not a string, ``columns`` is not a
-            mapping, one of its values is not a ``Column`` or
-            ``targets`` is not a tuple.
+            mapping, one of its names is not a string or one of its values
+            is not a ``Column``, ``targets`` is not a tuple, ``source`` is
+            neither a string nor ``None``, or ``version`` or ``num_rows``
+            is not an ``int``.
         ValueError: if ``license`` or ``columns`` is empty, if
             ``num_rows`` or ``version`` is less than 1, if ``name`` has a
             character that is not allowed, if a target is repeated or is
-            not one of the columns, if a column without the role
+            not one of the columns, if a target has another role than
+            ``sensitive``, if a column without the role
             ``identifier``, ``date`` or ``text`` has no type, if the type
             of a target gives no task (no type, ``mixed``, or
             ``categorical`` with less than two levels), or if a target
@@ -335,11 +369,15 @@ class DatasetInfo:
         validate_isinstance(self.columns, Mapping, name="columns")
         validate_not_empty(self.columns, name="columns")
         for name, column in self.columns.items():
+            validate_isinstance(name, str, name="column name")
             validate_isinstance(column, Column, name=f"column {name!r}")
         validate_isinstance(self.targets, tuple, name="targets")
         validate_not_empty(self.license, name="license")
+        validate_isinstance(self.source, str | None, name="source")
         if self.num_rows is not None:
+            validate_int(self.num_rows, name="num_rows")
             validate_ge(self.num_rows, 1, name="num_rows")
+        validate_int(self.version, name="version")
         validate_ge(self.version, 1, name="version")
         object.__setattr__(self, "columns", FrozenDict(dict(sorted(self.columns.items()))))
         if not NAME_PATTERN.fullmatch(self.name):
@@ -352,13 +390,14 @@ class DatasetInfo:
 
     def _check_columns_and_targets(self) -> None:
         r"""Check that every column that needs a type has one, and that
-        every target is a column with a task and, with a positive class,
-        two levels.
+        every target is a column with no role but ``sensitive``, a task
+        and, with a positive class, two levels.
 
         Raises:
             ValueError: if a column without the role ``identifier``,
                 ``date`` or ``text`` has no type, if a target is not one
-                of the columns or has no task, or if a target with a
+                of the columns, has another role than ``sensitive`` or
+                has no task, or if a target with a
                 positive class does not have two levels.
 
         Example:
@@ -386,6 +425,8 @@ class DatasetInfo:
         for name in self.targets:
             validate_in(name, tuple(self.columns), name="target")
             column = self.columns[name]
+            for role in column.roles:
+                validate_in(role, (ColumnRole.SENSITIVE,), name=f"role of the target {name!r}")
             if column.task is None:
                 msg = (
                     f"The target {name!r} has no task: its type must be numerical, ordinal or "
