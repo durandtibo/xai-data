@@ -8,7 +8,6 @@ import logging
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
-from coola.equality import objects_are_equal
 from coola.validation import validate_in
 
 from xaidata.core.check import check_frame
@@ -133,8 +132,12 @@ class RawData:
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, RawData):
             return NotImplemented
-        return self.info == other.info and objects_are_equal(
-            self.frame, other.frame, equal_nan=True
+        # ``equals`` needs no optional library, unlike ``coola``, but it ignores the types,
+        # which can differ after a change of the frame in place.
+        return (
+            self.info == other.info
+            and self.frame.schema == other.frame.schema
+            and self.frame.equals(other.frame)
         )
 
     def __hash__(self) -> int:

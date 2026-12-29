@@ -75,6 +75,18 @@ def test_raw_data_not_equal_info(kwargs: dict[str, Any]) -> None:
     assert make_raw() != make_raw(make_info(**kwargs))
 
 
+def test_raw_data_not_equal_type_of_frame_changed_in_place() -> None:
+    raw = make_raw()
+    raw.frame.replace_column(1, raw.frame["y"].cast(pl.Int32))
+    assert raw != make_raw()
+
+
+def test_raw_data_not_equal_values_of_frame_changed_in_place() -> None:
+    raw = make_raw()
+    raw.frame.replace_column(1, pl.Series("y", [1, 1, 1]))
+    assert raw != make_raw()
+
+
 def test_raw_data_not_equal_other_type() -> None:
     assert make_raw() != 1
 
