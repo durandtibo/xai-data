@@ -5,7 +5,11 @@ from typing import Any
 import polars as pl
 import pytest
 
-from xaidata.utils.dtype import describe_dtype, describe_schema_differences
+from xaidata.utils.dtype import (
+    describe_dtype,
+    describe_schema_differences,
+    to_exact_dtype,
+)
 
 ####################################
 #     Tests for describe_dtype     #
@@ -75,3 +79,45 @@ def test_describe_schema_differences_does_not_change_the_schemas() -> None:
     schema = {"b": pl.Int64, "a": pl.Int64}
     describe_schema_differences(schema, {"a": pl.Int64})
     assert list(schema) == ["b", "a"]
+
+
+####################################
+#     Tests for to_exact_dtype     #
+####################################
+
+
+@pytest.mark.parametrize(
+    ("dtype", "expected"),
+    [
+        (pl.Int64, "Int64"),
+        (pl.Datetime, "Datetime(time_unit='us', time_zone=None)"),
+        (pl.Duration, "Duration(time_unit='us')"),
+        (pl.Decimal, "Decimal(precision=38, scale=0)"),
+        (pl.Datetime("ms", "UTC"), "Datetime(time_unit='ms', time_zone='UTC')"),
+        (pl.Enum(["a"]), "Enum(categories=['a'])"),
+        (pl.List(pl.Datetime), "List(Datetime(time_unit='us', time_zone=None))"),
+        (pl.Array(pl.Datetime, 2), "Array(Datetime(time_unit='us', time_zone=None), shape=(2,))"),
+        (pl.Array(pl.Int64, (2, 3)), "Array(Int64, shape=(2, 3))"),
+        (
+            pl.Struct({"a": pl.Datetime}),
+            "Struct({'a': Datetime(time_unit='us', time_zone=None)})",
+        ),
+    ],
+)
+def test_to_exact_dtype(dtype: Any, expected: str) -> None:
+    assert repr(to_exact_dtype(dtype)) == expected
+
+
+@pytest.mark.parametrize("dtype", [pl.Enum, pl.List, pl.Array, pl.Struct])
+def test_to_exact_dtype_class_with_parameters(dtype: Any) -> None:
+    with pytest.raises(TypeError, match=rf"pl\.{dtype.__name__} needs parameters"):
+        to_exact_dtype(dtype)
+
+
+@pytest.mark.parametrize(
+    "dtype",
+    [pl.List(pl.Enum), pl.Array(pl.List, 2), pl.Struct({"a": pl.Enum})],
+)
+def test_to_exact_dtype_inner_class_with_parameters(dtype: Any) -> None:
+    with pytest.raises(TypeError, match=r"needs parameters"):
+        to_exact_dtype(dtype)

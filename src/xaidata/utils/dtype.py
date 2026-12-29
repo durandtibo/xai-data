@@ -1,8 +1,9 @@
-r"""Contain the descriptions of ``polars`` types and schemas."""
+r"""Contain the conversion and the descriptions of ``polars`` types and
+schemas."""
 
 from __future__ import annotations
 
-__all__ = ["describe_dtype", "describe_schema_differences"]
+__all__ = ["describe_dtype", "describe_schema_differences", "to_exact_dtype"]
 
 from typing import TYPE_CHECKING
 
@@ -49,6 +50,60 @@ def describe_dtype(dtype: pl.DataType | type[pl.DataType] | pl.datatypes.DataTyp
         )
         return f"Struct({{{fields}}})"
     return str(dtype)
+
+
+def to_exact_dtype(
+    dtype: pl.DataType | type[pl.DataType] | pl.datatypes.DataTypeClass,
+) -> pl.DataType:
+    r"""Convert a type to an instance that matches one type only.
+
+    A class of ``polars`` is equal to all its instances, so
+    ``pl.Datetime`` matches any time unit and time zone. A class without
+    parameter to choose becomes its instance with the defaults of
+    ``polars``: ``pl.Datetime`` is in microseconds without time zone, and
+    ``pl.Decimal`` has 38 digits and a scale of 0. The types inside a
+    ``pl.List``, a ``pl.Array`` or a ``pl.Struct`` are converted too.
+
+    Args:
+        dtype: The type.
+
+    Returns:
+        The instance. It is equal to ``dtype`` if ``dtype`` is already
+            exact.
+
+    Raises:
+        TypeError: if ``dtype``, or a type inside it, is ``pl.Enum``,
+            ``pl.List``, ``pl.Array`` or ``pl.Struct`` without its
+            parameters.
+
+    Example:
+        ```pycon
+        >>> import polars as pl
+        >>> from xaidata.utils.dtype import to_exact_dtype
+        >>> to_exact_dtype(pl.Datetime)
+        Datetime(time_unit='us', time_zone=None)
+        >>> to_exact_dtype(pl.List(pl.Int64))
+        List(Int64)
+
+        ```
+    """
+    if isinstance(dtype, pl.datatypes.DataTypeClass):
+        if dtype in (pl.Enum, pl.List, pl.Array, pl.Struct):
+            msg = (
+                f"pl.{dtype.__name__} needs parameters: give them, such as "
+                "pl.Enum(['a', 'b']) or pl.List(pl.Int64)"
+            )
+            raise TypeError(msg)
+        return dtype()
+    if isinstance(dtype, pl.List):
+        return pl.List(to_exact_dtype(dtype.inner))
+    if isinstance(dtype, pl.Array):
+        return pl.Array(to_exact_dtype(dtype.inner), dtype.size)
+    if isinstance(dtype, pl.Struct):
+        return pl.Struct(
+            [pl.Field(field.name, to_exact_dtype(field.dtype)) for field in dtype.fields]
+        )
+    return dtype
 
 
 def describe_schema_differences(

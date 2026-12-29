@@ -63,6 +63,19 @@ categories, the `levels` and `missing_codes` are values of the `dtype`, and `NaN
 `roles`, `levels`, `missing_codes`, `types` and `exclude_roles` are tuples: a string or a list raises
 a `TypeError`.
 
+The `dtype` of a `Column` matches one type only. A class is stored as its instance with the
+defaults of `polars`, so `pl.Datetime` is in microseconds without time zone, and a class that needs a
+parameter, such as `pl.Enum` or `pl.List`, raises a `TypeError`. Write the precision and the scale of
+a `pl.Decimal`, whose defaults are 38 and 0.
+
+```pycon
+>>> import polars as pl
+>>> from xaidata.core import Column
+>>> Column(pl.Datetime).dtype
+Datetime(time_unit='us', time_zone=None)
+
+```
+
 A declaration is complete. A `DatasetInfo` needs a `license`, a `name` and the `columns` of the
 frame, at least one, each a `Column` with its `dtype`, a type of `polars`. A `RawData` refuses a
 frame whose column names or types are not the ones of `info.schema`, so a `RawData` that you build

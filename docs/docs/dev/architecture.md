@@ -25,7 +25,7 @@
 | `utils.columns`, `rows` | The canonical order, the shuffle and the split                        |
 | `utils.csv`             | The reading of a CSV file with the types of a schema                  |
 | `utils.download`        | The download of a file, with retries and a SHA-256 digest             |
-| `utils.dtype`           | The description of types and schemas without values of the data       |
+| `utils.dtype`           | Exact types, and descriptions of types and schemas without data values |
 | `utils.mapping`         | `FrozenDict`, a read-only mapping                                     |
 | `utils.table`           | A table in plain text                                                 |
 
