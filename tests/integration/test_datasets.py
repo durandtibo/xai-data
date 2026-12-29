@@ -222,6 +222,11 @@ def test_dataset_class_info_can_be_pickled(cls: type[BaseDataset]) -> None:
 
 
 @pytest.mark.parametrize("cls", DATASET_CLASSES)
+def test_dataset_class_info_is_hashable(cls: type[BaseDataset]) -> None:
+    assert hash(cls.info) == hash(pickle.loads(pickle.dumps(cls.info)))  # noqa: S301
+
+
+@pytest.mark.parametrize("cls", DATASET_CLASSES)
 def test_dataset_class_targets_are_not_leakage(cls: type[BaseDataset]) -> None:
     columns = cls.info.columns
     assert all(ColumnRole.LEAKAGE not in columns[name].roles for name in cls.info.targets)

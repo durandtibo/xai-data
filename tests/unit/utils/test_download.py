@@ -42,6 +42,12 @@ def test_download_file(tmp_path: Path, url: str) -> None:
     assert path.read_bytes() == CONTENT
 
 
+def test_download_file_upper_case_digest(tmp_path: Path, url: str) -> None:
+    path = tmp_path / "data.csv"
+    download_file(url, path, sha256=SHA256.upper())
+    assert path.read_bytes() == CONTENT
+
+
 def test_download_file_replaces_the_file(tmp_path: Path, url: str) -> None:
     path = tmp_path / "data.csv"
     path.write_bytes(b"old")

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import inspect
 from io import StringIO
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 import polars as pl
@@ -78,6 +78,18 @@ def test_register_dataset_exist_ok() -> None:
     register_dataset(ToyDataset)
     register_dataset(OtherToyDataset, exist_ok=True)
     assert get_dataset_class("toy") is OtherToyDataset
+
+
+class AbstractDataset(BaseDataset):
+    info = ToyDataset.info
+    files = ToyDataset.files
+
+
+@pytest.mark.parametrize("obj", [AbstractDataset, BaseDataset, int, "compas", None])
+def test_register_dataset_not_a_concrete_dataset(registry: Registry, obj: Any) -> None:
+    with pytest.raises(TypeError, match=r"must be a subclass of BaseDataset that implements read"):
+        register_dataset(obj)
+    assert list(registry.keys()) == ["compas"]
 
 
 def test_register_dataset_invalid_info(registry: Registry) -> None:

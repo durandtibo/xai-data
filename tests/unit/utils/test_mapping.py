@@ -66,3 +66,12 @@ def test_frozen_dict_deepcopy() -> None:
     copied = copy.deepcopy(mapping)
     copied["a"].append(2)
     assert mapping == {"a": [1]}
+
+
+def test_frozen_dict_hash_ignores_the_order() -> None:
+    assert hash(FrozenDict({"a": 1, "b": 2})) == hash(FrozenDict({"b": 2, "a": 1}))
+
+
+def test_frozen_dict_hash_unhashable_value() -> None:
+    with pytest.raises(TypeError, match=r"unhashable type: 'list'"):
+        hash(FrozenDict({"a": []}))

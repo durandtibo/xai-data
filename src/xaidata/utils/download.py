@@ -156,7 +156,7 @@ def download_file(
         path: The path where the file is saved. Its directory must
             exist.
         sha256: The expected SHA-256 digest of the file, in
-            hexadecimal.
+            hexadecimal, in any case.
         timeout: The number of seconds without answer of the server
             after which the download fails.
         retries: The number of times the download is tried again.
@@ -183,6 +183,7 @@ def download_file(
     """
     validate_ge(retries, 0, name="retries")
     validate_ge(delay, 0, name="delay")
+    sha256 = sha256.lower()
     opener = urllib.request.OpenerDirector()
     for handler in _HANDLERS:
         opener.add_handler(handler())
