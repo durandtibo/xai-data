@@ -116,6 +116,24 @@ def test_remote_file_sha256_invalid(sha256: str) -> None:
         RemoteFile("data.csv", url="https://example.com", sha256=sha256)
 
 
+@pytest.mark.parametrize("name", ["filename", "url", "sha256"])
+@pytest.mark.parametrize("value", [None, 1, b"a"])
+def test_remote_file_not_a_str(name: str, value: Any) -> None:
+    kwargs: dict[str, Any] = {"filename": "a", "url": "https://example.com", "sha256": "0" * 64}
+    kwargs[name] = value
+    with pytest.raises(TypeError, match=rf"{name} must be an instance of str"):
+        RemoteFile(**kwargs)
+
+
+def test_remote_file_empty_url() -> None:
+    with pytest.raises(ValueError, match=r"url must not be empty"):
+        RemoteFile("a", url="", sha256="0" * 64)
+
+
+def test_remote_file_url_is_not_parsed() -> None:
+    assert RemoteFile("a", url="data.csv", sha256="0" * 64).url == "data.csv"
+
+
 def test_remote_file_frozen() -> None:
     with pytest.raises(FrozenInstanceError, match=r"url"):
         FILE.url = "https://example.com/other.csv"  # ty: ignore[invalid-assignment]

@@ -387,9 +387,16 @@ def test_dataset_info_positive_class_with_three_levels() -> None:
         make_info(targets=("y",), columns={"y": column})
 
 
-def test_dataset_info_empty_license() -> None:
+@pytest.mark.parametrize("license_info", ["", " ", " \t\n"])
+def test_dataset_info_blank_license(license_info: str) -> None:
     with pytest.raises(ValueError, match=r"license must not be empty"):
-        make_info(license="")
+        make_info(license=license_info)
+
+
+@pytest.mark.parametrize("license_info", [None, 1, ["CC0"]])
+def test_dataset_info_license_not_a_str(license_info: Any) -> None:
+    with pytest.raises(TypeError, match=r"license must be an instance of str"):
+        make_info(license=license_info)
 
 
 @pytest.mark.parametrize("num_rows", [0, -1])
