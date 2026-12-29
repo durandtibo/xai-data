@@ -15,6 +15,10 @@ cd xai-tabular-data
 uv sync
 ```
 
+## Contributing
+
+See the [contributing guidelines](CONTRIBUTING.md).
+
 ## Datasets
 
 California Housing, COMPAS, Credit Card Fraud and FICO HELOC are available, see the
