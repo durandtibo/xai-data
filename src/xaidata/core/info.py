@@ -58,7 +58,9 @@ class ColumnRole(StrEnum):
     r"""What a column is, besides its type.
 
     ``IDENTIFIER``, ``DATE`` and ``TEXT`` columns are not features by
-    themselves. A ``LEAKAGE`` column gives the target away, because it
+    themselves. A ``REDUNDANT`` column is constant or a copy of another
+    column, so it says nothing more to a model: it is never a feature
+    either. A ``LEAKAGE`` column gives the target away, because it
     is only known with it or after the moment of the prediction. A
     ``SENSITIVE`` column is an attribute of a person that a model may
     need to leave out, such as the name, the sex or the race. A column
@@ -78,10 +80,13 @@ class ColumnRole(StrEnum):
     TEXT = "text"
     LEAKAGE = "leakage"
     SENSITIVE = "sensitive"
+    REDUNDANT = "redundant"
 
 
-# The roles of the columns that are not features by themselves.
-NON_FEATURE_ROLES = frozenset({ColumnRole.IDENTIFIER, ColumnRole.DATE, ColumnRole.TEXT})
+# The roles of the columns that are never features.
+NON_FEATURE_ROLES = frozenset(
+    {ColumnRole.IDENTIFIER, ColumnRole.DATE, ColumnRole.TEXT, ColumnRole.REDUNDANT}
+)
 
 
 # A name of a dataset is a directory name and a key of the registry.
@@ -400,8 +405,8 @@ class DatasetInfo:
         r"""Return the names of the features.
 
         A feature is a column that is not a target and has no
-        ``identifier``, ``date`` or ``text`` role. A column with the
-        ``leakage`` role gives the target away, so it is left out too,
+        ``identifier``, ``date``, ``text`` or ``redundant`` role. A column
+        with the ``leakage`` role gives the target away, so it is left out too,
         unless ``include_leakage`` is ``True``. The roles are a
         judgement: a feature can still give the target away.
 

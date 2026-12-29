@@ -11,7 +11,7 @@ import polars as pl
 import pytest
 
 from tests.conftest import downloads_enabled
-from xaidata.datasets import fetch_dataset
+from xaidata.datasets import CompasDataset, fetch_dataset
 
 
 # The dataset is downloaded once for the tests of the module.
@@ -238,3 +238,15 @@ def test_fetch_compas_sums(frame: pl.DataFrame) -> None:
         "event": 2762,
         "two_year_recid": 3251,
     }
+
+
+@downloads_enabled
+@pytest.mark.parametrize(
+    "name",
+    [name for name, column in CompasDataset.info.columns.items() if "redundant" in column.roles],
+)
+def test_fetch_compas_redundant_column(frame: pl.DataFrame, name: str) -> None:
+    series = frame[name]
+    constant = series.n_unique() == 1
+    copy = any(series.equals(frame[other]) for other in frame.columns if other != name)
+    assert constant or copy

@@ -147,6 +147,10 @@ def test_compas_dataset_enum_columns() -> None:
         ("name", ("identifier", "sensitive")),
         ("r_offense_date", ("date", "leakage")),
         ("decile_score", ()),
+        ("decile_score_duplicated_0", ("redundant",)),
+        ("priors_count_duplicated_0", ("redundant",)),
+        ("type_of_assessment", ("redundant",)),
+        ("v_type_of_assessment", ("redundant",)),
         ("two_year_recid", ()),
     ],
 )
@@ -162,19 +166,15 @@ def test_compas_dataset_feature_names() -> None:
         "c_days_from_compas",
         "days_b_screening_arrest",
         "decile_score",
-        "decile_score_duplicated_0",
         "juv_fel_count",
         "juv_misd_count",
         "juv_other_count",
         "priors_count",
-        "priors_count_duplicated_0",
         "race",
         "score_text",
         "sex",
-        "type_of_assessment",
         "v_decile_score",
         "v_score_text",
-        "v_type_of_assessment",
     )
 
 
@@ -186,7 +186,6 @@ def test_compas_dataset_feature_names_include_leakage() -> None:
         "c_days_from_compas",
         "days_b_screening_arrest",
         "decile_score",
-        "decile_score_duplicated_0",
         "end",
         "event",
         "is_recid",
@@ -195,17 +194,14 @@ def test_compas_dataset_feature_names_include_leakage() -> None:
         "juv_misd_count",
         "juv_other_count",
         "priors_count",
-        "priors_count_duplicated_0",
         "r_charge_degree",
         "r_days_from_arrest",
         "race",
         "score_text",
         "sex",
         "start",
-        "type_of_assessment",
         "v_decile_score",
         "v_score_text",
-        "v_type_of_assessment",
         "violent_recid",
         "vr_charge_degree",
     )
@@ -246,7 +242,11 @@ def test_compas_dataset_every_role() -> None:
         "vr_charge_degree": ("leakage",),
         "vr_offense_date": ("date", "leakage"),
         "vr_charge_desc": ("text", "leakage"),
+        "type_of_assessment": ("redundant",),
+        "decile_score_duplicated_0": ("redundant",),
         "screening_date": ("date",),
+        "v_type_of_assessment": ("redundant",),
+        "priors_count_duplicated_0": ("redundant",),
         "v_screening_date": ("date",),
         "in_custody": ("date", "leakage"),
         "out_custody": ("date", "leakage"),
@@ -254,6 +254,18 @@ def test_compas_dataset_every_role() -> None:
         "end": ("leakage",),
         "event": ("leakage",),
     }
+
+
+def test_compas_dataset_redundant_columns() -> None:
+    redundant = [
+        name for name, column in CompasDataset.info.columns.items() if "redundant" in column.roles
+    ]
+    assert redundant == [
+        "decile_score_duplicated_0",
+        "priors_count_duplicated_0",
+        "type_of_assessment",
+        "v_type_of_assessment",
+    ]
 
 
 def test_compas_dataset_charge_degrees() -> None:
