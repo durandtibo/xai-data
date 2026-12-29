@@ -766,6 +766,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#xaidata.utils.dtype" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dtype
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="dtype">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#xaidata.utils.dtype.describe_dtype" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        describe_dtype
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#xaidata.utils.imports" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -821,6 +849,73 @@
     <span class="md-ellipsis">
       
         FrozenDict
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#xaidata.utils.rows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rows
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="rows">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#xaidata.utils.rows.shuffle_rows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        shuffle_rows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#xaidata.utils.rows.sort_rows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sort_rows
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#xaidata.utils.table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        table
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="table">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#xaidata.utils.table.format_table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        format_table
       
     </span>
   </a>
@@ -958,6 +1053,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#xaidata.utils.dtype" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dtype
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="dtype">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#xaidata.utils.dtype.describe_dtype" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        describe_dtype
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#xaidata.utils.imports" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1013,6 +1136,73 @@
     <span class="md-ellipsis">
       
         FrozenDict
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#xaidata.utils.rows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rows
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="rows">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#xaidata.utils.rows.shuffle_rows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        shuffle_rows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#xaidata.utils.rows.sort_rows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sort_rows
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#xaidata.utils.table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        table
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="table">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#xaidata.utils.table.format_table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        format_table
       
     </span>
   </a>
@@ -1103,7 +1293,9 @@ columns are parsed by the reader. The other ones are read as
 strings, then cast, so identifiers keep their leading zeros. A
 boolean is written as <code>true</code> or <code>false</code>, a date as
 <code>YYYY-MM-DD</code>, a time as <code>HH:MM:SS</code> and a datetime as
-<code>YYYY-MM-DD HH:MM:SS</code>. An empty field is a null.</p>
+<code>YYYY-MM-DD HH:MM:SS</code>. An empty field is a null. A datetime of a
+type with a time zone is read as UTC, then converted to the time
+zone.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -1143,7 +1335,9 @@ boolean is written as <code>true</code> or <code>false</code>, a date as
             <td>
               <div class="doc-md-description">
                 <p>The type of each column. A column of the file that it
-does not have is read with the type that <code>polars</code> guesses.</p>
+does not have is read with the type that <code>polars</code> guesses.
+An integer, float, boolean or string column of the schema
+that is not in the file is ignored.</p>
               </div>
             </td>
             <td>
@@ -1302,7 +1496,6 @@ another format.</p>
     <span class="n">timeout</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">60.0</span><span class="p">,</span>
     <span class="n">retries</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">2</span><span class="p">,</span>
     <span class="n">delay</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
-    <span class="n">console</span><span class="p">:</span> <span class="n"><span title="rich.console.Console">Console</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </code></pre></div>
 
@@ -1316,6 +1509,11 @@ partial or unexpected content.</p>
 connection, a truncated response, the HTTP statuses 408, 429 and
 5xx) is tried again. The other failures, such as a missing file
 (404) or an unexpected content, are not.</p>
+<p>The start of the download (the URL and <code>path</code>), each new attempt
+and the saved file (its size and the duration) are logged at the
+<code>INFO</code> level, and the verified digest at the <code>DEBUG</code> level. The
+user information and the query of the URL, which can hold a secret,
+are not logged.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -1372,7 +1570,7 @@ exist.</p>
             <td>
               <div class="doc-md-description">
                 <p>The expected SHA-256 digest of the file, in
-hexadecimal.</p>
+hexadecimal, in any case.</p>
               </div>
             </td>
             <td>
@@ -1429,23 +1627,6 @@ doubled before each following one.</p>
                   <code>1.0</code>
             </td>
           </tr>
-          <tr class="doc-section-item">
-            <td>
-                <code>console</code>
-            </td>
-            <td>
-                  <code><span title="rich.console.Console">Console</span> | None</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The <code>rich</code> console where a progress bar is shown, if
-it is interactive. <code>None</code> means no progress bar.</p>
-              </div>
-            </td>
-            <td>
-                  <code>None</code>
-            </td>
-          </tr>
       </tbody>
     </table>
 
@@ -1486,7 +1667,8 @@ It is not saved.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if <code>retries</code> or <code>delay</code> is negative.</p>
+                <p>if <code>retries</code> or <code>delay</code> is negative, or if
+<code>url</code> is not a URL, for example without a scheme.</p>
               </div>
             </td>
           </tr>
@@ -1501,6 +1683,139 @@ It is not saved.</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">download_file</span><span class="p">(</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">... </span>    <span class="s2">"https://example.com/data.csv"</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"data.csv"</span><span class="p">),</span> <span class="n">sha256</span><span class="o">=</span><span class="s2">"0"</span> <span class="o">*</span> <span class="mi">64</span>
 <span class="gp">... </span><span class="p">)</span>
+</code></pre></div>
+</details>
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="xaidata.utils.dtype" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">xaidata.utils.dtype</span>
+
+
+<a href="#xaidata.utils.dtype" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Contain the description of a <code>polars</code> type.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="xaidata.utils.dtype.describe_dtype" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">xaidata.utils.dtype.describe_dtype</span>
+
+
+<a href="#xaidata.utils.dtype.describe_dtype" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">describe_dtype</span><span class="p">(</span>
+    <span class="n">dtype</span><span class="p">:</span> <span class="n"><span title="polars.DataType">DataType</span></span> <span class="o">|</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><span title="polars.DataType">DataType</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="polars.datatypes.DataTypeClass">DataTypeClass</span></span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Describe a type without showing a value of the data.</p>
+<p>The categories of a <code>pl.Enum</code> can be values of the data, so they
+are counted, not shown, also in a <code>pl.List</code>, a <code>pl.Array</code> or a
+<code>pl.Struct</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>dtype</code>
+            </td>
+            <td>
+                  <code><span title="polars.DataType">DataType</span> | <span title="type">type</span>[<span title="polars.DataType">DataType</span>] | <span title="polars.datatypes.DataTypeClass">DataTypeClass</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The type.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The description, which is <code>str(dtype)</code> for a type without
+categories.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.utils.dtype</span><span class="w"> </span><span class="kn">import</span> <span class="n">describe_dtype</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">describe_dtype</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Enum</span><span class="p">([</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">]))</span>
+<span class="go">'Enum of 2 categories'</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">describe_dtype</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Int64</span><span class="p">)</span>
+<span class="go">'Int64'</span>
 </code></pre></div>
 </details>
 
@@ -1720,7 +2035,8 @@ imported.</p>
         <p>A mapping that cannot be changed.</p>
 <p>It keeps the order of the keys. As for a <code>dict</code>, the equality of
 two mappings ignores it. Unlike <code>types.MappingProxyType</code>, it can
-be pickled and copied. The values are not copied.</p>
+be pickled and copied. The values are not copied. It is hashable if
+its values are, and equal mappings have the same hash.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -1793,6 +2109,456 @@ be pickled and copied. The values are not copied.</p>
 
 </div>
 
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="xaidata.utils.rows" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">xaidata.utils.rows</span>
+
+
+<a href="#xaidata.utils.rows" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Contain functions to order the rows of a <code>polars</code> DataFrame.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="xaidata.utils.rows.shuffle_rows" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">xaidata.utils.rows.shuffle_rows</span>
+
+
+<a href="#xaidata.utils.rows.shuffle_rows" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">shuffle_rows</span><span class="p">(</span><span class="n">frame</span><span class="p">:</span> <span class="n"><span title="polars.DataFrame">DataFrame</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="polars.DataFrame">DataFrame</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Shuffle the rows of a frame with a seed.</p>
+<p>The same frame and seed give the same order. The order comes from
+<code>random.Random(seed).random()</code>, whose sequence Python guarantees
+to keep, not from <code>polars</code>, whose generator can change. A seed and
+its opposite give the same order. The result depends on the order of
+the rows of <code>frame</code>, which is the canonical one for the frame of a
+<code>RawData</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>frame</code>
+            </td>
+            <td>
+                  <code><span title="polars.DataFrame">DataFrame</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The frame to shuffle, which is not changed.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>seed</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The seed of the order.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="polars.DataFrame">DataFrame</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A new frame with the shuffled rows. It is a frame, not a
+<code>RawData</code>, which would sort it again.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.utils.rows</span><span class="w"> </span><span class="kn">import</span> <span class="n">shuffle_rows</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">shuffle_rows</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"x"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">]}),</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)[</span><span class="s2">"x"</span><span class="p">]</span><span class="o">.</span><span class="n">to_list</span><span class="p">()</span>
+<span class="go">[2, 4, 3, 1, 5]</span>
+</code></pre></div>
+</details>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="xaidata.utils.rows.sort_rows" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">xaidata.utils.rows.sort_rows</span>
+
+
+<a href="#xaidata.utils.rows.sort_rows" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">sort_rows</span><span class="p">(</span><span class="n">frame</span><span class="p">:</span> <span class="n"><span title="polars.DataFrame">DataFrame</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="polars.DataFrame">DataFrame</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Sort the rows of a frame in their canonical order.</p>
+<p>The rows are sorted by all the columns, the first column first, in
+ascending order and with the nulls first. An enum sorts in the order
+of its categories. Rows that tie on every column are identical, so
+the result does not depend on the order of the rows of <code>frame</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>frame</code>
+            </td>
+            <td>
+                  <code><span title="polars.DataFrame">DataFrame</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The frame to sort, which is not changed.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="polars.DataFrame">DataFrame</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A new frame with the sorted rows.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>InvalidOperationError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if a column has a type
+that cannot be sorted, such as <code>pl.Object</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.utils.rows</span><span class="w"> </span><span class="kn">import</span> <span class="n">sort_rows</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">sort_rows</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"x"</span><span class="p">:</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="kc">None</span><span class="p">],</span> <span class="s2">"y"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">]}))</span><span class="o">.</span><span class="n">rows</span><span class="p">()</span>
+<span class="go">[(None, 'c'), (1, 'b'), (2, 'a')]</span>
+</code></pre></div>
+</details>
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="xaidata.utils.table" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">xaidata.utils.table</span>
+
+
+<a href="#xaidata.utils.table" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Contain the formatting of a table in plain text.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="xaidata.utils.table.format_table" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">xaidata.utils.table.format_table</span>
+
+
+<a href="#xaidata.utils.table.format_table" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">format_table</span><span class="p">(</span>
+    <span class="n">headers</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">],</span>
+    <span class="n">rows</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]],</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">right</span><span class="p">:</span> <span class="n"><span title="collections.abc.Collection">Collection</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Format a table in plain text.</p>
+<p>Each column is as wide as its longest cell. Nothing is truncated or
+wrapped. The line breaks of a cell are escaped, so a row is always
+on one line.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>headers</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The name of each column.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>rows</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<span title="collections.abc.Sequence">Sequence</span>[<span title="str">str</span>]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The cells of each row, one per column.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>right</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Collection">Collection</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The headers of the columns aligned on the right. The other
+ones are aligned on the left.</p>
+              </div>
+            </td>
+            <td>
+                  <code>()</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The table: the headers, a line of dashes and one line per row.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if a row does not have one cell per column.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.utils.table</span><span class="w"> </span><span class="kn">import</span> <span class="n">format_table</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">format_table</span><span class="p">([</span><span class="s2">"name"</span><span class="p">,</span> <span class="s2">"rows"</span><span class="p">],</span> <span class="p">[[</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"5"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"bb"</span><span class="p">,</span> <span class="s2">"10"</span><span class="p">]],</span> <span class="n">right</span><span class="o">=</span><span class="p">[</span><span class="s2">"rows"</span><span class="p">]))</span>
+<span class="go">name  rows</span>
+<span class="go">----  ----</span>
+<span class="go">a        5</span>
+<span class="go">bb      10</span>
+</code></pre></div>
+</details>
+
+    </div>
+
+</div>
 
 
 

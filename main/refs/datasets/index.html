@@ -1735,12 +1735,14 @@ they allow your use case.</p>
 
 
         <p>The California Housing dataset.</p>
-<p>It has 20640 block groups and 8 numerical features. The target
+<p>It has 20640 block groups and 8 numerical features: <code>MedInc</code>,
+<code>HouseAge</code>, <code>AveRooms</code>, <code>AveBedrms</code>, <code>Population</code>,
+<code>AveOccup</code>, <code>Latitude</code> and <code>Longitude</code>. The target
 <code>MedHouseVal</code> is the median house value, in units of 100,000
 dollars. The columns are the ones of scikit-learn, which derives
 some features from the census values (for example the average
-number of rooms per household), and the rows are in the order of
-the file.</p>
+number of rooms per household). The rows are sorted by all the
+columns, see <code>RawData</code>, not in the order of the file.</p>
 <p>The license and the other information given here may be inaccurate
 or out of date: check the original source, and that its terms allow
 your use case.</p>
@@ -1965,14 +1967,21 @@ are suffixed with <code>_duplicated_0</code>.</p>
 <p>Each column that is not an identifier, a date or free text has a
 column type, a judgement to check. The positive class of the target
 is 1.</p>
-<p>No row is filtered and no feature is selected. Some columns, such
-as <code>is_recid</code>, give the target away: choose the features, for
-example with <code>feature_names(exclude_roles=("leakage",))</code>. The
+<p>The rows are sorted by all the columns, see <code>RawData</code>: the first
+column is <code>id</code>.</p>
+<p>No row is filtered and no column is removed. Some columns, such
+as <code>is_recid</code>, give the target away: they have the <code>leakage</code>
+role, so <code>feature_names</code> leaves them out, unless
+<code>include_leakage=True</code>. The frame still has them. The
 <code>leakage</code> and <code>sensitive</code> roles of <code>info.columns</code> are a
 judgement to check. The scores of the COMPAS tool
 (<code>decile_score</code>, <code>score_text</code>, ...) have no role: they were
 computed at the screening, but they are predictions of another
 model.</p>
+<p>The sensitive columns <code>sex</code>, <code>race</code>, <code>age</code> and <code>age_cat</code>
+are features, because fairness and explanation studies need them,
+and leaving them out does not remove their proxies.
+<code>feature_names(exclude_roles=("sensitive",))</code> leaves them out.</p>
 <p>The data has sensitive attributes and the names and dates of birth
 of real people, and it is known to be biased. Do not use a model
 trained on it to make decisions about people.</p>
@@ -2122,6 +2131,16 @@ dates are parsed.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
+                  <code>ComputeError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if a number cannot be parsed.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
                   <code>InvalidOperationError</code>
             </td>
             <td>
@@ -2169,8 +2188,9 @@ unknown or a date does not have the expected format.</p>
 features are <code>Time</code>, the seconds since the first transaction,
 <code>V1</code> to <code>V28</code>, the principal components of confidential
 features, and <code>Amount</code>. The target <code>Class</code> is 1 for a fraud and
-0 otherwise. The rows are in the order of the file. The download is
-about 150 MB.</p>
+0 otherwise. The rows are sorted by all the columns, see
+<code>RawData</code>: the first column is <code>Time</code>. The download is about
+150 MB.</p>
 <p>The license and the other information given here may be inaccurate
 or out of date: check the original source, and that its terms allow
 your use case.</p>
@@ -2306,6 +2326,29 @@ your use case.</p>
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>ComputeError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if a value is not a number.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
     </div>
 
 </div>
@@ -2343,10 +2386,15 @@ months after the account was opened, and <code>Good</code> otherwise.</p>
 <p>The features use special values: -7 (condition not met, for
 example no delinquency), -8 (no usable trade or inquiry) and -9 (no
 bureau record or no investigation). 588 examples have -9 for all
-the features; they are kept. The values are not replaced: the codes
-are the <code>missing_codes</code> of the columns, see
-<code>replace_missing_values</code>.</p>
-<p>The rows are in the order of the published file.</p>
+the features; they are kept. The values are the ones of the source,
+so the codes stay in the frame, where they look like numbers. They
+are the <code>missing_codes</code> of the columns, and
+<code>replace_missing_values</code> replaces them by nulls.</p>
+<p>The rows are sorted by all the columns, see <code>RawData</code>, not in the
+order of the published file, and they are not shuffled, which would
+need a hidden seed. The target is the first column, so the first 1000
+rows are all <code>Good</code>: shuffle the frame with <code>shuffle_rows</code> before
+taking a split or a batch in order.</p>
 <p>The features are numerical, except <code>MaxDelq2PublicRecLast12M</code> and
 <code>MaxDelqEver</code>, which are <code>mixed</code>. According to the data
 dictionary of the public copy of the challenge data, their codes are
@@ -2552,7 +2600,7 @@ target is unknown.</p>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">data_dir</span><span class="p">:</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">download</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-    <span class="n">progress</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="n">force</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="xaidata.core.raw.RawData
 
 
@@ -2631,19 +2679,19 @@ your use case.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                <code>progress</code>
+                <code>force</code>
             </td>
             <td>
                   <code><span title="bool">bool</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>True</code>, an interactive session shows the progress
-of a download on the standard error.</p>
+                <p>If <code>True</code>, the data is downloaded and the Parquet file
+written again, for example after it was damaged.</p>
               </div>
             </td>
             <td>
-                  <code>True</code>
+                  <code>False</code>
             </td>
           </tr>
       </tbody>
@@ -2693,7 +2741,9 @@ of a download on the standard error.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if the name is unknown.</p>
+                <p>if the name is unknown, if <code>force</code> is <code>True</code>
+and <code>download</code> is <code>False</code>, or if <code>data_dir</code> is not a
+valid directory, see <code>get_data_dir</code>.</p>
               </div>
             </td>
           </tr>
@@ -2714,7 +2764,8 @@ not installed.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if the data cannot be downloaded.</p>
+                <p>if the data cannot be downloaded, or the Parquet file
+cannot be written.</p>
               </div>
             </td>
           </tr>
@@ -2725,8 +2776,9 @@ not installed.</p>
             <td>
               <div class="doc-md-description">
                 <p>if a downloaded file does not have the expected
-content, or if <code>download</code> is <code>False</code> and the dataset is
-not available.</p>
+content, if <code>download</code> is <code>False</code> and the dataset is not
+available, if the data does not pass the checks, or if its
+Parquet file cannot be read, see <code>BaseDataset.fetch</code>.</p>
               </div>
             </td>
           </tr>
@@ -2982,6 +3034,17 @@ is replaced.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
+                  <code><span title="TypeError">TypeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if <code>cls</code> is not a subclass of <code>BaseDataset</code>, or
+is abstract, for example without <code>read</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
                   <code>AlreadyRegisteredError</code>
             </td>
             <td>
@@ -2998,7 +3061,7 @@ registered under the name and <code>exist_ok</code> is <code>False</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>if <code>cls</code> does not declare what a dataset needs,
-see <code>BaseDataset.check_info</code>.</p>
+see <code>BaseDataset.validate_info</code>.</p>
               </div>
             </td>
           </tr>
@@ -3038,56 +3101,24 @@ see <code>BaseDataset.check_info</code>.</p>
 
 
 <a href="#xaidata.datasets.show_overview" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">show_overview</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">console</span><span class="p">:</span> <span class="n"><span title="rich.console.Console">Console</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">show_overview</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Print the overview of the registered datasets, see
+        <p>Log the overview of the registered datasets, see
 <code>make_overview</code>.</p>
 <p>The license and the other information given here may be inaccurate
 or out of date: check the original source, and that its terms allow
 your use case.</p>
-
-
-<p><span class="doc-section-title">Parameters:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-          <th>Default</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                <code>console</code>
-            </td>
-            <td>
-                  <code><span title="rich.console.Console">Console</span> | None</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The <code>rich</code> console where the overview is printed.
-<code>None</code> means a new console on the standard output.</p>
-              </div>
-            </td>
-            <td>
-                  <code>None</code>
-            </td>
-          </tr>
-      </tbody>
-    </table>
+<p>The overview is logged at the <code>INFO</code> level, as one record, so
+nothing is shown if <code>logging</code> is not configured.</p>
 
 
 <details class="example" open>
   <summary>Example</summary>
-  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">io</span><span class="w"> </span><span class="kn">import</span> <span class="n">StringIO</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rich.console</span><span class="w"> </span><span class="kn">import</span> <span class="n">Console</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">show_overview</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">show_overview</span><span class="p">(</span><span class="n">console</span><span class="o">=</span><span class="n">Console</span><span class="p">(</span><span class="n">file</span><span class="o">=</span><span class="n">StringIO</span><span class="p">()))</span>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">show_overview</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">show_overview</span><span class="p">()</span>
 </code></pre></div>
 </details>
 
@@ -3163,12 +3194,14 @@ use case.</p>
 
 
         <p>The California Housing dataset.</p>
-<p>It has 20640 block groups and 8 numerical features. The target
+<p>It has 20640 block groups and 8 numerical features: <code>MedInc</code>,
+<code>HouseAge</code>, <code>AveRooms</code>, <code>AveBedrms</code>, <code>Population</code>,
+<code>AveOccup</code>, <code>Latitude</code> and <code>Longitude</code>. The target
 <code>MedHouseVal</code> is the median house value, in units of 100,000
 dollars. The columns are the ones of scikit-learn, which derives
 some features from the census values (for example the average
-number of rooms per household), and the rows are in the order of
-the file.</p>
+number of rooms per household). The rows are sorted by all the
+columns, see <code>RawData</code>, not in the order of the file.</p>
 <p>The license and the other information given here may be inaccurate
 or out of date: check the original source, and that its terms allow
 your use case.</p>
@@ -3437,10 +3470,15 @@ months after the account was opened, and <code>Good</code> otherwise.</p>
 <p>The features use special values: -7 (condition not met, for
 example no delinquency), -8 (no usable trade or inquiry) and -9 (no
 bureau record or no investigation). 588 examples have -9 for all
-the features; they are kept. The values are not replaced: the codes
-are the <code>missing_codes</code> of the columns, see
-<code>replace_missing_values</code>.</p>
-<p>The rows are in the order of the published file.</p>
+the features; they are kept. The values are the ones of the source,
+so the codes stay in the frame, where they look like numbers. They
+are the <code>missing_codes</code> of the columns, and
+<code>replace_missing_values</code> replaces them by nulls.</p>
+<p>The rows are sorted by all the columns, see <code>RawData</code>, not in the
+order of the published file, and they are not shuffled, which would
+need a hidden seed. The target is the first column, so the first 1000
+rows are all <code>Good</code>: shuffle the frame with <code>shuffle_rows</code> before
+taking a split or a batch in order.</p>
 <p>The features are numerical, except <code>MaxDelq2PublicRecLast12M</code> and
 <code>MaxDelqEver</code>, which are <code>mixed</code>. According to the data
 dictionary of the public copy of the challenge data, their codes are
@@ -3720,14 +3758,21 @@ are suffixed with <code>_duplicated_0</code>.</p>
 <p>Each column that is not an identifier, a date or free text has a
 column type, a judgement to check. The positive class of the target
 is 1.</p>
-<p>No row is filtered and no feature is selected. Some columns, such
-as <code>is_recid</code>, give the target away: choose the features, for
-example with <code>feature_names(exclude_roles=("leakage",))</code>. The
+<p>The rows are sorted by all the columns, see <code>RawData</code>: the first
+column is <code>id</code>.</p>
+<p>No row is filtered and no column is removed. Some columns, such
+as <code>is_recid</code>, give the target away: they have the <code>leakage</code>
+role, so <code>feature_names</code> leaves them out, unless
+<code>include_leakage=True</code>. The frame still has them. The
 <code>leakage</code> and <code>sensitive</code> roles of <code>info.columns</code> are a
 judgement to check. The scores of the COMPAS tool
 (<code>decile_score</code>, <code>score_text</code>, ...) have no role: they were
 computed at the screening, but they are predictions of another
 model.</p>
+<p>The sensitive columns <code>sex</code>, <code>race</code>, <code>age</code> and <code>age_cat</code>
+are features, because fairness and explanation studies need them,
+and leaving them out does not remove their proxies.
+<code>feature_names(exclude_roles=("sensitive",))</code> leaves them out.</p>
 <p>The data has sensitive attributes and the names and dates of birth
 of real people, and it is known to be biased. Do not use a model
 trained on it to make decisions about people.</p>
@@ -3877,6 +3922,16 @@ dates are parsed.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
+                  <code>ComputeError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if a number cannot be parsed.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
                   <code>InvalidOperationError</code>
             </td>
             <td>
@@ -3929,9 +3984,9 @@ Machine Learning Group of ULB
 (https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud). It is used
 to evaluate NAMs, for example by Agarwal et al.
 (https://arxiv.org/pdf/2004.13912), whose reference code keeps the
-<code>Time</code> column. The OpenML copy (dataset 1597) hides this column, so
-the file is downloaded from the copy that TensorFlow hosts for its
-tutorials.</p>
+<code>Time</code> column. The file is downloaded from the copy that TensorFlow
+hosts for its tutorials. The OpenML copy (dataset 1597) has the same
+rows, <code>Time</code> included, with <code>Class</code> as a category of texts.</p>
 <p>The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
 use case.</p>
@@ -3977,8 +4032,9 @@ use case.</p>
 features are <code>Time</code>, the seconds since the first transaction,
 <code>V1</code> to <code>V28</code>, the principal components of confidential
 features, and <code>Amount</code>. The target <code>Class</code> is 1 for a fraud and
-0 otherwise. The rows are in the order of the file. The download is
-about 150 MB.</p>
+0 otherwise. The rows are sorted by all the columns, see
+<code>RawData</code>: the first column is <code>Time</code>. The download is about
+150 MB.</p>
 <p>The license and the other information given here may be inaccurate
 or out of date: check the original source, and that its terms allow
 your use case.</p>
@@ -4114,6 +4170,29 @@ your use case.</p>
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>ComputeError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if a value is not a number.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
     </div>
 
 </div>
@@ -4186,7 +4265,7 @@ use case.</p>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">data_dir</span><span class="p">:</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">download</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-    <span class="n">progress</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="n">force</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="xaidata.core.raw.RawData
 
 
@@ -4265,19 +4344,19 @@ your use case.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                <code>progress</code>
+                <code>force</code>
             </td>
             <td>
                   <code><span title="bool">bool</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>True</code>, an interactive session shows the progress
-of a download on the standard error.</p>
+                <p>If <code>True</code>, the data is downloaded and the Parquet file
+written again, for example after it was damaged.</p>
               </div>
             </td>
             <td>
-                  <code>True</code>
+                  <code>False</code>
             </td>
           </tr>
       </tbody>
@@ -4327,7 +4406,9 @@ of a download on the standard error.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if the name is unknown.</p>
+                <p>if the name is unknown, if <code>force</code> is <code>True</code>
+and <code>download</code> is <code>False</code>, or if <code>data_dir</code> is not a
+valid directory, see <code>get_data_dir</code>.</p>
               </div>
             </td>
           </tr>
@@ -4348,7 +4429,8 @@ not installed.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if the data cannot be downloaded.</p>
+                <p>if the data cannot be downloaded, or the Parquet file
+cannot be written.</p>
               </div>
             </td>
           </tr>
@@ -4359,8 +4441,9 @@ not installed.</p>
             <td>
               <div class="doc-md-description">
                 <p>if a downloaded file does not have the expected
-content, or if <code>download</code> is <code>False</code> and the dataset is
-not available.</p>
+content, if <code>download</code> is <code>False</code> and the dataset is not
+available, if the data does not pass the checks, or if its
+Parquet file cannot be read, see <code>BaseDataset.fetch</code>.</p>
               </div>
             </td>
           </tr>
@@ -4616,6 +4699,17 @@ is replaced.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
+                  <code><span title="TypeError">TypeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if <code>cls</code> is not a subclass of <code>BaseDataset</code>, or
+is abstract, for example without <code>read</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
                   <code>AlreadyRegisteredError</code>
             </td>
             <td>
@@ -4632,7 +4726,7 @@ registered under the name and <code>exist_ok</code> is <code>False</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>if <code>cls</code> does not declare what a dataset needs,
-see <code>BaseDataset.check_info</code>.</p>
+see <code>BaseDataset.validate_info</code>.</p>
               </div>
             </td>
           </tr>
@@ -4672,56 +4766,24 @@ see <code>BaseDataset.check_info</code>.</p>
 
 
 <a href="#xaidata.datasets.registry.show_overview" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">show_overview</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">console</span><span class="p">:</span> <span class="n"><span title="rich.console.Console">Console</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">show_overview</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Print the overview of the registered datasets, see
+        <p>Log the overview of the registered datasets, see
 <code>make_overview</code>.</p>
 <p>The license and the other information given here may be inaccurate
 or out of date: check the original source, and that its terms allow
 your use case.</p>
-
-
-<p><span class="doc-section-title">Parameters:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-          <th>Default</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                <code>console</code>
-            </td>
-            <td>
-                  <code><span title="rich.console.Console">Console</span> | None</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The <code>rich</code> console where the overview is printed.
-<code>None</code> means a new console on the standard output.</p>
-              </div>
-            </td>
-            <td>
-                  <code>None</code>
-            </td>
-          </tr>
-      </tbody>
-    </table>
+<p>The overview is logged at the <code>INFO</code> level, as one record, so
+nothing is shown if <code>logging</code> is not configured.</p>
 
 
 <details class="example" open>
   <summary>Example</summary>
-  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">io</span><span class="w"> </span><span class="kn">import</span> <span class="n">StringIO</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rich.console</span><span class="w"> </span><span class="kn">import</span> <span class="n">Console</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">show_overview</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">show_overview</span><span class="p">(</span><span class="n">console</span><span class="o">=</span><span class="n">Console</span><span class="p">(</span><span class="n">file</span><span class="o">=</span><span class="n">StringIO</span><span class="p">()))</span>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">show_overview</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">show_overview</span><span class="p">()</span>
 </code></pre></div>
 </details>
 
