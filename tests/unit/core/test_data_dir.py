@@ -85,6 +85,24 @@ def test_get_data_dir_argument_before_env_file(
     assert get_data_dir("argument") == tmp_path / "argument"
 
 
+def test_get_data_dir_empty_argument(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert get_data_dir("") == tmp_path
+
+
+def test_get_data_dir_resolves_symbolic_links(tmp_path: Path) -> None:
+    target = tmp_path / "target"
+    target.mkdir()
+    link = tmp_path / "link"
+    link.symlink_to(target)
+    assert get_data_dir(link) == target
+
+
+def test_get_data_dir_unknown_user() -> None:
+    with pytest.raises(ValueError, match=r"home directory"):
+        get_data_dir("~xaidata-unknown-user/data")
+
+
 ##########################################
 #     Tests for _read_env_file_value     #
 ##########################################

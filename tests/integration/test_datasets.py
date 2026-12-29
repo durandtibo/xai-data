@@ -352,3 +352,11 @@ def test_fetch_force_builds_a_damaged_file_again(tmp_path: Path) -> None:
     dataset.download()
     dataset.cache_path.write_bytes(b"PAR1junk")
     assert dataset.fetch(force=True).frame.to_dicts() == [{"x": 1, "y": 0}]
+
+
+def test_download_that_cannot_write_leaves_no_partial_file(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
+    dataset.cache_path.mkdir(parents=True)
+    with pytest.raises(OSError, match=r"[Dd]irectory"):
+        dataset.download()
+    assert list(dataset.path.iterdir()) == [dataset.cache_path]

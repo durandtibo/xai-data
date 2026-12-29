@@ -138,6 +138,7 @@ def main(
     """
     console = console or Console()
     raw = fetch_dataset("california_housing", data_dir=data_dir, download=download)
+    raw.check()
     # What the dataset declares: its size, targets, license, source and columns.
     raw.show_summary(console=console)
 

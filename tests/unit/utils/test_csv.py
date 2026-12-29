@@ -2,9 +2,11 @@ from __future__ import annotations
 
 from datetime import date, datetime, time
 from typing import TYPE_CHECKING, Any
+from zoneinfo import ZoneInfo
 
 import polars as pl
 import pytest
+from coola.equality import objects_are_equal
 
 from xaidata.utils.csv import read_csv
 
@@ -102,3 +104,32 @@ def test_read_csv_invalid_boolean(tmp_path: Path) -> None:
 def test_read_csv_invalid_value(tmp_path: Path, dtype: Any, text: str) -> None:
     with pytest.raises(pl.exceptions.InvalidOperationError, match=r"conversion"):
         read_csv(write(tmp_path, f"x\n{text}\n"), {"x": dtype})
+
+
+def test_read_csv_invalid_float(tmp_path: Path) -> None:
+    with pytest.raises(pl.exceptions.ComputeError, match=r"could not parse"):
+        read_csv(write(tmp_path, "x\nabc\n"), {"x": pl.Float64})
+
+
+def test_read_csv_datetime_with_time_zone(tmp_path: Path) -> None:
+    dtype = pl.Datetime("us", "Europe/Paris")
+    frame = read_csv(write(tmp_path, "x\n2013-08-13 06:00:00\n"), {"x": dtype})
+    # 06:00 UTC is 08:00 in Paris in summer.
+    assert frame["x"].to_list() == [datetime(2013, 8, 13, 8, tzinfo=ZoneInfo("Europe/Paris"))]
+
+
+@pytest.mark.parametrize("dtype", [pl.Int64, pl.Float64, pl.Boolean, pl.String])
+def test_read_csv_column_not_in_the_file_is_ignored(tmp_path: Path, dtype: Any) -> None:
+    frame = read_csv(write(tmp_path, "x\n1\n"), {"z": dtype})
+    assert frame.columns == ["x"]
+
+
+def test_read_csv_header_only(tmp_path: Path) -> None:
+    schema = {"x": pl.Int64, "day": pl.Date}
+    frame = read_csv(write(tmp_path, "x,day\n"), schema)
+    assert objects_are_equal(frame, pl.DataFrame(schema=schema))
+
+
+def test_read_csv_quoted_field_with_a_comma(tmp_path: Path) -> None:
+    frame = read_csv(write(tmp_path, 'x,y\n"a,b",1\n'), {"x": pl.String, "y": pl.Int64})
+    assert frame.rows() == [("a,b", 1)]

@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import io
 import socket
+import sys
 import urllib.error
 import urllib.request
 from email.message import Message
@@ -197,6 +198,63 @@ def test_download_file_without_console(
 ) -> None:
     download_file(url, tmp_path / "data.csv", sha256=SHA256, console=None)
     assert capsys.readouterr() == ("", "")
+
+
+@pytest.mark.usefixtures("sleep")
+def test_download_file_default_retries_and_timeout(tmp_path: Path) -> None:
+    with (
+        patch_copy(*[TimeoutError("timed out")] * 3) as copy,
+        pytest.raises(TimeoutError, match=r"timed out"),
+    ):
+        download_file("https://example.com/data.csv", tmp_path / "data.csv", sha256=SHA256)
+    assert copy.call_count == 3
+    assert copy.call_args.kwargs["timeout"] == 60.0
+
+
+def test_download_file_temporary_file_next_to_the_path(tmp_path: Path) -> None:
+    # The file is moved in place atomically only from the same file system.
+    with patch_copy(None) as copy:
+        download_file("https://example.com/data.csv", tmp_path / "data.csv", sha256=SHA256)
+    assert copy.call_args.args[2].parent.parent == tmp_path
+
+
+def test_download_file_empty_file(tmp_path: Path) -> None:
+    source = tmp_path / "source.csv"
+    source.write_bytes(b"")
+    path = tmp_path / "data.csv"
+    download_file(source.as_uri(), path, sha256=hashlib.sha256(b"").hexdigest())
+    assert path.read_bytes() == b""
+
+
+@pytest.mark.parametrize("url", ["", "data.csv"])
+def test_download_file_not_a_url(tmp_path: Path, url: str) -> None:
+    with pytest.raises(ValueError, match=r"unknown url type"):
+        download_file(url, tmp_path / "data.csv", sha256=SHA256)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_download_file_progress_bar_name_is_not_markup(tmp_path: Path, url: str) -> None:
+    stream = io.StringIO()
+    download_file(url, tmp_path / "[bold].csv", sha256=SHA256, console=make_console(stream))
+    assert "[bold].csv" in stream.getvalue()
+
+
+def test_download_file_does_not_redirect_the_standard_output(tmp_path: Path) -> None:
+    streams = []
+
+    def copy(*args: Any, **kwargs: Any) -> None:
+        streams.append(sys.stdout)
+        write_content(*args, **kwargs)
+
+    stdout = sys.stdout
+    with patch("xaidata.utils.download._copy_url", side_effect=copy):
+        download_file(
+            "https://example.com/data.csv",
+            tmp_path / "data.csv",
+            sha256=SHA256,
+            console=make_console(io.StringIO()),
+        )
+    assert streams == [stdout]
 
 
 ###################################
