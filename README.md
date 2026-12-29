@@ -36,6 +36,13 @@ loading to the evaluation of a baseline:
 python examples/california_housing.py
 ```
 
+[`examples/datasets_overview.py`](examples/datasets_overview.py) lists the datasets and shows an
+overview of each one, without downloading anything:
+
+```shell
+python examples/datasets_overview.py
+```
+
 The `check` method of a dataset shows whether the downloaded data is the one that the dataset
 declares:
 

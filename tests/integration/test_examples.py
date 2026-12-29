@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import logging
+import runpy
 from pathlib import Path
 
 import polars as pl
@@ -31,3 +32,15 @@ def test_california_housing_example(tmp_path: Path, caplog: pytest.LogCaptureFix
     module.main(data_dir=tmp_path, download=False)
     assert "column names and order" in caplog.text
     assert "8 features, 16,512 training rows, 4,128 test rows" in caplog.text
+
+
+OVERVIEW_SCRIPT = SCRIPT.with_name("datasets_overview.py")
+
+
+@pytest.mark.skipif(
+    not OVERVIEW_SCRIPT.is_file(), reason="the source distribution has no examples/"
+)
+def test_datasets_overview_example(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO)
+    runpy.run_path(str(OVERVIEW_SCRIPT), run_name="__main__")
+    assert "=== california_housing ===" in caplog.text
