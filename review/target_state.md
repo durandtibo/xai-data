@@ -226,15 +226,15 @@ Unchanged: `fetch_dataset`, `download_datasets`, `get_dataset_class`, `get_datas
 One branch and one pull request per step (`CLAUDE.md`). Each step updates the docstrings, the guides,
 the properties and the tests.
 
-| Step | Branch                         | Change                     | Findings | Breaking | After | PR  |
-| ---- | ------------------------------ | -------------------------- | -------- | -------- | ----- | --- |
-| 1    | `docs/clarify-row-order`       | §4.1                       | F1       | no       |       |     |
-| 2    | `bugfix/check-frame-arguments` | §4.2, arguments            | F2       | yes      |       |     |
-| 3    | `bugfix/check-column-levels`   | §4.2, declarations         | F3       | yes      |       |     |
-| 4    | `feat/compas-redundant-bins`   | §4.3                       | F4       | yes      |       |     |
-| 5    | `refactor/single-cache-file`   | §4.4                       | F5       | yes      |       |     |
-| 6    | `docs/split-properties`        | §4.5, properties and index | F6       | no       | 1     |     |
-| 7    | `docs/fix-fico-target`         | §4.5, FICO                 | F7       | no       |       |     |
+| Step | Branch                         | Change                     | Findings | Breaking | After | PR   |
+| ---- | ------------------------------ | -------------------------- | -------- | -------- | ----- | ---- |
+| 1    | `docs/clarify-row-order`       | §4.1                       | F1       | no       |       | #175 |
+| 2    | `bugfix/check-frame-arguments` | §4.2, arguments            | F2       | yes      |       |      |
+| 3    | `bugfix/check-column-levels`   | §4.2, declarations         | F3       | yes      |       |      |
+| 4    | `feat/compas-redundant-bins`   | §4.3                       | F4       | yes      |       |      |
+| 5    | `refactor/single-cache-file`   | §4.4                       | F5       | yes      |       |      |
+| 6    | `docs/split-properties`        | §4.5, properties and index | F6       | no       | 1     |      |
+| 7    | `docs/fix-fico-target`         | §4.5, FICO                 | F7       | no       |       |      |
 
 Steps 2 to 5 are independent. Step 3 comes first: it is about a declaration that is silently
 accepted.
