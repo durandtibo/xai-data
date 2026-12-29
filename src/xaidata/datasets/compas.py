@@ -89,6 +89,11 @@ class CompasDataset(BaseDataset):
     computed at the screening, but they are predictions of another
     model.
 
+    The sensitive columns ``sex``, ``race``, ``age`` and ``age_cat``
+    are features, because fairness and explanation studies need them,
+    and leaving them out does not remove their proxies.
+    ``feature_names(exclude_roles=("sensitive",))`` leaves them out.
+
     The data has sensitive attributes and the names and dates of birth
     of real people, and it is known to be biased. Do not use a model
     trained on it to make decisions about people.

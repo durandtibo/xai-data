@@ -78,8 +78,12 @@ class BaseDataset(ABC):
 
     A child class sets the class attributes ``info``, the declaration
     of the dataset, and ``files``, the files to download, and
-    implements ``read``. There is at least one file. The options
-    specific to a dataset are arguments of its constructor.
+    implements ``read``. There is at least one file.
+
+    One name, one frame: the name of the Parquet file does not depend on
+    the arguments of a constructor, so no option of a dataset changes its
+    frame. A variant of a dataset is another class with another
+    ``name``.
 
     The ``info`` needs a ``name``, the name of the directory of the
     dataset, and ``columns``, each with its ``dtype``. It also has the

@@ -20,6 +20,15 @@ uv sync
 California Housing, COMPAS, Credit Card Fraud and FICO HELOC are available, see the
 [datasets guide](docs/docs/uguide/datasets.md).
 
+`fetch_dataset` downloads a dataset the first time, then loads it from the disk:
+
+```pycon
+>>> from xaidata.datasets import fetch_dataset
+>>> raw = fetch_dataset("fico_heloc")  # doctest: +SKIP
+>>> features = raw.frame.select(raw.feature_names())  # doctest: +SKIP
+
+```
+
 The `check` method of a dataset shows whether the downloaded data is the one that the dataset
 declares:
 
