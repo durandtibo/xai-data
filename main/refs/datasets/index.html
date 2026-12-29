@@ -1782,7 +1782,7 @@ your use case.</p>
 <details class="example" open>
   <summary>Example</summary>
   <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">CaliforniaHousingDataset</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">dataset</span> <span class="o">=</span> <span class="n">CaliforniaHousingDataset</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">dataset</span> <span class="o">=</span> <span class="n">CaliforniaHousingDataset</span><span class="p">(</span><span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data"</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">fetch</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 </details>
@@ -1968,7 +1968,7 @@ are suffixed with <code>_duplicated_0</code>.</p>
 column type, a judgement to check. The positive class of the target
 is 1.</p>
 <p>The rows are sorted by all the columns, see <code>RawData</code>: the first
-column is <code>id</code>.</p>
+column is <code>age</code>.</p>
 <p>No row is filtered and no column is removed. Some columns, such
 as <code>is_recid</code>, give the target away: they have the <code>leakage</code>
 role, so <code>feature_names</code> leaves them out, unless
@@ -2024,7 +2024,7 @@ your use case.</p>
 <details class="example" open>
   <summary>Example</summary>
   <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">CompasDataset</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">dataset</span> <span class="o">=</span> <span class="n">CompasDataset</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">dataset</span> <span class="o">=</span> <span class="n">CompasDataset</span><span class="p">(</span><span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data"</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">fetch</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 </details>
@@ -2189,7 +2189,7 @@ features are <code>Time</code>, the seconds since the first transaction,
 <code>V1</code> to <code>V28</code>, the principal components of confidential
 features, and <code>Amount</code>. The target <code>Class</code> is 1 for a fraud and
 0 otherwise. The rows are sorted by all the columns, see
-<code>RawData</code>: the first column is <code>Time</code>. The download is about
+<code>RawData</code>: the first column is <code>Amount</code>. The download is about
 150 MB.</p>
 <p>The license and the other information given here may be inaccurate
 or out of date: check the original source, and that its terms allow
@@ -2230,7 +2230,7 @@ your use case.</p>
 <details class="example" open>
   <summary>Example</summary>
   <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">CreditCardFraudDataset</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">dataset</span> <span class="o">=</span> <span class="n">CreditCardFraudDataset</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">dataset</span> <span class="o">=</span> <span class="n">CreditCardFraudDataset</span><span class="p">(</span><span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data"</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">fetch</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 </details>
@@ -2392,9 +2392,9 @@ are the <code>missing_codes</code> of the columns, and
 <code>replace_missing_values</code> replaces them by nulls.</p>
 <p>The rows are sorted by all the columns, see <code>RawData</code>, not in the
 order of the published file, and they are not shuffled, which would
-need a hidden seed. The target is the first column, so the first 1000
-rows are all <code>Good</code>: shuffle the frame with <code>shuffle_rows</code> before
-taking a split or a batch in order.</p>
+need a hidden seed. The first column is <code>AverageMInFile</code>: shuffle
+the frame with <code>shuffle_rows</code> before taking a split or a batch in
+order.</p>
 <p>The features are numerical, except <code>MaxDelq2PublicRecLast12M</code> and
 <code>MaxDelqEver</code>, which are <code>mixed</code>. According to the data
 dictionary of the public copy of the challenge data, their codes are
@@ -2443,7 +2443,7 @@ your use case.</p>
 <details class="example" open>
   <summary>Example</summary>
   <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">FicoHelocDataset</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">dataset</span> <span class="o">=</span> <span class="n">FicoHelocDataset</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">dataset</span> <span class="o">=</span> <span class="n">FicoHelocDataset</span><span class="p">(</span><span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data"</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">fetch</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 </details>
@@ -2742,7 +2742,8 @@ written again, for example after it was damaged.</p>
             <td>
               <div class="doc-md-description">
                 <p>if the name is unknown, if <code>force</code> is <code>True</code>
-and <code>download</code> is <code>False</code>, or if <code>data_dir</code> is not a
+and <code>download</code> is <code>False</code>, if <code>data_dir</code> is <code>None</code>
+and <code>XAI_DATA_DIR</code> is not defined, or if <code>data_dir</code> is not a
 valid directory, see <code>get_data_dir</code>.</p>
               </div>
             </td>
@@ -2789,7 +2790,7 @@ Parquet file cannot be read, see <code>BaseDataset.fetch</code>.</p>
 <details class="example" open>
   <summary>Example</summary>
   <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">fetch_dataset</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">,</span> <span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 </details>
 
@@ -3241,7 +3242,7 @@ your use case.</p>
 <details class="example" open>
   <summary>Example</summary>
   <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">CaliforniaHousingDataset</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">dataset</span> <span class="o">=</span> <span class="n">CaliforniaHousingDataset</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">dataset</span> <span class="o">=</span> <span class="n">CaliforniaHousingDataset</span><span class="p">(</span><span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data"</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">fetch</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 </details>
@@ -3476,9 +3477,9 @@ are the <code>missing_codes</code> of the columns, and
 <code>replace_missing_values</code> replaces them by nulls.</p>
 <p>The rows are sorted by all the columns, see <code>RawData</code>, not in the
 order of the published file, and they are not shuffled, which would
-need a hidden seed. The target is the first column, so the first 1000
-rows are all <code>Good</code>: shuffle the frame with <code>shuffle_rows</code> before
-taking a split or a batch in order.</p>
+need a hidden seed. The first column is <code>AverageMInFile</code>: shuffle
+the frame with <code>shuffle_rows</code> before taking a split or a batch in
+order.</p>
 <p>The features are numerical, except <code>MaxDelq2PublicRecLast12M</code> and
 <code>MaxDelqEver</code>, which are <code>mixed</code>. According to the data
 dictionary of the public copy of the challenge data, their codes are
@@ -3527,7 +3528,7 @@ your use case.</p>
 <details class="example" open>
   <summary>Example</summary>
   <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">FicoHelocDataset</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">dataset</span> <span class="o">=</span> <span class="n">FicoHelocDataset</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">dataset</span> <span class="o">=</span> <span class="n">FicoHelocDataset</span><span class="p">(</span><span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data"</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">fetch</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 </details>
@@ -3759,7 +3760,7 @@ are suffixed with <code>_duplicated_0</code>.</p>
 column type, a judgement to check. The positive class of the target
 is 1.</p>
 <p>The rows are sorted by all the columns, see <code>RawData</code>: the first
-column is <code>id</code>.</p>
+column is <code>age</code>.</p>
 <p>No row is filtered and no column is removed. Some columns, such
 as <code>is_recid</code>, give the target away: they have the <code>leakage</code>
 role, so <code>feature_names</code> leaves them out, unless
@@ -3815,7 +3816,7 @@ your use case.</p>
 <details class="example" open>
   <summary>Example</summary>
   <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">CompasDataset</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">dataset</span> <span class="o">=</span> <span class="n">CompasDataset</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">dataset</span> <span class="o">=</span> <span class="n">CompasDataset</span><span class="p">(</span><span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data"</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">fetch</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 </details>
@@ -4033,7 +4034,7 @@ features are <code>Time</code>, the seconds since the first transaction,
 <code>V1</code> to <code>V28</code>, the principal components of confidential
 features, and <code>Amount</code>. The target <code>Class</code> is 1 for a fraud and
 0 otherwise. The rows are sorted by all the columns, see
-<code>RawData</code>: the first column is <code>Time</code>. The download is about
+<code>RawData</code>: the first column is <code>Amount</code>. The download is about
 150 MB.</p>
 <p>The license and the other information given here may be inaccurate
 or out of date: check the original source, and that its terms allow
@@ -4074,7 +4075,7 @@ your use case.</p>
 <details class="example" open>
   <summary>Example</summary>
   <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">CreditCardFraudDataset</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">dataset</span> <span class="o">=</span> <span class="n">CreditCardFraudDataset</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">dataset</span> <span class="o">=</span> <span class="n">CreditCardFraudDataset</span><span class="p">(</span><span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data"</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">fetch</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 </details>
@@ -4407,7 +4408,8 @@ written again, for example after it was damaged.</p>
             <td>
               <div class="doc-md-description">
                 <p>if the name is unknown, if <code>force</code> is <code>True</code>
-and <code>download</code> is <code>False</code>, or if <code>data_dir</code> is not a
+and <code>download</code> is <code>False</code>, if <code>data_dir</code> is <code>None</code>
+and <code>XAI_DATA_DIR</code> is not defined, or if <code>data_dir</code> is not a
 valid directory, see <code>get_data_dir</code>.</p>
               </div>
             </td>
@@ -4454,7 +4456,7 @@ Parquet file cannot be read, see <code>BaseDataset.fetch</code>.</p>
 <details class="example" open>
   <summary>Example</summary>
   <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">fetch_dataset</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">,</span> <span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 </details>
 

@@ -710,6 +710,34 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#xaidata.utils.columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        columns
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="columns">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#xaidata.utils.columns.sort_columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sort_columns
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#xaidata.utils.csv" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -794,45 +822,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#xaidata.utils.imports" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        imports
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="imports">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#xaidata.utils.imports.check_dotenv" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        check_dotenv
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#xaidata.utils.imports.is_dotenv_available" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        is_dotenv_available
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#xaidata.utils.mapping" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -888,6 +877,17 @@
     <span class="md-ellipsis">
       
         sort_rows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#xaidata.utils.rows.split_frame" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        split_frame
       
     </span>
   </a>
@@ -997,6 +997,34 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#xaidata.utils.columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        columns
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="columns">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#xaidata.utils.columns.sort_columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sort_columns
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#xaidata.utils.csv" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1081,45 +1109,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#xaidata.utils.imports" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        imports
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="imports">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#xaidata.utils.imports.check_dotenv" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        check_dotenv
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#xaidata.utils.imports.is_dotenv_available" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        is_dotenv_available
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#xaidata.utils.mapping" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1181,6 +1170,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#xaidata.utils.rows.split_frame" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        split_frame
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1236,6 +1236,134 @@
 
 <h1 id="utils">Utils<a class="headerlink" href="#utils" title="Permanent link">&para;</a></h1>
 
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="xaidata.utils.columns" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">xaidata.utils.columns</span>
+
+
+<a href="#xaidata.utils.columns" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Contain functions to order the columns of a <code>polars</code> DataFrame.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="xaidata.utils.columns.sort_columns" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">xaidata.utils.columns.sort_columns</span>
+
+
+<a href="#xaidata.utils.columns.sort_columns" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">sort_columns</span><span class="p">(</span><span class="n">frame</span><span class="p">:</span> <span class="n"><span title="polars.DataFrame">DataFrame</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="polars.DataFrame">DataFrame</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Sort the columns of a frame by their name.</p>
+<p>The names are compared by their code points, as <code>sorted</code> does, so
+the order does not depend on the locale: the uppercase letters come
+before the lowercase ones, and <code>V10</code> comes before <code>V2</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>frame</code>
+            </td>
+            <td>
+                  <code><span title="polars.DataFrame">DataFrame</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The frame to sort, which is not changed.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="polars.DataFrame">DataFrame</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A new frame with the sorted columns.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.utils.columns</span><span class="w"> </span><span class="kn">import</span> <span class="n">sort_columns</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">sort_columns</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"b"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="s2">"a"</span><span class="p">:</span> <span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="s2">"C"</span><span class="p">:</span> <span class="p">[</span><span class="mi">3</span><span class="p">]}))</span><span class="o">.</span><span class="n">columns</span>
+<span class="go">['C', 'a', 'b']</span>
+</code></pre></div>
+</details>
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-module">
 
@@ -1835,157 +1963,6 @@ categories.</p>
 
 
 
-<h2 id="xaidata.utils.imports" class="doc doc-heading">
-            <span class="doc doc-object-name doc-module-name">xaidata.utils.imports</span>
-
-
-<a href="#xaidata.utils.imports" class="headerlink" title="Permanent link">&para;</a></h2>
-
-    <div class="doc doc-contents first">
-
-        <p>Contain the availability checks of the optional libraries.</p>
-<p><code>is_&lt;package&gt;_available</code> indicates if a library can be imported and
-<code>check_&lt;package&gt;</code> raises a <code>MissingPackageError</code> if it cannot. The
-checks of <code>numpy</code>, <code>pandas</code> and <code>pyarrow</code> are in
-<code>coola.utils.imports</code>.</p>
-
-
-
-
-
-
-
-
-
-
-<div class="doc doc-children">
-
-
-
-
-
-
-
-
-
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="xaidata.utils.imports.check_dotenv" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">xaidata.utils.imports.check_dotenv</span>
-
-
-<a href="#xaidata.utils.imports.check_dotenv" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">check_dotenv</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Check if the <code>python-dotenv</code> package is installed.</p>
-
-
-<p><span class="doc-section-title">Raises:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code>MissingPackageError</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>if the <code>python-dotenv</code> package is not
-installed.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-<details class="example" open>
-  <summary>Example</summary>
-  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.utils.imports</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_dotenv</span><span class="p">,</span> <span class="n">is_dotenv_available</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="k">if</span> <span class="n">is_dotenv_available</span><span class="p">():</span>
-<span class="gp">... </span>    <span class="n">check_dotenv</span><span class="p">()</span>
-<span class="gp">...</span>
-</code></pre></div>
-</details>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="xaidata.utils.imports.is_dotenv_available" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">xaidata.utils.imports.is_dotenv_available</span>
-
-
-<a href="#xaidata.utils.imports.is_dotenv_available" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">is_dotenv_available</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="bool">bool</span></span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Indicate if the <code>python-dotenv</code> package is installed and can be
-imported.</p>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="bool">bool</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p><code>True</code> if <code>dotenv</code> is available otherwise <code>False</code>.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-<details class="example" open>
-  <summary>Example</summary>
-  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.utils.imports</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_dotenv_available</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">is_dotenv_available</span><span class="p">()</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
-<span class="go">True</span>
-</code></pre></div>
-</details>
-
-    </div>
-
-</div>
-
-
-
-  </div>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-module">
-
-
-
 <h2 id="xaidata.utils.mapping" class="doc doc-heading">
             <span class="doc doc-object-name doc-module-name">xaidata.utils.mapping</span>
 
@@ -2362,6 +2339,153 @@ that cannot be sorted, such as <code>pl.Object</code>.</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.utils.rows</span><span class="w"> </span><span class="kn">import</span> <span class="n">sort_rows</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">sort_rows</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"x"</span><span class="p">:</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="kc">None</span><span class="p">],</span> <span class="s2">"y"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">]}))</span><span class="o">.</span><span class="n">rows</span><span class="p">()</span>
 <span class="go">[(None, 'c'), (1, 'b'), (2, 'a')]</span>
+</code></pre></div>
+</details>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="xaidata.utils.rows.split_frame" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">xaidata.utils.rows.split_frame</span>
+
+
+<a href="#xaidata.utils.rows.split_frame" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">split_frame</span><span class="p">(</span>
+    <span class="n">frame</span><span class="p">:</span> <span class="n"><span title="polars.DataFrame">DataFrame</span></span><span class="p">,</span> <span class="n">sizes</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="int">int</span></span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="n"><span title="int">int</span></span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="polars.DataFrame">DataFrame</span></span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Split a frame at random in parts of given sizes.</p>
+<p>The rows of a <code>RawData</code> are sorted, so they are shuffled with
+<code>shuffle_rows</code> before they are sliced.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>frame</code>
+            </td>
+            <td>
+                  <code><span title="polars.DataFrame">DataFrame</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The frame to split, which is not changed.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>sizes</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<span title="int">int</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The number of rows of each part. They must sum to the
+number of rows of <code>frame</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>seed</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The seed of the shuffle.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="list">list</span>[<span title="polars.DataFrame">DataFrame</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The parts, in the order of <code>sizes</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if a size is negative or the sizes do not sum to
+the number of rows.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.utils.rows</span><span class="w"> </span><span class="kn">import</span> <span class="n">split_frame</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">train</span><span class="p">,</span> <span class="n">val</span><span class="p">,</span> <span class="n">test</span> <span class="o">=</span> <span class="n">split_frame</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"x"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">]}),</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">(</span><span class="n">train</span><span class="o">.</span><span class="n">height</span><span class="p">,</span> <span class="n">val</span><span class="o">.</span><span class="n">height</span><span class="p">,</span> <span class="n">test</span><span class="o">.</span><span class="n">height</span><span class="p">)</span>
+<span class="go">(3, 1, 1)</span>
 </code></pre></div>
 </details>
 

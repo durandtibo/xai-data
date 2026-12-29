@@ -759,9 +759,6 @@ source with <a href="https://docs.astral.sh/uv/">uv</a>:</p>
 <span class="nb">cd</span><span class="w"> </span>xai-tabular-data
 uv<span class="w"> </span>sync
 </code></pre></div>
-<p>To set the data directory in a <code>.env</code> file, add the <code>dotenv</code> extra:</p>
-<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>dotenv
-</code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">xaidata</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">xaidata</span><span class="o">.</span><span class="n">__version__</span>
 <span class="go">'...'</span>
@@ -769,7 +766,7 @@ uv<span class="w"> </span>sync
 <p><code>fetch_dataset</code> downloads a dataset the first time, then loads it from the disk. <code>feature_names</code>
 gives the columns to give to a model:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">fetch_dataset</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">,</span> <span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">features</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">frame</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">feature_names</span><span class="p">())</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 <p>The <a href="../uguide/datasets/">datasets guide</a> lists the datasets and what is declared about them.</p>

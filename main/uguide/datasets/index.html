@@ -1238,13 +1238,17 @@ a <a href="https://pola.rs"><code>polars</code></a> DataFrame (<code>frame</code
 data a result used. <code>source</code> is the page of the original source, where to check the license.
 <code>raw.license</code> and <code>raw.target_names</code> are shortcuts. Two <code>RawData</code> are equal if their declarations
 and frames are equal, and the representation of a <code>RawData</code> shows no value of the data.</p>
-<p>The rows of a <code>RawData</code> are sorted by all its columns, the first column first, in ascending order
-with the nulls first; an enum sorts in the order of its categories. So the same rows in any order
-give equal objects. The order of the source is not kept, and this holds for a <code>RawData</code> that you
-build too: do not rely on the order of the frame that you give. <code>xaidata.utils.rows.sort_rows</code> sorts
-a frame in this order.</p>
+<p>The columns of a <code>RawData</code> are sorted by their name, compared by code points: uppercase letters come
+before lowercase ones, and <code>V10</code> before <code>V2</code>. Then the rows are sorted by all the columns, the first
+column first, in ascending order with the nulls first; an enum sorts in the order of its categories.
+So the same data in any order of columns and rows gives equal objects. The orders of the source are
+not kept, and this holds for a <code>RawData</code> that you build too: do not rely on the order of the frame
+that you give. <code>xaidata.utils.columns.sort_columns</code> and <code>xaidata.utils.rows.sort_rows</code> sort a frame
+in these orders. Select a column by its name, not by its position.</p>
+<p><code>info.columns</code> is in the same order of names, and so are the columns of the Parquet file of a
+dataset.</p>
 <p><img alt="⚠" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/26a0.svg" title=":warning:" /> A sorted frame can be ordered by its target, so shuffle it before taking a split or a
-batch in order. For example, the first 1000 rows of FICO HELOC are all <code>Good</code>.</p>
+batch in order. For example, the rows of California Housing are sorted by <code>AveBedrms</code>.</p>
 <p><code>xaidata.utils.rows.shuffle_rows</code> shuffles the rows of a frame. The <code>seed</code> is required, and the same
 frame and seed give the same order. It returns a frame, not a <code>RawData</code>, which would sort it again:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.utils.rows</span><span class="w"> </span><span class="kn">import</span> <span class="n">shuffle_rows</span>
@@ -1264,18 +1268,24 @@ other libraries support them. For a random holdout split, shuffle the rows, then
 <p>This split is not stratified, which matters for a rare class: only 492 of the 284807 transactions of
 Credit Card Fraud are frauds.</p>
 <h2 id="where-the-files-are-stored">Where the files are stored<a class="headerlink" href="#where-the-files-are-stored" title="Permanent link">&para;</a></h2>
-<p>The files are stored in <code>~/.cache/xaidata/datasets</code>, in one subdirectory per dataset, named after
-it. To use another directory, set the argument
-<code>data_dir</code>, the environment variable <code>XAI_DATA_DIR</code>, or this variable in a <code>.env</code> file of the
-current working directory (the parent directories are not searched):</p>
+<p>The files are stored in the data directory, in one subdirectory per dataset, named after it. There
+is no default directory: set the argument <code>data_dir</code> or the environment variable <code>XAI_DATA_DIR</code>.
+Otherwise, loading a dataset raises a <code>ValueError</code>. The argument has the priority over the
+environment variable. The examples of this page that give no <code>data_dir</code> expect <code>XAI_DATA_DIR</code> to be
+defined.</p>
+<p>No <code>.env</code> file is read automatically. To define <code>XAI_DATA_DIR</code> in a <code>.env</code> file:</p>
 <div class="highlight"><pre><span></span><code>XAI_DATA_DIR=~/data/xaidata
 </code></pre></div>
-<p>The argument has the priority over the environment variable, which has the priority over the
-<code>.env</code> file. The <code>.env</code> file is read with <a href="https://pypi.org/project/python-dotenv/"><code>python-dotenv</code></a>,
-which the <code>dotenv</code> extra installs (<code>xaidata[dotenv]</code>). Without it, a <code>.env</code> file that contains
-<code>XAI_DATA_DIR</code> raises an error, rather than being ignored, and the other <code>.env</code> files are not a
-problem. The variables in a value, such as <code>${HOME}</code>, are not expanded, and only <code>XAI_DATA_DIR</code> is
-read: the environment is not changed. A file downloaded from a URL is
+<p>install <a href="https://pypi.org/project/python-dotenv/"><code>python-dotenv</code></a>, which <code>xaidata</code> does not depend
+on (in a clone of the repository, the <code>dev</code> dependency group installs it), and load the file before
+the datasets:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">dotenv</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dotenv</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">load_dotenv</span><span class="p">(</span><span class="s2">".env"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
+</code></pre></div>
+<p>It loads all the variables of the file in the environment. A variable that is already in the
+environment is kept, unless <code>override=True</code>. Give the path: without it, <code>load_dotenv</code> does not
+necessarily read the file of the current working directory.</p>
+<p>A file downloaded from a URL is
 checked against its SHA-256 digest, and <code>download=False</code> prevents any download. A download that
 fails for a temporary reason, such as a timeout or a server error, is tried again twice.</p>
 <p><code>xaidata</code> reports with the standard <code>logging</code> module. At the <code>INFO</code> level, it logs:</p>
@@ -1447,8 +1457,7 @@ and its contents under the
 used for example by <a href="https://arxiv.org/pdf/2301.07060">Chen and Zhang (2023)</a>. It has 10459
 applications and 23 features. The target <code>RiskPerformance</code> is <code>Bad</code> or <code>Good</code>.</p>
 <p>The data is downloaded from a
-<a href="https://github.com/5teffen/FICO-xML-Challenge">public copy of the challenge data</a>, not from FICO.
-The target is the first column, so the sorted rows start with all the <code>Good</code> applications.</p>
+<a href="https://github.com/5teffen/FICO-xML-Challenge">public copy of the challenge data</a>, not from FICO.</p>
 <p>No license is declared by the authors, which does not mean that the data is free to use or to
 redistribute: check the terms of FICO.</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">fetch_dataset</span>
@@ -1593,7 +1602,7 @@ the frame, so only what you declared is really verified:</p>
 </code></pre></div>
 <h2 id="properties">Properties<a class="headerlink" href="#properties" title="Permanent link">&para;</a></h2>
 <p><code>xaidata</code> downloads popular tabular datasets used in explainable AI (XAI) papers, and returns each
-one as its source gives it, in a canonical row order, with what is declared about its columns. These
+one as its source gives it, in a canonical column and row order, with what is declared about its columns. These
 are the properties that the package is designed to keep.</p>
 <h3 id="safe-by-default">Safe by default<a class="headerlink" href="#safe-by-default" title="Permanent link">&para;</a></h3>
 <table>
@@ -1618,7 +1627,8 @@ are the properties that the package is designed to keep.</p>
   explanation studies need them, and leaving them out does not remove their proxies.
   <code>exclude_roles=("sensitive",)</code> leaves them out.</li>
 <li><strong>The rows are sorted, not shuffled,</strong> so a split by slicing is biased (the first 1000 rows of
-  FICO HELOC are all <code>Good</code>). A default shuffle would need a hidden seed. <code>shuffle_rows</code> comes first.</li>
+  California Housing have the lowest <code>AveBedrms</code>). A default shuffle would need a hidden seed.
+  <code>shuffle_rows</code> comes first.</li>
 <li><strong>Codes of missing values stay in the frame</strong> (-7, -8 and -9 of FICO HELOC look like numbers),
   because the values are the ones of the source. <code>replace_missing_values</code> replaces them.</li>
 </ul>
@@ -1641,7 +1651,7 @@ is not covered by this property. It is kept wherever the logs go.</p>
 </tr>
 <tr>
 <td>Canonical order</td>
-<td>The rows of a <code>RawData</code> are sorted by all its columns, so the same rows in any order give equal objects.</td>
+<td>The columns of a <code>RawData</code> are sorted by name and its rows by all the columns, so any order gives equal objects.</td>
 <td><code>RawData</code></td>
 </tr>
 <tr>
@@ -1782,7 +1792,7 @@ is not covered by this property. It is kept wherever the logs go.</p>
 </tr>
 <tr>
 <td>Configurable directory</td>
-<td>The data directory is the argument, else <code>XAI_DATA_DIR</code>, else the <code>.env</code> file, else the default.</td>
+<td>The data directory is the argument, else <code>XAI_DATA_DIR</code>. There is no default.</td>
 <td><code>get_data_dir</code></td>
 </tr>
 <tr>
@@ -1807,7 +1817,7 @@ is not covered by this property. It is kept wherever the logs go.</p>
 <li><strong>The correctness of the declarations.</strong> Types and roles, including <code>leakage</code>, are a judgement.</li>
 <li><strong>The values of a file on the disk.</strong> A changed value that keeps the shape, types, targets and
   levels is not seen. <code>force=True</code> builds the file again from the pinned source. Anyone who can write
-  in the data directory (or in a <code>.env</code> file that points to it) chooses what is loaded.</li>
+  in the data directory (or in a <code>.env</code> file that is loaded and points to it) chooses what is loaded.</li>
 <li><strong>That every damaged file is reported.</strong> The Parquet reader of <code>polars</code> can abort the process on a
   corrupted file, and Python cannot catch it. Removing the file and fetching again repairs it.</li>
 <li><strong>That a second source is right.</strong> Two sources can be copies of one wrong file. COMPAS has no

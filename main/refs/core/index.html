@@ -2934,20 +2934,9 @@ dataset.</p>
               <div class="doc-md-description">
                 <p>if the class has no <code>info</code>, if <code>info</code> has no
 name, no columns or a column without <code>dtype</code>, if the class has
-no file or if two files have the same name, or if <code>data_dir</code>
+no file or if two files have the same name, if no data
+directory is defined, or if <code>data_dir</code>
 is not a valid directory, see <code>get_data_dir</code>.</p>
-              </div>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                  <code>MissingPackageError</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>if <code>data_dir</code> is <code>None</code> and reading the
-<code>.env</code> file needs <code>python-dotenv</code>, which is not
-installed, see <code>get_data_dir</code>.</p>
               </div>
             </td>
           </tr>
@@ -3026,7 +3015,7 @@ the first 8 characters of the SHA-256 digest of the digests of
 <span class="gp">... </span>    <span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">paths</span><span class="p">):</span>
 <span class="gp">... </span>        <span class="k">return</span> <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"x"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">]})</span>
 <span class="gp">...</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">ToyDataset</span><span class="p">()</span><span class="o">.</span><span class="n">cache_path</span><span class="o">.</span><span class="n">name</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ToyDataset</span><span class="p">(</span><span class="n">data_dir</span><span class="o">=</span><span class="s2">"/tmp/datasets"</span><span class="p">)</span><span class="o">.</span><span class="n">cache_path</span><span class="o">.</span><span class="n">name</span>
 <span class="go">'data-v1-60e05bd1.parquet'</span>
 </code></pre></div>
 </details>
@@ -3119,7 +3108,7 @@ there is nothing to check.</p>
 <details class="example" open>
   <summary>Example</summary>
   <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_dataset_class</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">report</span> <span class="o">=</span> <span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)()</span><span class="o">.</span><span class="n">check</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">report</span> <span class="o">=</span> <span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)(</span><span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data"</span><span class="p">)</span><span class="o">.</span><span class="n">check</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">report</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">report</span><span class="o">.</span><span class="n">passed</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="go">True</span>
@@ -3226,7 +3215,7 @@ error, the Parquet file that was there before is unchanged.</p>
 <details class="example" open>
   <summary>Example</summary>
   <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_dataset_class</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)()</span><span class="o">.</span><span class="n">download</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)(</span><span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data"</span><span class="p">)</span><span class="o">.</span><span class="n">download</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 </details>
 
@@ -3388,7 +3377,7 @@ cannot be read or does not pass them.</p>
 <details class="example" open>
   <summary>Example</summary>
   <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_dataset_class</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)()</span><span class="o">.</span><span class="n">fetch</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)(</span><span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data"</span><span class="p">)</span><span class="o">.</span><span class="n">fetch</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 </details>
 
@@ -3530,7 +3519,7 @@ check.</p>
 <details class="example" open>
   <summary>Example</summary>
   <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_dataset_class</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)()</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)(</span><span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data"</span><span class="p">)</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 </details>
 
@@ -3605,7 +3594,8 @@ filename. The files are deleted after the method returns.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The frame, with the columns of <code>info.columns</code>.</p>
+                <p>The frame, with the columns of <code>info.columns</code>, in any order:
+they are sorted by name before the frame is checked.</p>
               </div>
             </td>
           </tr>
@@ -4540,8 +4530,9 @@ It is the name of its directory.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The declared columns by name, in the order of the
-columns. They are copied in a read-only mapping.</p>
+                <p>The declared columns by name, in any order. They are
+copied in a read-only mapping, sorted by name, see
+<code>xaidata.utils.columns.sort_columns</code>.</p>
               </div>
             </td>
             <td>
@@ -4941,14 +4932,15 @@ an experiment that used them. A <code>leakage</code> role in
 
 
         <p>A dataset as its source gives it, before any preprocessing.</p>
-<p>The rows are sorted by all the columns, see
-<code>xaidata.utils.rows.sort_rows</code>: <code>frame</code> is a sorted frame with
-the rows of the one that is given, whose order is not kept. A sorted
-frame can be ordered by its target, so shuffle it before taking a
-split or a batch in order.</p>
+<p>The columns are sorted by their name, see
+<code>xaidata.utils.columns.sort_columns</code>, then the rows by all the
+columns, see <code>xaidata.utils.rows.sort_rows</code>: <code>frame</code> is a sorted
+frame with the data of the one that is given, whose orders are not
+kept. A sorted frame can be ordered by its target, so shuffle it
+before taking a split or a batch in order.</p>
 <p>Two objects are equal if their declarations and frames are equal.
-The frames are equal if they have the same columns, in the same
-order, the same types and the same rows, in any order; a null or
+The frames are equal if they have the same columns, the same types
+and the same rows, both in any order; a null or
 <code>NaN</code> is equal to itself. The object is not hashable, and it does
 not protect its frame: a change of <code>frame</code> in place changes the
 object. The representation gives only the name, if any, the shape
@@ -4998,7 +4990,7 @@ and the targets, so no value of the data is shown.</p>
               <div class="doc-md-description">
                 <p>What is declared about the dataset. It is completed, in a
 copy, so that <code>info.columns</code> has exactly the columns of the
-frame, in its order: a column that it does not declare is
+frame, in its order, the alphabetical one: a column that it does not declare is
 <code>unknown</code>, and a column declared without <code>dtype</code> gets the
 one of the frame.</p>
               </div>
@@ -5747,13 +5739,12 @@ level.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The directory. <code>None</code> means the first value that
-is set and not empty among the environment variable
-<code>XAI_DATA_DIR</code> and <code>XAI_DATA_DIR</code> in the <code>.env</code>
-file of the current working directory, otherwise
-<code>~/.cache/xaidata/datasets</code>. Reading the <code>.env</code> file
-needs the <code>dotenv</code> extra. An empty string that is given
-here is not replaced: it is the current directory.</p>
+                <p>The directory. <code>None</code> means the value of the
+environment variable <code>XAI_DATA_DIR</code>, which must be set and
+not empty. There is no default directory, and no <code>.env</code>
+file is read: call <code>dotenv.load_dotenv</code> first to use one. An
+empty string that is given here is not replaced: it is the
+current directory.</p>
               </div>
             </td>
             <td>
@@ -5799,23 +5790,12 @@ symbolic links resolved. It is not created.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code>MissingPackageError</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>if <code>python-dotenv</code> is not installed and
-the <code>.env</code> file that would be read contains
-<code>XAI_DATA_DIR</code>.</p>
-              </div>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
                   <code><span title="ValueError">ValueError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if the directory is a <code>file://</code> URI with a remote
+                <p>if <code>data_dir</code> is <code>None</code> and <code>XAI_DATA_DIR</code> is
+not defined, if the directory is a <code>file://</code> URI with a remote
 host, or if the home directory of <code>~user</code> cannot be found.</p>
               </div>
             </td>
@@ -6096,20 +6076,9 @@ dataset.</p>
               <div class="doc-md-description">
                 <p>if the class has no <code>info</code>, if <code>info</code> has no
 name, no columns or a column without <code>dtype</code>, if the class has
-no file or if two files have the same name, or if <code>data_dir</code>
+no file or if two files have the same name, if no data
+directory is defined, or if <code>data_dir</code>
 is not a valid directory, see <code>get_data_dir</code>.</p>
-              </div>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                  <code>MissingPackageError</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>if <code>data_dir</code> is <code>None</code> and reading the
-<code>.env</code> file needs <code>python-dotenv</code>, which is not
-installed, see <code>get_data_dir</code>.</p>
               </div>
             </td>
           </tr>
@@ -6188,7 +6157,7 @@ the first 8 characters of the SHA-256 digest of the digests of
 <span class="gp">... </span>    <span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">paths</span><span class="p">):</span>
 <span class="gp">... </span>        <span class="k">return</span> <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"x"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">]})</span>
 <span class="gp">...</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">ToyDataset</span><span class="p">()</span><span class="o">.</span><span class="n">cache_path</span><span class="o">.</span><span class="n">name</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ToyDataset</span><span class="p">(</span><span class="n">data_dir</span><span class="o">=</span><span class="s2">"/tmp/datasets"</span><span class="p">)</span><span class="o">.</span><span class="n">cache_path</span><span class="o">.</span><span class="n">name</span>
 <span class="go">'data-v1-60e05bd1.parquet'</span>
 </code></pre></div>
 </details>
@@ -6281,7 +6250,7 @@ there is nothing to check.</p>
 <details class="example" open>
   <summary>Example</summary>
   <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_dataset_class</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">report</span> <span class="o">=</span> <span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)()</span><span class="o">.</span><span class="n">check</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">report</span> <span class="o">=</span> <span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)(</span><span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data"</span><span class="p">)</span><span class="o">.</span><span class="n">check</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">report</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">report</span><span class="o">.</span><span class="n">passed</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="go">True</span>
@@ -6388,7 +6357,7 @@ error, the Parquet file that was there before is unchanged.</p>
 <details class="example" open>
   <summary>Example</summary>
   <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_dataset_class</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)()</span><span class="o">.</span><span class="n">download</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)(</span><span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data"</span><span class="p">)</span><span class="o">.</span><span class="n">download</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 </details>
 
@@ -6550,7 +6519,7 @@ cannot be read or does not pass them.</p>
 <details class="example" open>
   <summary>Example</summary>
   <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_dataset_class</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)()</span><span class="o">.</span><span class="n">fetch</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)(</span><span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data"</span><span class="p">)</span><span class="o">.</span><span class="n">fetch</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 </details>
 
@@ -6692,7 +6661,7 @@ check.</p>
 <details class="example" open>
   <summary>Example</summary>
   <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_dataset_class</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)()</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)(</span><span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data"</span><span class="p">)</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 </details>
 
@@ -6767,7 +6736,8 @@ filename. The files are deleted after the method returns.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The frame, with the columns of <code>info.columns</code>.</p>
+                <p>The frame, with the columns of <code>info.columns</code>, in any order:
+they are sorted by name before the frame is checked.</p>
               </div>
             </td>
           </tr>
@@ -7545,8 +7515,9 @@ It is the name of its directory.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The declared columns by name, in the order of the
-columns. They are copied in a read-only mapping.</p>
+                <p>The declared columns by name, in any order. They are
+copied in a read-only mapping, sorted by name, see
+<code>xaidata.utils.columns.sort_columns</code>.</p>
               </div>
             </td>
             <td>
@@ -8044,14 +8015,15 @@ an experiment that used them. A <code>leakage</code> role in
 
 
         <p>A dataset as its source gives it, before any preprocessing.</p>
-<p>The rows are sorted by all the columns, see
-<code>xaidata.utils.rows.sort_rows</code>: <code>frame</code> is a sorted frame with
-the rows of the one that is given, whose order is not kept. A sorted
-frame can be ordered by its target, so shuffle it before taking a
-split or a batch in order.</p>
+<p>The columns are sorted by their name, see
+<code>xaidata.utils.columns.sort_columns</code>, then the rows by all the
+columns, see <code>xaidata.utils.rows.sort_rows</code>: <code>frame</code> is a sorted
+frame with the data of the one that is given, whose orders are not
+kept. A sorted frame can be ordered by its target, so shuffle it
+before taking a split or a batch in order.</p>
 <p>Two objects are equal if their declarations and frames are equal.
-The frames are equal if they have the same columns, in the same
-order, the same types and the same rows, in any order; a null or
+The frames are equal if they have the same columns, the same types
+and the same rows, both in any order; a null or
 <code>NaN</code> is equal to itself. The object is not hashable, and it does
 not protect its frame: a change of <code>frame</code> in place changes the
 object. The representation gives only the name, if any, the shape
@@ -8101,7 +8073,7 @@ and the targets, so no value of the data is shown.</p>
               <div class="doc-md-description">
                 <p>What is declared about the dataset. It is completed, in a
 copy, so that <code>info.columns</code> has exactly the columns of the
-frame, in its order: a column that it does not declare is
+frame, in its order, the alphabetical one: a column that it does not declare is
 <code>unknown</code>, and a column declared without <code>dtype</code> gets the
 one of the frame.</p>
               </div>
@@ -9221,13 +9193,12 @@ level.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The directory. <code>None</code> means the first value that
-is set and not empty among the environment variable
-<code>XAI_DATA_DIR</code> and <code>XAI_DATA_DIR</code> in the <code>.env</code>
-file of the current working directory, otherwise
-<code>~/.cache/xaidata/datasets</code>. Reading the <code>.env</code> file
-needs the <code>dotenv</code> extra. An empty string that is given
-here is not replaced: it is the current directory.</p>
+                <p>The directory. <code>None</code> means the value of the
+environment variable <code>XAI_DATA_DIR</code>, which must be set and
+not empty. There is no default directory, and no <code>.env</code>
+file is read: call <code>dotenv.load_dotenv</code> first to use one. An
+empty string that is given here is not replaced: it is the
+current directory.</p>
               </div>
             </td>
             <td>
@@ -9273,23 +9244,12 @@ symbolic links resolved. It is not created.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code>MissingPackageError</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>if <code>python-dotenv</code> is not installed and
-the <code>.env</code> file that would be read contains
-<code>XAI_DATA_DIR</code>.</p>
-              </div>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
                   <code><span title="ValueError">ValueError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if the directory is a <code>file://</code> URI with a remote
+                <p>if <code>data_dir</code> is <code>None</code> and <code>XAI_DATA_DIR</code> is
+not defined, if the directory is a <code>file://</code> URI with a remote
 host, or if the home directory of <code>~user</code> cannot be found.</p>
               </div>
             </td>
