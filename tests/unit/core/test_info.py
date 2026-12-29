@@ -359,10 +359,13 @@ INFO = DatasetInfo(
 @pytest.mark.parametrize(
     ("kwargs", "expected"),
     [
-        ({}, ("a", "b")),
+        ({}, ("b",)),
+        ({"include_leakage": True}, ("a", "b")),
         ({"types": ("categorical",)}, ("b",)),
-        ({"exclude_roles": ("leakage",)}, ("b",)),
-        ({"types": ("numerical",), "exclude_roles": ("leakage",)}, ()),
+        ({"types": ("numerical",)}, ()),
+        ({"types": ("numerical",), "include_leakage": True}, ("a",)),
+        ({"exclude_roles": ("sensitive",)}, ("b",)),
+        ({"exclude_roles": ("leakage",), "include_leakage": True}, ("b",)),
     ],
 )
 def test_dataset_info_feature_names(kwargs: dict[str, Any], expected: tuple[str, ...]) -> None:

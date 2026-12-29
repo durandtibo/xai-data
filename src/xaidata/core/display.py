@@ -18,7 +18,6 @@ from rich.text import Text
 
 from xaidata.core.info import (
     NON_FEATURE_ROLES,
-    ColumnRole,
     ColumnType,
 )
 from xaidata.core.missing import find_missing_codes
@@ -100,7 +99,9 @@ def make_overview(infos: Iterable[DatasetInfo]) -> Group:
     its numbers of rows, of features and of features with the
     ``leakage`` role and the task of each target, then, below the
     table, its license and the source if it is declared. The features are the columns that are not
-    targets, identifiers, dates or free text.
+    targets, identifiers, dates or free text. The number of
+    features includes the leaking ones, which ``feature_names`` leaves out
+    by default.
 
     Args:
         infos: The declarations of the datasets.
@@ -123,8 +124,8 @@ def make_overview(infos: Iterable[DatasetInfo]) -> Group:
     table.add_column("tasks", overflow="fold")
     licenses = []
     for info in infos:
-        features = info.feature_names()
-        kept = info.feature_names(exclude_roles=(ColumnRole.LEAKAGE,))
+        features = info.feature_names(include_leakage=True)
+        kept = info.feature_names()
         tasks = info.tasks
         # ``Text`` is used so that brackets are not read as markup.
         table.add_row(

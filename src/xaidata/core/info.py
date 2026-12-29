@@ -382,17 +382,26 @@ class DatasetInfo:
         *,
         types: tuple[ColumnType | str, ...] | None = None,
         exclude_roles: tuple[ColumnRole | str, ...] = (),
+        include_leakage: bool = False,
     ) -> tuple[str, ...]:
         r"""Return the names of the features.
 
         A feature is a declared column that is not a target and has no
-        ``identifier``, ``date`` or ``text`` role.
+        ``identifier``, ``date`` or ``text`` role. A column with the
+        ``leakage`` role gives the target away, so it is left out too,
+        unless ``include_leakage`` is ``True``. The roles are a
+        judgement: a feature can still give the target away.
 
         Args:
             types: The types to keep, as ``ColumnType`` or their values,
                 in a tuple. ``None`` means all the types.
             exclude_roles: The roles of the features to leave out, as
-                ``ColumnRole`` or their values, in a tuple.
+                ``ColumnRole`` or their values, in a tuple. They add to
+                the roles that are always left out.
+            include_leakage: If ``True``, the columns with the
+                ``leakage`` role are features, for example to reproduce
+                an experiment that used them. A ``leakage`` role in
+                ``exclude_roles`` still leaves them out.
 
         Returns:
             The names, in the order of the columns.
@@ -417,6 +426,8 @@ class DatasetInfo:
         validate_isinstance(exclude_roles, tuple, name="exclude_roles")
         kept = None if types is None else {ColumnType(value) for value in types}
         excluded = NON_FEATURE_ROLES | {ColumnRole(role) for role in exclude_roles}
+        if not include_leakage:
+            excluded |= {ColumnRole.LEAKAGE}
         return tuple(
             name
             for name, column in self.columns.items()

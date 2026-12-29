@@ -79,9 +79,10 @@ class CompasDataset(BaseDataset):
     The rows are sorted by all the columns, see ``RawData``: the first
     column is ``id``.
 
-    No row is filtered and no feature is selected. Some columns, such
-    as ``is_recid``, give the target away: choose the features, for
-    example with ``feature_names(exclude_roles=("leakage",))``. The
+    No row is filtered and no column is removed. Some columns, such
+    as ``is_recid``, give the target away: they have the ``leakage``
+    role, so ``feature_names`` leaves them out, unless
+    ``include_leakage=True``. The frame still has them. The
     ``leakage`` and ``sensitive`` roles of ``info.columns`` are a
     judgement to check. The scores of the COMPAS tool
     (``decile_score``, ``score_text``, ...) have no role: they were

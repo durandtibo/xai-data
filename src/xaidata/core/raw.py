@@ -205,17 +205,25 @@ class RawData:
         *,
         types: tuple[ColumnType | str, ...] | None = None,
         exclude_roles: tuple[ColumnRole | str, ...] = (),
+        include_leakage: bool = False,
     ) -> tuple[str, ...]:
         r"""Return the names of the features.
 
         A feature is a column that is not a target and has no
-        ``identifier``, ``date`` or ``text`` role.
+        ``identifier``, ``date`` or ``text`` role. A column with the
+        ``leakage`` role gives the target away, so it is left out too,
+        unless ``include_leakage`` is ``True``. ``frame`` keeps every
+        column of the source.
 
         Args:
             types: The types to keep, as ``ColumnType`` or their values,
                 in a tuple. ``None`` means all the types.
             exclude_roles: The roles of the features to leave out, as
-                ``ColumnRole`` or their values, in a tuple.
+                ``ColumnRole`` or their values, in a tuple. They add to
+                the roles that are always left out.
+            include_leakage: If ``True``, the columns with the
+                ``leakage`` role are features. A ``leakage`` role in
+                ``exclude_roles`` still leaves them out.
 
         Returns:
             The names, in the order of the frame.
@@ -237,7 +245,9 @@ class RawData:
 
             ```
         """
-        return self.info.feature_names(types=types, exclude_roles=exclude_roles)
+        return self.info.feature_names(
+            types=types, exclude_roles=exclude_roles, include_leakage=include_leakage
+        )
 
     def check(self) -> CheckReport:
         r"""Check the frame as it is now, see ``check_frame``.
