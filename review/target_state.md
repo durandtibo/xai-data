@@ -242,14 +242,14 @@ to be built again).
 One branch and one pull request per step, stacked where a step needs the previous one (`CLAUDE.md`).
 Each step updates the docstrings, the guide (with its Properties tables) and the tests.
 
-| Step | Branch                             | Change                                            | Findings | Breaking | After |
-| ---- | ---------------------------------- | ------------------------------------------------- | -------- | -------- | ----- |
-| 1    | `refactor/exact-dtypes`            | §4.1                                              | F1       | yes      |       |
-| 2    | `refactor/require-column-types`    | §4.2, the example of the overview                 | F2       | yes      | 1     |
-| 3    | `bugfix/refuse-wrong-declarations` | §4.3                                              | F3, F4   | yes      | 2     |
-| 4    | `bugfix/check-frame-and-data-dir`  | §4.4                                              | F6, F7   | yes      |       |
-| 5    | `bugfix/compas-violent-recid`      | §4.5                                              | F5       | yes      |       |
-| 6    | `docs/add-dataset-rules`           | §4.6, move the Properties to the top of the guide | F8       | no       |       |
+| Step | Branch                             | Change                                            | Findings | Breaking | After | PR   |
+| ---- | ---------------------------------- | ------------------------------------------------- | -------- | -------- | ----- | ---- |
+| 1    | `refactor/exact-dtypes`            | §4.1                                              | F1       | yes      |       | #124 |
+| 2    | `refactor/require-column-types`    | §4.2, the example of the overview                 | F2       | yes      | 1     |      |
+| 3    | `bugfix/refuse-wrong-declarations` | §4.3                                              | F3, F4   | yes      | 2     |      |
+| 4    | `bugfix/check-frame-and-data-dir`  | §4.4                                              | F6, F7   | yes      |       |      |
+| 5    | `bugfix/compas-violent-recid`      | §4.5                                              | F5       | yes      |       |      |
+| 6    | `docs/add-dataset-rules`           | §4.6, move the Properties to the top of the guide | F8       | no       |       |      |
 
 Steps 1 to 3 change the same two classes, so they are stacked. Steps 4 to 6 are independent. After
 them, the next work is datasets (section 9), not design.
