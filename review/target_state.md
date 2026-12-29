@@ -90,7 +90,7 @@ shuffled, and the codes of missing values stay in the frame.
 Not guaranteed: the correctness of the declarations, the values of a cached file changed by hand, the
 availability of a source, the order of the source, unique rows, the immutability
 of the frame, and splits other than a random holdout. The
-[user guide](../docs/docs/uguide/datasets.md#not-guaranteed) gives the details.
+[user guide](../docs/docs/uguide/properties.md#not-guaranteed) gives the details.
 
 ## 2. Constraints
 
@@ -233,7 +233,7 @@ the properties and the tests.
 | 3    | `bugfix/check-column-levels`   | §4.2, declarations         | F3       | yes      |       | #176 |
 | 4    | `feat/compas-redundant-bins`   | §4.3                       | F4       | yes      |       | #178 |
 | 5    | `refactor/single-cache-file`   | §4.4                       | F5       | yes      |       | #179 |
-| 6    | `docs/split-properties`        | §4.5, properties and index | F6       | no       | 1     |      |
+| 6    | `docs/split-properties`        | §4.5, properties and index | F6       | no       | 1     | #180 |
 | 7    | `docs/fix-fico-target`         | §4.5, FICO                 | F7       | no       |       |      |
 
 Steps 2 to 5 are independent. Step 3 comes first: it is about a declaration that is silently
