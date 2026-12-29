@@ -144,13 +144,20 @@ def test_print_catalog() -> None:
     console = make_console()
     print_catalog([INFO], console=console)
     assert get_output(console) == (
-        "╭─ dataset catalog ───────────────────────────────────────────────────────────────────────╮\n"
+        "╭─ dataset catalog: 1 dataset ────────────────────────────────────────────────────────────╮\n"
         "│ name  rows  features  tasks                     license                                 │\n"
         "│ ───────────────────────────────────────────────────────                                 │\n"
         "│ toy      3         1  y: binary_classification  CC0                                     │\n"
         "│ The licenses and metadata may be inaccurate or out of date: check the original sources. │\n"
         "╰─────────────────────────────────────────────────────────────────────────────────────────╯\n"
     )
+
+
+@pytest.mark.parametrize(("num_datasets", "expected"), [(0, "0 datasets"), (2, "2 datasets")])
+def test_print_catalog_title_counts_the_datasets(num_datasets: int, expected: str) -> None:
+    console = make_console()
+    print_catalog([INFO] * num_datasets, console=console)
+    assert f"dataset catalog: {expected} " in get_output(console)
 
 
 def test_print_catalog_unknown_rows() -> None:

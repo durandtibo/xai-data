@@ -192,6 +192,7 @@ def print_catalog(
     It shows what ``format_catalog`` gives, without the numbers of
     leaking columns and the sources, in a panel with the table of the
     datasets, where the license of each one is a column.
+    The title of the panel gives the number of datasets.
     ``print_overview`` gives the source of a dataset. Nothing is
     downloaded or read.
 
@@ -232,8 +233,11 @@ def print_catalog(
             Text(", ".join(row.tasks)),
             Text(info.license),
         )
+    title = _make_title("dataset catalog")
+    noun = "dataset" if len(infos) == 1 else "datasets"
+    title.append(f": {len(infos)} {noun}", style="bold cyan")
     _print_panel(
-        _make_title("dataset catalog"),
+        title,
         table,
         _make_warning(
             "The licenses and metadata may be inaccurate or out of date: check the original sources."
