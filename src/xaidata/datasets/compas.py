@@ -108,7 +108,7 @@ class CompasDataset(BaseDataset):
     Example:
         ```pycon
         >>> from xaidata.datasets import CompasDataset
-        >>> dataset = CompasDataset()
+        >>> dataset = CompasDataset(data_dir="~/data")
         >>> raw = dataset.fetch()  # doctest: +SKIP
 
         ```

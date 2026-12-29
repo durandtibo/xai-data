@@ -59,7 +59,7 @@ class CreditCardFraudDataset(BaseDataset):
     Example:
         ```pycon
         >>> from xaidata.datasets import CreditCardFraudDataset
-        >>> dataset = CreditCardFraudDataset()
+        >>> dataset = CreditCardFraudDataset(data_dir="~/data")
         >>> raw = dataset.fetch()  # doctest: +SKIP
 
         ```

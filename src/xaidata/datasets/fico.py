@@ -114,7 +114,7 @@ class FicoHelocDataset(BaseDataset):
     Example:
         ```pycon
         >>> from xaidata.datasets import FicoHelocDataset
-        >>> dataset = FicoHelocDataset()
+        >>> dataset = FicoHelocDataset(data_dir="~/data")
         >>> raw = dataset.fetch()  # doctest: +SKIP
 
         ```

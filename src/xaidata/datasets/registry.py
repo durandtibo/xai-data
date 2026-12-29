@@ -167,7 +167,8 @@ def fetch_dataset(
 
     Raises:
         ValueError: if the name is unknown, if ``force`` is ``True``
-            and ``download`` is ``False``, or if ``data_dir`` is not a
+            and ``download`` is ``False``, if ``data_dir`` is ``None``
+            and ``XAI_DATA_DIR`` is not defined, or if ``data_dir`` is not a
             valid directory, see ``get_data_dir``.
         MissingPackageError: if an optional package that is needed is
             not installed.
@@ -181,7 +182,7 @@ def fetch_dataset(
     Example:
         ```pycon
         >>> from xaidata.datasets import fetch_dataset
-        >>> raw = fetch_dataset("fico_heloc")  # doctest: +SKIP
+        >>> raw = fetch_dataset("fico_heloc", data_dir="~/data")  # doctest: +SKIP
 
         ```
     """

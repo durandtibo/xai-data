@@ -45,14 +45,15 @@ def test_get_data_dir_env_var(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -
 
 
 @pytest.mark.parametrize("value", [None, ""])
-def test_get_data_dir_default(
+def test_get_data_dir_undefined(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, value: str | None
 ) -> None:
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("XAI_DATA_DIR", raising=False)
     if value is not None:
         monkeypatch.setenv("XAI_DATA_DIR", value)
-    assert get_data_dir() == Path.home().joinpath(".cache", "xaidata", "datasets").resolve()
+    with pytest.raises(ValueError, match=r"No data directory"):
+        get_data_dir()
 
 
 @dotenv_available
@@ -205,7 +206,8 @@ def test_get_data_dir_empty_value_in_env_file(
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("XAI_DATA_DIR", raising=False)
     tmp_path.joinpath(".env").write_text("XAI_DATA_DIR=\n")
-    assert get_data_dir() == Path.home().joinpath(".cache", "xaidata", "datasets").resolve()
+    with pytest.raises(ValueError, match=r"No data directory"):
+        get_data_dir()
 
 
 @dotenv_available
@@ -228,7 +230,8 @@ def test_get_data_dir_ignores_parent_env_file(
     child.mkdir()
     monkeypatch.chdir(child)
     monkeypatch.delenv("XAI_DATA_DIR", raising=False)
-    assert get_data_dir() == Path.home().joinpath(".cache", "xaidata", "datasets").resolve()
+    with pytest.raises(ValueError, match=r"No data directory"):
+        get_data_dir()
 
 
 def test_get_data_dir_logs_argument(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
@@ -256,13 +259,3 @@ def test_get_data_dir_logs_env_file(
     caplog.set_level(logging.DEBUG, logger="xaidata")
     path = get_data_dir()
     assert caplog.messages == [f"Data directory from the .env file: {path}"]
-
-
-def test_get_data_dir_logs_default(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    monkeypatch.delenv("XAI_DATA_DIR", raising=False)
-    monkeypatch.chdir(tmp_path)
-    caplog.set_level(logging.DEBUG, logger="xaidata")
-    path = get_data_dir()
-    assert caplog.messages == [f"Data directory from the default: {path}"]

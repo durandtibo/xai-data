@@ -70,7 +70,7 @@ class CaliforniaHousingDataset(BaseDataset):
     Example:
         ```pycon
         >>> from xaidata.datasets import CaliforniaHousingDataset
-        >>> dataset = CaliforniaHousingDataset()
+        >>> dataset = CaliforniaHousingDataset(data_dir="~/data")
         >>> raw = dataset.fetch()  # doctest: +SKIP
 
         ```

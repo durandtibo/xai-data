@@ -52,10 +52,11 @@ Credit Card Fraud are frauds.
 
 ## Where the files are stored
 
-The files are stored in `~/.cache/xaidata/datasets`, in one subdirectory per dataset, named after
-it. To use another directory, set the argument
-`data_dir`, the environment variable `XAI_DATA_DIR`, or this variable in a `.env` file of the
-current working directory (the parent directories are not searched):
+The files are stored in the data directory, in one subdirectory per dataset, named after it. There
+is no default directory: set the argument `data_dir`, the environment variable `XAI_DATA_DIR`, or
+this variable in a `.env` file of the current working directory (the parent directories are not
+searched). Otherwise, loading a dataset raises a `ValueError`. The examples of this page that give no
+`data_dir` expect `XAI_DATA_DIR` to be defined:
 
 ```text
 XAI_DATA_DIR=~/data/xaidata
@@ -520,7 +521,7 @@ is not covered by this property. It is kept wherever the logs go.
 | No partial file        | The Parquet file is moved in place once complete and checked.                                    | `BaseDataset`               |
 | Parquet only           | After a download, its directory holds no file of the source.                                     | `BaseDataset`               |
 | Logged steps           | Downloads, the cache and loading are logged, without data values or secrets of a URL.              | `download_file`, `BaseDataset` |
-| Configurable directory | The data directory is the argument, else `XAI_DATA_DIR`, else the `.env` file, else the default. | `get_data_dir`              |
+| Configurable directory | The data directory is the argument, else `XAI_DATA_DIR`, else the `.env` file. There is no default.  | `get_data_dir`              |
 | Light                  | Importing the package imports no optional library, and a plain install loads every dataset.      | lazy imports, package checks |
 | Extensible             | A new dataset is one class with `info`, `files` and `read`. It gets the checks for free.         | `BaseDataset`, the registry |
 | Layered                | `datasets` uses `core`, which uses `utils`, never the reverse.                                   | import-linter               |

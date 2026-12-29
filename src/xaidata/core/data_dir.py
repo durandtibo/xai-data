@@ -59,8 +59,8 @@ def get_data_dir(data_dir: Path | str | None = None) -> Path:
         data_dir: The directory. ``None`` means the first value that
             is set and not empty among the environment variable
             ``XAI_DATA_DIR`` and ``XAI_DATA_DIR`` in the ``.env``
-            file of the current working directory, otherwise
-            ``~/.cache/xaidata/datasets``. Reading the ``.env`` file
+            file of the current working directory. There is no default
+            directory. Reading the ``.env`` file
             needs the ``dotenv`` extra. An empty string that is given
             here is not replaced: it is the current directory.
 
@@ -72,7 +72,8 @@ def get_data_dir(data_dir: Path | str | None = None) -> Path:
         MissingPackageError: if ``python-dotenv`` is not installed and
             the ``.env`` file that would be read contains
             ``XAI_DATA_DIR``.
-        ValueError: if the directory is a ``file://`` URI with a remote
+        ValueError: if ``data_dir`` is ``None`` and ``XAI_DATA_DIR`` is
+            not defined, if the directory is a ``file://`` URI with a remote
             host, or if the home directory of ``~user`` cannot be found.
 
     Example:
@@ -90,7 +91,11 @@ def get_data_dir(data_dir: Path | str | None = None) -> Path:
         elif value := _read_env_file_value(Path(ENV_FILE), DATA_DIR_ENV_VAR):
             source = f"the {ENV_FILE} file"
         else:
-            value, source = "~/.cache/xaidata/datasets", "the default"
+            msg = (
+                f"No data directory: set the data_dir argument or {DATA_DIR_ENV_VAR} "
+                f"(environment variable or {ENV_FILE} file)"
+            )
+            raise ValueError(msg)
         data_dir = value
     path = sanitize_path(data_dir)
     logger.debug("Data directory from %s: %s", source, path)

@@ -7,7 +7,7 @@ than: the error of always predicting the mean of the training target.
 Run it from the root of the repository:
 
 ```shell
-python examples/california_housing.py
+XAI_DATA_DIR=~/data/xaidata python examples/california_housing.py
 ```
 
 The license and the other information about the dataset may be
