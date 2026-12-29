@@ -24,4 +24,6 @@
 
 ::: xaidata.datasets.abalone
 
+::: xaidata.datasets.communities_and_crime
+
 ::: xaidata.datasets.registry

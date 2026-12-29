@@ -101,19 +101,20 @@ data directory: give `data_dir` or set the environment variable `XAI_DATA_DIR`.
 
 ## Datasets
 
-| Dataset            | Name                 |   Rows | Features | Task                      | Declared license    |
-| ------------------ | -------------------- | -----: | -------: | ------------------------- | ------------------- |
-| Abalone            | `abalone`            |   4177 |        8 | regression                | CC BY 4.0           |
-| Adult              | `adult`              |  48842 |       13 | binary classification     | CC BY 4.0           |
-| Bank Marketing     | `bank_marketing`     |  45211 |       15 | binary classification     | CC BY 4.0           |
-| Bike Sharing       | `bike_sharing`       |  17379 |       12 | regression                | CC BY 4.0           |
-| California Housing | `california_housing` |  20640 |        8 | regression                | none                |
-| COMPAS             | `compas`             |   7214 |       12 | binary classification     | none                |
-| Covertype          | `covertype`          | 581012 |       54 | multiclass classification | CC BY 4.0           |
-| Credit Card Fraud  | `credit_card_fraud`  | 284807 |       30 | binary classification     | ODbL 1.0 / DbCL 1.0 |
-| FICO HELOC         | `fico_heloc`         |  10459 |       23 | binary classification     | none                |
-| SUPPORT2           | `support2`           |   9105 |       36 | binary classification     | none                |
-| Wine Quality       | `wine_quality`       |   6497 |       12 | ordinal regression        | CC BY 4.0           |
+| Dataset               | Name                    |   Rows | Features | Task                      | Declared license    |
+| --------------------- | ----------------------- | -----: | -------: | ------------------------- | ------------------- |
+| Abalone               | `abalone`               |   4177 |        8 | regression                | CC BY 4.0           |
+| Adult                 | `adult`                 |  48842 |       13 | binary classification     | CC BY 4.0           |
+| Bank Marketing        | `bank_marketing`        |  45211 |       15 | binary classification     | CC BY 4.0           |
+| Bike Sharing          | `bike_sharing`          |  17379 |       12 | regression                | CC BY 4.0           |
+| California Housing    | `california_housing`    |  20640 |        8 | regression                | none                |
+| Communities and Crime | `communities_and_crime` |   1994 |      122 | regression                | CC BY 4.0           |
+| COMPAS                | `compas`                |   7214 |       12 | binary classification     | none                |
+| Covertype             | `covertype`             | 581012 |       54 | multiclass classification | CC BY 4.0           |
+| Credit Card Fraud     | `credit_card_fraud`     | 284807 |       30 | binary classification     | ODbL 1.0 / DbCL 1.0 |
+| FICO HELOC            | `fico_heloc`            |  10459 |       23 | binary classification     | none                |
+| SUPPORT2              | `support2`              |   9105 |       36 | binary classification     | none                |
+| Wine Quality          | `wine_quality`          |   6497 |       12 | ordinal regression        | CC BY 4.0           |
 
 :warning: The information about a dataset (license, source, terms of use, description) may be
 inaccurate or out of date, and it is not legal advice. Check the original source of a dataset, and

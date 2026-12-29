@@ -20,6 +20,7 @@ __all__ = [
     "BankMarketingDataset",
     "BikeSharingDataset",
     "CaliforniaHousingDataset",
+    "CommunitiesAndCrimeDataset",
     "CompasDataset",
     "CovertypeDataset",
     "CreditCardFraudDataset",
@@ -39,6 +40,7 @@ from xaidata.datasets.adult import AdultDataset
 from xaidata.datasets.bank_marketing import BankMarketingDataset
 from xaidata.datasets.bike_sharing import BikeSharingDataset
 from xaidata.datasets.california import CaliforniaHousingDataset
+from xaidata.datasets.communities_and_crime import CommunitiesAndCrimeDataset
 from xaidata.datasets.compas import CompasDataset
 from xaidata.datasets.covertype import CovertypeDataset
 from xaidata.datasets.credit import CreditCardFraudDataset
