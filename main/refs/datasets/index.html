@@ -283,6 +283,26 @@
   
   
   
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../dev/architecture/" class="md-tabs__link">
+          
+  
+  
+  Developer Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
     
   
   
@@ -499,6 +519,205 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../uguide/raw_data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Raw data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../uguide/storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files and logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../uguide/checking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Checking a dataset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../uguide/custom_datasets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom datasets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Developer Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dev/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -529,10 +748,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
             
   
   
@@ -550,8 +769,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1922,6 +2141,26 @@ features.</p>
     </table>
 
 
+<details class="example" open>
+  <summary>Example</summary>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tarfile</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">tempfile</span><span class="w"> </span><span class="kn">import</span> <span class="n">TemporaryDirectory</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">CaliforniaHousingDataset</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">directory</span><span class="p">:</span>
+<span class="gp">... </span>    <span class="n">data</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"cal_housing.data"</span>
+<span class="gp">... </span>    <span class="n">_</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="s2">"-122.0,37.0,41.0,880.0,129.0,322.0,100.0,8.3,450000.0</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="gp">... </span>    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"cal_housing.tgz"</span>
+<span class="gp">... </span>    <span class="k">with</span> <span class="n">tarfile</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"w:gz"</span><span class="p">)</span> <span class="k">as</span> <span class="n">archive</span><span class="p">:</span>
+<span class="gp">... </span>        <span class="n">archive</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">arcname</span><span class="o">=</span><span class="s2">"CaliforniaHousing/cal_housing.data"</span><span class="p">)</span>
+<span class="gp">... </span>    <span class="n">dataset</span> <span class="o">=</span> <span class="n">CaliforniaHousingDataset</span><span class="p">(</span><span class="n">data_dir</span><span class="o">=</span><span class="n">directory</span><span class="p">)</span>
+<span class="gp">... </span>    <span class="n">frame</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">read</span><span class="p">({</span><span class="s2">"cal_housing.tgz"</span><span class="p">:</span> <span class="n">path</span><span class="p">})</span>
+<span class="gp">...</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">frame</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"AveRooms"</span><span class="p">,</span> <span class="s2">"MedHouseVal"</span><span class="p">)</span><span class="o">.</span><span class="n">rows</span><span class="p">()</span>
+<span class="go">[(8.8, 4.5)]</span>
+</code></pre></div>
+</details>
+
     </div>
 
 </div>
@@ -1964,6 +2203,11 @@ in the file, is an integer column of nulls. The other columns are
 integers or strings. The file has two columns named
 <code>decile_score</code> and two named <code>priors_count</code>: the second ones
 are suffixed with <code>_duplicated_0</code>.</p>
+<p>Four columns have the <code>redundant</code> role, so they are never
+features: <code>decile_score_duplicated_0</code> and
+<code>priors_count_duplicated_0</code> are copies of <code>decile_score</code> and
+<code>priors_count</code>, and <code>type_of_assessment</code> and
+<code>v_type_of_assessment</code> are constant. The frame still has them.</p>
 <p>Each column that is not an identifier, a date or free text has a
 column type, a judgement to check. The positive class of the target
 is 1.</p>
@@ -2153,6 +2397,22 @@ unknown or a date does not have the expected format.</p>
       </tbody>
     </table>
 
+
+<details class="example" open>
+  <summary>Example</summary>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">tempfile</span><span class="w"> </span><span class="kn">import</span> <span class="n">TemporaryDirectory</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">CompasDataset</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">directory</span><span class="p">:</span>
+<span class="gp">... </span>    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"compas-scores-two-years.csv"</span>
+<span class="gp">... </span>    <span class="n">_</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">CompasDataset</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="gp">... </span>    <span class="n">paths</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"compas-scores-two-years.csv"</span><span class="p">:</span> <span class="n">path</span><span class="p">}</span>
+<span class="gp">... </span>    <span class="n">frame</span> <span class="o">=</span> <span class="n">CompasDataset</span><span class="p">(</span><span class="n">data_dir</span><span class="o">=</span><span class="n">directory</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">paths</span><span class="p">)</span>
+<span class="gp">...</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">frame</span><span class="o">.</span><span class="n">shape</span>
+<span class="go">(0, 53)</span>
+</code></pre></div>
+</details>
 
     </div>
 
@@ -2348,6 +2608,22 @@ your use case.</p>
       </tbody>
     </table>
 
+
+<details class="example" open>
+  <summary>Example</summary>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">tempfile</span><span class="w"> </span><span class="kn">import</span> <span class="n">TemporaryDirectory</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">CreditCardFraudDataset</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">columns</span> <span class="o">=</span> <span class="n">CreditCardFraudDataset</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">columns</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">directory</span><span class="p">:</span>
+<span class="gp">... </span>    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"creditcard.csv"</span>
+<span class="gp">... </span>    <span class="n">_</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">','</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">columns</span><span class="p">)</span><span class="si">}</span><span class="se">\n</span><span class="si">{</span><span class="s1">','</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s1">'0'</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">columns</span><span class="p">)</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="gp">... </span>    <span class="n">frame</span> <span class="o">=</span> <span class="n">CreditCardFraudDataset</span><span class="p">(</span><span class="n">data_dir</span><span class="o">=</span><span class="n">directory</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">({</span><span class="s2">"creditcard.csv"</span><span class="p">:</span> <span class="n">path</span><span class="p">})</span>
+<span class="gp">...</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">frame</span><span class="o">.</span><span class="n">shape</span>
+<span class="go">(1, 31)</span>
+</code></pre></div>
+</details>
 
     </div>
 
@@ -2574,6 +2850,23 @@ target is unknown.</p>
     </table>
 
 
+<details class="example" open>
+  <summary>Example</summary>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">tempfile</span><span class="w"> </span><span class="kn">import</span> <span class="n">TemporaryDirectory</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">FicoHelocDataset</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">columns</span> <span class="o">=</span> <span class="n">FicoHelocDataset</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">columns</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">row</span> <span class="o">=</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">"Bad"</span> <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"RiskPerformance"</span> <span class="k">else</span> <span class="s2">"-9"</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">columns</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">directory</span><span class="p">:</span>
+<span class="gp">... </span>    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"heloc_dataset_v1.csv"</span>
+<span class="gp">... </span>    <span class="n">_</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">','</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">columns</span><span class="p">)</span><span class="si">}</span><span class="se">\n</span><span class="si">{</span><span class="n">row</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="gp">... </span>    <span class="n">frame</span> <span class="o">=</span> <span class="n">FicoHelocDataset</span><span class="p">(</span><span class="n">data_dir</span><span class="o">=</span><span class="n">directory</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">({</span><span class="s2">"heloc_dataset_v1.csv"</span><span class="p">:</span> <span class="n">path</span><span class="p">})</span>
+<span class="gp">...</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">frame</span><span class="p">[</span><span class="s2">"RiskPerformance"</span><span class="p">]</span><span class="o">.</span><span class="n">to_list</span><span class="p">(),</span> <span class="n">frame</span><span class="p">[</span><span class="s2">"MaxDelqEver"</span><span class="p">]</span><span class="o">.</span><span class="n">to_list</span><span class="p">()</span>
+<span class="go">(['Bad'], [-9])</span>
+</code></pre></div>
+</details>
+
     </div>
 
 </div>
@@ -2743,19 +3036,9 @@ written again, for example after it was damaged.</p>
               <div class="doc-md-description">
                 <p>if the name is unknown, if <code>force</code> is <code>True</code>
 and <code>download</code> is <code>False</code>, if <code>data_dir</code> is <code>None</code>
-and <code>XAI_DATA_DIR</code> is not defined, or if <code>data_dir</code> is not a
-valid directory, see <code>get_data_dir</code>.</p>
-              </div>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                  <code>MissingPackageError</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>if an optional package that is needed is
-not installed.</p>
+and <code>XAI_DATA_DIR</code> is not defined, if <code>data_dir</code> is not a
+valid directory, see <code>get_data_dir</code>, or if the URL of a
+file of the dataset is not a URL.</p>
               </div>
             </td>
           </tr>
@@ -3382,6 +3665,26 @@ features.</p>
     </table>
 
 
+<details class="example" open>
+  <summary>Example</summary>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tarfile</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">tempfile</span><span class="w"> </span><span class="kn">import</span> <span class="n">TemporaryDirectory</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">CaliforniaHousingDataset</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">directory</span><span class="p">:</span>
+<span class="gp">... </span>    <span class="n">data</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"cal_housing.data"</span>
+<span class="gp">... </span>    <span class="n">_</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="s2">"-122.0,37.0,41.0,880.0,129.0,322.0,100.0,8.3,450000.0</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="gp">... </span>    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"cal_housing.tgz"</span>
+<span class="gp">... </span>    <span class="k">with</span> <span class="n">tarfile</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"w:gz"</span><span class="p">)</span> <span class="k">as</span> <span class="n">archive</span><span class="p">:</span>
+<span class="gp">... </span>        <span class="n">archive</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">arcname</span><span class="o">=</span><span class="s2">"CaliforniaHousing/cal_housing.data"</span><span class="p">)</span>
+<span class="gp">... </span>    <span class="n">dataset</span> <span class="o">=</span> <span class="n">CaliforniaHousingDataset</span><span class="p">(</span><span class="n">data_dir</span><span class="o">=</span><span class="n">directory</span><span class="p">)</span>
+<span class="gp">... </span>    <span class="n">frame</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">read</span><span class="p">({</span><span class="s2">"cal_housing.tgz"</span><span class="p">:</span> <span class="n">path</span><span class="p">})</span>
+<span class="gp">...</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">frame</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"AveRooms"</span><span class="p">,</span> <span class="s2">"MedHouseVal"</span><span class="p">)</span><span class="o">.</span><span class="n">rows</span><span class="p">()</span>
+<span class="go">[(8.8, 4.5)]</span>
+</code></pre></div>
+</details>
+
     </div>
 
 </div>
@@ -3659,6 +3962,23 @@ target is unknown.</p>
     </table>
 
 
+<details class="example" open>
+  <summary>Example</summary>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">tempfile</span><span class="w"> </span><span class="kn">import</span> <span class="n">TemporaryDirectory</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">FicoHelocDataset</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">columns</span> <span class="o">=</span> <span class="n">FicoHelocDataset</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">columns</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">row</span> <span class="o">=</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">"Bad"</span> <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"RiskPerformance"</span> <span class="k">else</span> <span class="s2">"-9"</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">columns</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">directory</span><span class="p">:</span>
+<span class="gp">... </span>    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"heloc_dataset_v1.csv"</span>
+<span class="gp">... </span>    <span class="n">_</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">','</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">columns</span><span class="p">)</span><span class="si">}</span><span class="se">\n</span><span class="si">{</span><span class="n">row</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="gp">... </span>    <span class="n">frame</span> <span class="o">=</span> <span class="n">FicoHelocDataset</span><span class="p">(</span><span class="n">data_dir</span><span class="o">=</span><span class="n">directory</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">({</span><span class="s2">"heloc_dataset_v1.csv"</span><span class="p">:</span> <span class="n">path</span><span class="p">})</span>
+<span class="gp">...</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">frame</span><span class="p">[</span><span class="s2">"RiskPerformance"</span><span class="p">]</span><span class="o">.</span><span class="n">to_list</span><span class="p">(),</span> <span class="n">frame</span><span class="p">[</span><span class="s2">"MaxDelqEver"</span><span class="p">]</span><span class="o">.</span><span class="n">to_list</span><span class="p">()</span>
+<span class="go">(['Bad'], [-9])</span>
+</code></pre></div>
+</details>
+
     </div>
 
 </div>
@@ -3698,8 +4018,8 @@ studied in "Machine Bias" (
 https://github.com/propublica/compas-analysis).
  It is used to evaluate NAMs, for example by Agarwal et al. (
 https://arxiv.org/pdf/2004.13912).
-It is downloaded from the
-repository of ProPublica.</p>
+It is downloaded from the repository
+of ProPublica.</p>
 <p>The data describes real people, with their names, dates of birth, sex
 and race, and it is known to be biased. Do not use a model trained on it
 to make decisions about people.</p>
@@ -3756,6 +4076,11 @@ in the file, is an integer column of nulls. The other columns are
 integers or strings. The file has two columns named
 <code>decile_score</code> and two named <code>priors_count</code>: the second ones
 are suffixed with <code>_duplicated_0</code>.</p>
+<p>Four columns have the <code>redundant</code> role, so they are never
+features: <code>decile_score_duplicated_0</code> and
+<code>priors_count_duplicated_0</code> are copies of <code>decile_score</code> and
+<code>priors_count</code>, and <code>type_of_assessment</code> and
+<code>v_type_of_assessment</code> are constant. The frame still has them.</p>
 <p>Each column that is not an identifier, a date or free text has a
 column type, a judgement to check. The positive class of the target
 is 1.</p>
@@ -3945,6 +4270,22 @@ unknown or a date does not have the expected format.</p>
       </tbody>
     </table>
 
+
+<details class="example" open>
+  <summary>Example</summary>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">tempfile</span><span class="w"> </span><span class="kn">import</span> <span class="n">TemporaryDirectory</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">CompasDataset</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">directory</span><span class="p">:</span>
+<span class="gp">... </span>    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"compas-scores-two-years.csv"</span>
+<span class="gp">... </span>    <span class="n">_</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">CompasDataset</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="gp">... </span>    <span class="n">paths</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"compas-scores-two-years.csv"</span><span class="p">:</span> <span class="n">path</span><span class="p">}</span>
+<span class="gp">... </span>    <span class="n">frame</span> <span class="o">=</span> <span class="n">CompasDataset</span><span class="p">(</span><span class="n">data_dir</span><span class="o">=</span><span class="n">directory</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">paths</span><span class="p">)</span>
+<span class="gp">...</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">frame</span><span class="o">.</span><span class="n">shape</span>
+<span class="go">(0, 53)</span>
+</code></pre></div>
+</details>
 
     </div>
 
@@ -4194,6 +4535,22 @@ your use case.</p>
     </table>
 
 
+<details class="example" open>
+  <summary>Example</summary>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">tempfile</span><span class="w"> </span><span class="kn">import</span> <span class="n">TemporaryDirectory</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">CreditCardFraudDataset</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">columns</span> <span class="o">=</span> <span class="n">CreditCardFraudDataset</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">columns</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">directory</span><span class="p">:</span>
+<span class="gp">... </span>    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"creditcard.csv"</span>
+<span class="gp">... </span>    <span class="n">_</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">','</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">columns</span><span class="p">)</span><span class="si">}</span><span class="se">\n</span><span class="si">{</span><span class="s1">','</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s1">'0'</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">columns</span><span class="p">)</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="gp">... </span>    <span class="n">frame</span> <span class="o">=</span> <span class="n">CreditCardFraudDataset</span><span class="p">(</span><span class="n">data_dir</span><span class="o">=</span><span class="n">directory</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">({</span><span class="s2">"creditcard.csv"</span><span class="p">:</span> <span class="n">path</span><span class="p">})</span>
+<span class="gp">...</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">frame</span><span class="o">.</span><span class="n">shape</span>
+<span class="go">(1, 31)</span>
+</code></pre></div>
+</details>
+
     </div>
 
 </div>
@@ -4409,19 +4766,9 @@ written again, for example after it was damaged.</p>
               <div class="doc-md-description">
                 <p>if the name is unknown, if <code>force</code> is <code>True</code>
 and <code>download</code> is <code>False</code>, if <code>data_dir</code> is <code>None</code>
-and <code>XAI_DATA_DIR</code> is not defined, or if <code>data_dir</code> is not a
-valid directory, see <code>get_data_dir</code>.</p>
-              </div>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                  <code>MissingPackageError</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>if an optional package that is needed is
-not installed.</p>
+and <code>XAI_DATA_DIR</code> is not defined, if <code>data_dir</code> is not a
+valid directory, see <code>get_data_dir</code>, or if the URL of a
+file of the dataset is not a URL.</p>
               </div>
             </td>
           </tr>

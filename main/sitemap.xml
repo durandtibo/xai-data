@@ -9,6 +9,10 @@
          <lastmod>2026-12-29</lastmod>
     </url>
     <url>
+         <loc>https://durandtibo.github.io/xai-tabular-data/main/dev/architecture/</loc>
+         <lastmod>2026-12-29</lastmod>
+    </url>
+    <url>
          <loc>https://durandtibo.github.io/xai-tabular-data/main/refs/</loc>
          <lastmod>2026-12-29</lastmod>
     </url>
@@ -25,7 +29,23 @@
          <lastmod>2026-12-29</lastmod>
     </url>
     <url>
+         <loc>https://durandtibo.github.io/xai-tabular-data/main/uguide/checking/</loc>
+         <lastmod>2026-12-29</lastmod>
+    </url>
+    <url>
+         <loc>https://durandtibo.github.io/xai-tabular-data/main/uguide/custom_datasets/</loc>
+         <lastmod>2026-12-29</lastmod>
+    </url>
+    <url>
          <loc>https://durandtibo.github.io/xai-tabular-data/main/uguide/datasets/</loc>
+         <lastmod>2026-12-29</lastmod>
+    </url>
+    <url>
+         <loc>https://durandtibo.github.io/xai-tabular-data/main/uguide/raw_data/</loc>
+         <lastmod>2026-12-29</lastmod>
+    </url>
+    <url>
+         <loc>https://durandtibo.github.io/xai-tabular-data/main/uguide/storage/</loc>
          <lastmod>2026-12-29</lastmod>
     </url>
 </urlset>
