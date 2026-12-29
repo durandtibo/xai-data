@@ -248,3 +248,16 @@ def test_check_file_without_permission(tmp_path: Path) -> None:
     dataset.download()
     dataset.cache_path.chmod(0)
     assert not dataset.check().passed
+
+
+def test_load_sorts_the_rows_of_the_file(tmp_path: Path) -> None:
+    content = b"x,y\n3,0\n1,2\n"
+    dataset = make_dataset(tmp_path, hashlib.sha256(content).hexdigest(), content=content)
+    assert dataset.fetch().frame.rows() == [(1, 2), (3, 0)]
+
+
+def test_load_keeps_the_order_of_the_parquet_file(tmp_path: Path) -> None:
+    content = b"x,y\n3,0\n1,2\n"
+    dataset = make_dataset(tmp_path, hashlib.sha256(content).hexdigest(), content=content)
+    dataset.download()
+    assert pl.read_parquet(dataset.cache_path).rows() == [(3, 0), (1, 2)]

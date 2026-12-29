@@ -87,7 +87,10 @@ class FicoHelocDataset(BaseDataset):
     are the ``missing_codes`` of the columns, see
     ``replace_missing_values``.
 
-    The rows are in the order of the published file.
+    The rows are sorted by all the columns, see ``RawData``, not in the
+    order of the published file. The target is the first column, so the
+    first 1000 rows are all ``Good``: shuffle the frame before taking a
+    split or a batch in order.
 
     The features are numerical, except ``MaxDelq2PublicRecLast12M`` and
     ``MaxDelqEver``, which are ``mixed``. According to the data
@@ -117,7 +120,7 @@ class FicoHelocDataset(BaseDataset):
 
     info = DatasetInfo(
         name="fico_heloc",
-        version=2,
+        version=3,
         source="https://community.fico.com/s/explainable-machine-learning-challenge",
         license=(
             "No license declared by the authors. See the terms of FICO: "
