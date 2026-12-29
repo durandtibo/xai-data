@@ -248,7 +248,8 @@ The defendants of Broward County (Florida) that ProPublica studied in
 [NAM paper](https://arxiv.org/pdf/2004.13912). The frame has the 7214 rows and the columns of
 `compas-scores-two-years.csv`, and the target is `two_year_recid`. No row is filtered and no
 column is removed. Some columns, such as `is_recid`, give the target away: `feature_names` leaves
-them out by default. The scores of the COMPAS tool have no role and stay features. The dates are
+them out by default. `is_recid`, `is_violent_recid`, `event` and `two_year_recid` have the levels
+0 and 1, which `check` verifies. The scores of the COMPAS tool have no role and stay features. The dates are
 parsed: `dob` and the other date columns are `pl.Date`, and `c_jail_in` and `c_jail_out` are
 `pl.Datetime`.
 
