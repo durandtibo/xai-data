@@ -22,4 +22,6 @@
 
 ::: xaidata.datasets.support2
 
+::: xaidata.datasets.abalone
+
 ::: xaidata.datasets.registry

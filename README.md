@@ -103,6 +103,7 @@ data directory: give `data_dir` or set the environment variable `XAI_DATA_DIR`.
 
 | Dataset            | Name                 |   Rows | Features | Task                      | Declared license    |
 | ------------------ | -------------------- | -----: | -------: | ------------------------- | ------------------- |
+| Abalone            | `abalone`            |   4177 |        8 | regression                | CC BY 4.0           |
 | Adult              | `adult`              |  48842 |       13 | binary classification     | CC BY 4.0           |
 | Bank Marketing     | `bank_marketing`     |  45211 |       15 | binary classification     | CC BY 4.0           |
 | Bike Sharing       | `bike_sharing`       |  17379 |       12 | regression                | CC BY 4.0           |

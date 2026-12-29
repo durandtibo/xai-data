@@ -8,6 +8,7 @@ a [`polars`](https://pola.rs) DataFrame (`frame`) and what is declared about the
 
 | Dataset                                   | Name                 |   Rows | Features | Task                      | Declared license    |
 | ----------------------------------------- | -------------------- | -----: | -------: | ------------------------- | ------------------- |
+| [Abalone](#abalone)                       | `abalone`            |   4177 |        8 | regression                | CC BY 4.0           |
 | [Adult](#adult)                           | `adult`              |  48842 |       13 | binary classification     | CC BY 4.0           |
 | [Bank Marketing](#bank-marketing)         | `bank_marketing`     |  45211 |       15 | binary classification     | CC BY 4.0           |
 | [Bike Sharing](#bike-sharing)             | `bike_sharing`       |  17379 |       12 | regression                | CC BY 4.0           |
@@ -128,6 +129,23 @@ State University.
 >>> raw = fetch_dataset("covertype")  # doctest: +SKIP
 >>> raw.frame.shape  # doctest: +SKIP
 (581012, 55)
+
+```
+
+## Abalone
+
+The [Abalone dataset](https://archive.ics.uci.edu/dataset/1/abalone) of the UCI Machine Learning
+Repository: physical measurements of abalones, used for example by NAMLSS and NAMformer. It has 4177
+rows and 8 features (the sex and 7 measurements, which the source divided by 200), and the target
+`Rings` is the number of rings: adding 1.5 gives the age in years.
+
+UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+```pycon
+>>> from xaidata.datasets import fetch_dataset
+>>> raw = fetch_dataset("abalone")  # doctest: +SKIP
+>>> raw.frame.shape  # doctest: +SKIP
+(4177, 9)
 
 ```
 
