@@ -35,6 +35,7 @@ from xaidata.datasets.compas import CompasDataset
 from xaidata.datasets.covertype import CovertypeDataset
 from xaidata.datasets.credit import CreditCardFraudDataset
 from xaidata.datasets.fico import FicoHelocDataset
+from xaidata.datasets.support2 import Support2Dataset
 from xaidata.datasets.wine_quality import WineQualityDataset
 
 if TYPE_CHECKING:
@@ -58,6 +59,7 @@ _REGISTRY: Registry[str, type[BaseDataset]] = Registry(
             CovertypeDataset,
             CreditCardFraudDataset,
             FicoHelocDataset,
+            Support2Dataset,
             WineQualityDataset,
         )
     }
