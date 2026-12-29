@@ -12,4 +12,6 @@
 
 ::: xaidata.datasets.adult
 
+::: xaidata.datasets.bike_sharing
+
 ::: xaidata.datasets.registry
