@@ -298,7 +298,7 @@ One branch and one pull request per step (`CLAUDE.md`). Each step updates the do
 | 1    | `bugfix/check-boolean-options`    | §4.3                  | F4       | yes      |       | #193|
 | 2    | `bugfix/make-dzclass-redundant`   | §4.2, role and test   | F3       | yes      |       | #194|
 | 3    | `feat/declare-all-levels`         | §4.1, levels          | F1       | no       |       | #195|
-| 4    | `feat/require-levels`             | §4.1, the two rules   | F1, F2   | yes      | 3     |     |
+| 4    | `feat/require-levels`             | §4.1, the two rules   | F1, F2   | yes      | 3     | #196|
 | 5    | `refactor/share-csv-reader`       | §4.5                  | F7       | no       |       |     |
 | 6    | `feat/catalog-by-names`           | §4.4, catalog         | F5       | yes      |       |     |
 | 7    | `feat/readable-overview`          | §4.4, overview        | F6       | no       |       |     |
