@@ -8,7 +8,7 @@ import random
 from typing import TYPE_CHECKING
 
 import polars as pl
-from coola.validation import validate_ge, validate_range
+from coola.validation import validate_ge, validate_int, validate_range
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -45,10 +45,11 @@ def sort_rows(frame: pl.DataFrame) -> pl.DataFrame:
     return frame.sort(frame.columns)
 
 
-def shuffle_rows(frame: pl.DataFrame, *, seed: int) -> pl.DataFrame:
-    r"""Shuffle the rows of a frame with a seed.
+def shuffle_rows(frame: pl.DataFrame, *, seed: int | None = None) -> pl.DataFrame:
+    r"""Shuffle the rows of a frame, with an optional seed.
 
-    The same frame and seed give the same order. The order comes from
+    The same frame and seed give the same order. Without a seed, the
+    order is random and not reproducible. With a seed, the order comes from
     ``random.Random(seed).random()``, whose sequence Python guarantees
     to keep, not from ``polars``, whose generator can change. A seed and
     its opposite give the same order. The result depends on the order of
@@ -57,11 +58,16 @@ def shuffle_rows(frame: pl.DataFrame, *, seed: int) -> pl.DataFrame:
 
     Args:
         frame: The frame to shuffle, which is not changed.
-        seed: The seed of the order.
+        seed: The seed of the order. ``None`` gives a random order, so
+            give a seed for a result that must be reproduced.
 
     Returns:
         A new frame with the shuffled rows. It is a frame, not a
             ``RawData``, which would sort it again.
+
+    Raises:
+        TypeError: if ``seed`` is neither an ``int`` nor ``None``. A
+            ``bool`` is refused.
 
     Example:
         ```pycon
@@ -72,13 +78,17 @@ def shuffle_rows(frame: pl.DataFrame, *, seed: int) -> pl.DataFrame:
 
         ```
     """
+    if seed is not None:
+        validate_int(seed, name="seed")
     # S311 is silenced: the generator must be reproducible, nothing here needs to be secret.
     rng = random.Random(seed)  # noqa: S311
     keys = pl.Series([rng.random() for _ in range(frame.height)], dtype=pl.Float64)
     return frame[keys.arg_sort()]
 
 
-def split_frame(frame: pl.DataFrame, sizes: Sequence[int], *, seed: int) -> list[pl.DataFrame]:
+def split_frame(
+    frame: pl.DataFrame, sizes: Sequence[int], *, seed: int | None = None
+) -> list[pl.DataFrame]:
     r"""Split a frame at random in parts of given sizes.
 
     The rows of a ``RawData`` are sorted, so they are shuffled with
@@ -88,12 +98,15 @@ def split_frame(frame: pl.DataFrame, sizes: Sequence[int], *, seed: int) -> list
         frame: The frame to split, which is not changed.
         sizes: The number of rows of each part. They must sum to the
             number of rows of ``frame``.
-        seed: The seed of the shuffle.
+        seed: The seed of the shuffle, see ``shuffle_rows``. ``None``
+            gives a random split.
 
     Returns:
         The parts, in the order of ``sizes``.
 
     Raises:
+        TypeError: if a size is not an ``int``, or if ``seed`` is
+            neither an ``int`` nor ``None``. A ``bool`` is refused.
         ValueError: if a size is negative or the sizes do not sum to
             the number of rows.
 
@@ -110,6 +123,7 @@ def split_frame(frame: pl.DataFrame, sizes: Sequence[int], *, seed: int) -> list
         ```
     """
     for size in sizes:
+        validate_int(size, name="size")
         validate_ge(size, 0, name="size")
     validate_range(sum(sizes), frame.height, frame.height, name="sum of sizes")
     shuffled = shuffle_rows(frame, seed=seed)

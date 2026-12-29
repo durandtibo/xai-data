@@ -313,7 +313,7 @@ Each step updates the docstrings, the guides and the tests.
 
 | Step | Branch                           | Change                                                     | Findings | Breaking | After | PR  |
 | ---- | -------------------------------- | ---------------------------------------------------------- | -------- | -------- | ----- | --- |
-| 1    | `feat/optional-shuffle-seed`     | §4.2                                                       | F1, F2   | yes      |       |     |
+| 1    | `feat/optional-shuffle-seed`     | §4.2                                                       | F1, F2   | yes      |       | #153|
 | 2    | `bugfix/check-remote-file`       | §4.3                                                       | F3       | yes      |       |     |
 | 3    | `refactor/resolve-dataset-names` | §4.4                                                       | F4       | yes      |       |     |
 | 4    | `refactor/display-report`        | §4.1 for the check report and the status                   | F6       | yes      | 3     |     |
