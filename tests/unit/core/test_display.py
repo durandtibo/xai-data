@@ -1,12 +1,11 @@
 from __future__ import annotations
 
+import re
 from dataclasses import replace
 from datetime import date
-from io import StringIO
 
 import polars as pl
 import pytest
-from rich.console import Console, Group
 
 from xaidata.core import CheckReport, CheckResult, Column, DatasetInfo, RawData
 from xaidata.core.display import (
@@ -35,15 +34,16 @@ INFO = DatasetInfo(
 )
 
 
-def render(group: Group) -> str:
-    stream = StringIO()
-    Console(file=stream, width=200).print(group)
-    return stream.getvalue()
-
-
 def get_row(output: str, name: str) -> list[str]:
-    line = next(line for line in output.splitlines() if f" {name} " in line)
-    return [cell.strip() for cell in line.split("│")[1:-1]]
+    lines = output.splitlines()
+    ruler = next(i for i, line in enumerate(lines) if line.startswith("-"))
+    spans = [match.span() for match in re.finditer(r"-+", lines[ruler])]
+    for line in lines[ruler + 1 :]:
+        cells = [line[start:end].strip() for start, end in spans]
+        if name in cells:
+            return cells
+    msg = f"No row {name!r}"
+    raise ValueError(msg)
 
 
 def summarize(
@@ -54,7 +54,7 @@ def summarize(
     columns: dict[str, Column] | None = None,
 ) -> str:
     info = DatasetInfo(license=license_info, targets=targets, columns=columns or {})
-    return render(make_summary(RawData(frame, info)))
+    return make_summary(RawData(frame, info))
 
 
 ##################################
@@ -112,7 +112,7 @@ def test_make_summary_task() -> None:
 def test_make_summary_column_headers() -> None:
     output = summarize(pl.DataFrame({"age": [30]}))
     header = next(line for line in output.splitlines() if "nulls" in line)
-    assert [cell.strip() for cell in header.split("┃")[1:-1]] == [
+    assert re.split(r" {2,}", header.strip()) == [
         "column",
         "type",
         "column type",
@@ -130,27 +130,27 @@ def test_make_summary_column_headers() -> None:
 
 
 def test_make_overview_row() -> None:
-    output = render(make_overview([INFO]))
+    output = make_overview([INFO])
     assert get_row(output, "toy") == ["toy", "1,000", "2", "1", "y: regression"]
 
 
 def test_make_overview_license() -> None:
-    assert "license of toy: CC0 [1.0]" in render(make_overview([INFO]))
+    assert "license of toy: CC0 [1.0]" in make_overview([INFO])
 
 
 def test_make_overview_notice() -> None:
-    assert "may be inaccurate or out of date" in render(make_overview([]))
+    assert "may be inaccurate or out of date" in make_overview([])
 
 
 def test_make_overview_unknown_number_of_rows() -> None:
-    output = render(make_overview([replace(INFO, num_rows=None)]))
+    output = make_overview([replace(INFO, num_rows=None)])
     assert get_row(output, "toy")[1] == ""
 
 
 @pytest.mark.parametrize("name", list_datasets())
 def test_make_overview_has_every_dataset(name: str) -> None:
     infos = (get_dataset_class(dataset).info for dataset in list_datasets())
-    assert f" {name} " in render(make_overview(infos))
+    assert get_row(make_overview(infos), name)[0] == name
 
 
 ##################################
@@ -196,7 +196,7 @@ def test_format_type(column: Column, expected: str) -> None:
     ],
 )
 def test_format_task(values: list[object], task: TaskType, expected: str) -> None:
-    assert _format_task(pl.Series("y", values), task).plain == expected
+    assert _format_task(pl.Series("y", values), task) == expected
 
 
 ###################################
@@ -221,35 +221,28 @@ def test_format_range(series: pl.Series, expected: tuple[str, str]) -> None:
 
 def test_format_task_target_named_count() -> None:
     line = _format_task(pl.Series("count", [1, 0, 1]), TaskType.BINARY_CLASSIFICATION)
-    assert line.plain == "task of count: binary_classification (0: 1, 1: 2)"
+    assert line == "task of count: binary_classification (0: 1, 1: 2)"
 
 
 @pytest.mark.parametrize(("source", "expected"), [("https://example.com", True), (None, False)])
 def test_make_summary_source(source: str | None, expected: bool) -> None:
     raw = RawData(pl.DataFrame({"x": [1]}), DatasetInfo(license="CC0 1.0", source=source))
-    stream = StringIO()
-    Console(file=stream, width=200).print(make_summary(raw))
-    assert ("source: https://example.com" in stream.getvalue()) == expected
+    assert ("source: https://example.com" in make_summary(raw)) == expected
 
 
 def test_make_overview_source() -> None:
     info = DatasetInfo(name="toy", license="CC0 1.0", source="https://example.com/[a]")
-    stream = StringIO()
-    Console(file=stream, width=200).print(make_overview([info]))
-    assert "source of toy: https://example.com/[a]" in stream.getvalue()
+    assert "source of toy: https://example.com/[a]" in make_overview([info])
 
 
 def test_make_overview_without_source() -> None:
-    stream = StringIO()
-    Console(file=stream, width=200).print(
-        make_overview([DatasetInfo(name="toy", license="CC0 1.0")])
-    )
-    assert "source of" not in stream.getvalue()
+    output = make_overview([DatasetInfo(name="toy", license="CC0 1.0")])
+    assert "source of" not in output
 
 
 def test_make_overview_column_headers() -> None:
-    header = next(line for line in render(make_overview([INFO])).splitlines() if "tasks" in line)
-    assert [cell.strip() for cell in header.split("┃")[1:-1]] == [
+    header = next(line for line in make_overview([INFO]).splitlines() if "tasks" in line)
+    assert header.split() == [
         "dataset",
         "rows",
         "features",
@@ -259,7 +252,7 @@ def test_make_overview_column_headers() -> None:
 
 
 def test_make_overview_without_name() -> None:
-    output = render(make_overview([DatasetInfo(license="CC0 1.0")]))
+    output = make_overview([DatasetInfo(license="CC0 1.0")])
     assert "license of None: CC0 1.0" in output
 
 
@@ -269,19 +262,17 @@ def test_make_overview_without_name() -> None:
 
 
 def render_check_report(*results: CheckResult, dataset: str | None = "toy") -> str:
-    output = StringIO()
-    Console(file=output, width=80).print(make_check_report(CheckReport(dataset, results)))
-    return output.getvalue()
+    return make_check_report(CheckReport(dataset, results))
 
 
 def test_make_check_report_passed_check() -> None:
     output = render_check_report(CheckResult("rows", passed=True, detail="1"))
-    assert "│ ✓ │ rows  │ 1      │" in output
+    assert "✓  rows   1" in output
 
 
 def test_make_check_report_failed_check() -> None:
     output = render_check_report(CheckResult("rows", passed=False, detail="1, expected 2"))
-    assert "│ ✗ │ rows  │ 1, expected 2 │" in output
+    assert "✗  rows   1, expected 2" in output
 
 
 def test_make_check_report_title() -> None:
@@ -298,7 +289,7 @@ def test_make_check_report_without_dataset() -> None:
 
 def test_make_check_report_brackets() -> None:
     output = render_check_report(CheckResult("[bold]", passed=False, detail="[red]x[/red]"))
-    assert "│ ✗ │ [bold] │ [red]x[/red] │" in output
+    assert "✗  [bold]  [red]x[/red]" in output
 
 
 def test_make_check_report_no_result() -> None:

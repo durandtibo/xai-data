@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+import logging
 import runpy
-from io import StringIO
 from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import patch
@@ -14,7 +14,6 @@ from examples.california_housing import (
     main,
     split_frame,
 )
-from rich.console import Console
 
 from xaidata.core import Column, DatasetInfo, RawData
 
@@ -77,7 +76,8 @@ def test_compute_baseline_rmse() -> None:
 ##########################
 
 
-def test_main(capsys: pytest.CaptureFixture[str]) -> None:
+def test_main(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO)
     info = DatasetInfo(license="CC0 1.0", targets=("y",), columns={"x": Column(), "y": Column()})
     raw = RawData(
         pl.DataFrame({"x": [1.0, 2.0, 3.0, 4.0, 5.0], "y": [2.0, 4.0, 6.0, 8.0, 10.0]}), info
@@ -85,33 +85,25 @@ def test_main(capsys: pytest.CaptureFixture[str]) -> None:
     with patch("examples.california_housing.fetch_dataset", return_value=raw) as fetch:
         main(data_dir="data", download=False)
     fetch.assert_called_once_with("california_housing", data_dir="data", download=False)
-    output = capsys.readouterr().out
+    output = caplog.text
     assert "1 features, 4 training rows, 1 test rows" in output
     assert "+1.000" in output
     assert "baseline RMSE" in output
 
 
-def test_main_console() -> None:
+def test_main_shows_the_checks(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO)
     info = DatasetInfo(license="CC0 1.0", targets=("y",), columns={"x": Column(), "y": Column()})
     raw = RawData(pl.DataFrame({"x": [1.0, 2.0, 3.0], "y": [1.0, 2.0, 4.0]}), info)
-    stream = StringIO()
     with patch("examples.california_housing.fetch_dataset", return_value=raw):
-        main(console=Console(file=stream, width=200))
-    assert "baseline RMSE" in stream.getvalue()
+        main()
+    assert "column names and order" in caplog.text
 
 
-def test_main_shows_the_checks() -> None:
-    info = DatasetInfo(license="CC0 1.0", targets=("y",), columns={"x": Column(), "y": Column()})
-    raw = RawData(pl.DataFrame({"x": [1.0, 2.0, 3.0], "y": [1.0, 2.0, 4.0]}), info)
-    stream = StringIO()
-    with patch("examples.california_housing.fetch_dataset", return_value=raw):
-        main(console=Console(file=stream, width=200))
-    assert "column names and order" in stream.getvalue()
-
-
-def test_run_as_a_script(capsys: pytest.CaptureFixture[str]) -> None:
+def test_run_as_a_script(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO)
     info = DatasetInfo(license="CC0 1.0", targets=("y",), columns={"x": Column(), "y": Column()})
     raw = RawData(pl.DataFrame({"x": [1.0, 2.0, 3.0], "y": [1.0, 2.0, 4.0]}), info)
     with patch("xaidata.datasets.fetch_dataset", return_value=raw):
         runpy.run_path(str(SCRIPT), run_name="__main__")
-    assert "baseline RMSE" in capsys.readouterr().out
+    assert "baseline RMSE" in caplog.text

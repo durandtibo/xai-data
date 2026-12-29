@@ -40,7 +40,9 @@ The `check` method of a dataset shows whether the downloaded data is the one tha
 declares:
 
 ```pycon
+>>> import logging
 >>> from xaidata.datasets import get_dataset_class
+>>> logging.basicConfig(level=logging.INFO)  # the output is logged
 >>> get_dataset_class("fico_heloc")().check().show()  # doctest: +SKIP
 
 ```

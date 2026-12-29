@@ -115,7 +115,7 @@ SECOND_SOURCES = {
 @pytest.mark.parametrize("name", SECOND_SOURCES)
 def test_second_source_gives_the_same_data(name: str, tmp_path: Path) -> None:
     file, read = SECOND_SOURCES[name]
-    raw = fetch_dataset(name, data_dir=tmp_path, progress=False)
+    raw = fetch_dataset(name, data_dir=tmp_path)
     path = tmp_path / file.filename
     download_file(file.url, path, sha256=file.sha256)
     # The order of the rows of a source does not matter: ``RawData`` sorts them.

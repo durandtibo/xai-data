@@ -13,7 +13,6 @@ from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, ClassVar
 
 import polars as pl
-from rich.console import Console
 
 from xaidata.core.check import CheckReport, CheckResult, check_frame
 from xaidata.core.data_dir import get_data_dir
@@ -250,7 +249,7 @@ class BaseDataset(ABC):
         """
         return self.cache_path.is_file()
 
-    def download(self, *, force: bool = False, progress: bool = True) -> None:
+    def download(self, *, force: bool = False) -> None:
         r"""Download the dataset and save it in its Parquet file, if it
         does not exist.
 
@@ -260,8 +259,6 @@ class BaseDataset(ABC):
         Args:
             force: If ``True``, the data is downloaded and the Parquet
                 file written again.
-            progress: If ``True``, an interactive session shows the
-                progress of the download on the standard error.
 
         Raises:
             OSError: if the data cannot be downloaded, or a file cannot
@@ -286,12 +283,11 @@ class BaseDataset(ABC):
         if not force and self.is_downloaded():
             return
         self.path.mkdir(parents=True, exist_ok=True)
-        console = Console(stderr=True) if progress else None
         # The files of the source are deleted with the directory, even after an error.
         with TemporaryDirectory(dir=self.path) as directory:
             paths = {file.filename: Path(directory) / file.filename for file in self.files}
             for file in self.files:
-                download_file(file.url, paths[file.filename], sha256=file.sha256, console=console)
+                download_file(file.url, paths[file.filename], sha256=file.sha256)
             try:
                 frame = self.read(paths)
             except pl.exceptions.PolarsError as error:
@@ -372,9 +368,7 @@ class BaseDataset(ABC):
         """
         return self._read_cache()[0]
 
-    def fetch(
-        self, *, download: bool = True, force: bool = False, progress: bool = True
-    ) -> RawData:
+    def fetch(self, *, download: bool = True, force: bool = False) -> RawData:
         r"""Load the dataset, after downloading it if it is not
         available.
 
@@ -384,8 +378,6 @@ class BaseDataset(ABC):
             force: If ``True``, the data is downloaded and the Parquet
                 file written again, like ``download``. A file that
                 cannot be loaded is not built again without it.
-            progress: If ``True``, an interactive session shows the
-                progress of a download on the standard error.
 
         Returns:
             The dataset.
@@ -412,7 +404,7 @@ class BaseDataset(ABC):
             msg = "force=True downloads the data, so it cannot be used with download=False"
             raise ValueError(msg)
         if download:
-            self.download(force=force, progress=progress)
+            self.download(force=force)
         return self.load()
 
     def _read_cache(self) -> tuple[CheckReport, pl.DataFrame | None]:

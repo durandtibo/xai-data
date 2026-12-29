@@ -65,9 +65,15 @@ read: the environment is not changed. A file downloaded from a URL is
 checked against its SHA-256 digest, and `download=False` prevents any download. A download that
 fails for a temporary reason, such as a timeout or a server error, is tried again twice.
 
-An interactive session shows the progress of a download on the standard error, one bar per file.
-Nothing is written to a pipe, a file or in CI, and `progress=False`
-(in `fetch_dataset`, `fetch` and `download`) turns it off. In Jupyter, `rich` needs `ipywidgets` to show it.
+`xaidata` reports with the standard `logging` module, at the `INFO` level: the start of a download,
+each new attempt, the saved file, and the output of `show`, `show_summary` and `show_overview`.
+Nothing is shown until `logging` is configured, for example with:
+
+```pycon
+>>> import logging
+>>> logging.basicConfig(level=logging.INFO)
+
+```
 
 The directory of a dataset holds its Parquet file, named `data-v{version}-{key}.parquet`, where the
 key comes from the SHA-256 digests of the files of the source, so a new file of the source is not
@@ -99,7 +105,7 @@ True
 
 ```
 
-`show_overview` prints what every dataset declares, without downloading anything: its number of
+`show_overview` logs what every dataset declares, without downloading anything: its number of
 rows, of features and of features that give the target away, its tasks, its license and its source:
 
 ```pycon
@@ -118,7 +124,7 @@ name:
 
 ```
 
-`show_summary` prints a summary of a dataset: its size, targets, tasks, license and source and, for each
+`show_summary` logs a summary of a dataset: its size, targets, tasks, license and source and, for each
 column, its types, its numbers of nulls, of missing values (nulls and codes) and of distinct values,
 and the range of the numbers and dates:
 
@@ -388,7 +394,7 @@ shown by `show_overview`, for as long as the process runs.
 ## Checking a dataset
 
 `check` says whether the data is the one that the dataset declares. It reads the Parquet file, so the
-dataset has to be downloaded, and it downloads and writes nothing. `show` prints one line per check,
+dataset has to be downloaded, and it downloads and writes nothing. `show` logs one line per check,
 with a `✓` if it passed and a `✗` otherwise:
 
 ```pycon
@@ -456,7 +462,7 @@ It has three deliberate exceptions, where another property wins:
   because the values are the ones of the source. `replace_missing_values` replaces them.
 
 `show_summary` is an explicit request to describe the data: it gives ranges and target counts, so it
-is not covered by this property.
+is not covered by this property. It is kept wherever the logs go.
 
 ### The data
 
@@ -498,7 +504,7 @@ is not covered by this property.
 | Offline after download | A downloaded dataset is loaded and checked without the network, and `download=False` never uses it. | `BaseDataset`            |
 | No partial file        | The Parquet file is moved in place once complete and checked.                                    | `BaseDataset`               |
 | Parquet only           | After a download, its directory holds no file of the source.                                     | `BaseDataset`               |
-| Visible downloads      | An interactive session shows the progress on the standard error, and `progress=False` turns it off. | `download_file`          |
+| Logged downloads       | The start, each new attempt and the end of a download are logged at the `INFO` level.              | `download_file`             |
 | Configurable directory | The data directory is the argument, else `XAI_DATA_DIR`, else the `.env` file, else the default. | `get_data_dir`              |
 | Light                  | Importing the package imports no optional library, and a plain install loads every dataset.      | lazy imports, package checks |
 | Extensible             | A new dataset is one class with `info`, `files` and `read`. It gets the checks for free.         | `BaseDataset`, the registry |

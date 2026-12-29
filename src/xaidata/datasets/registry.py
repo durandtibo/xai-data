@@ -17,11 +17,11 @@ __all__ = [
 ]
 
 import inspect
+import logging
 from typing import TYPE_CHECKING
 
 from coola.registry import Registry
 from coola.validation import validate_in
-from rich.console import Console
 
 from xaidata.core.base import BaseDataset
 from xaidata.core.display import make_overview
@@ -34,6 +34,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from xaidata.core.raw import RawData
+
+logger: logging.Logger = logging.getLogger(__name__)
 
 # The name of each dataset and its class.
 _REGISTRY: Registry[str, type[BaseDataset]] = Registry(
@@ -143,7 +145,6 @@ def fetch_dataset(
     data_dir: Path | str | None = None,
     download: bool = True,
     force: bool = False,
-    progress: bool = True,
 ) -> RawData:
     r"""Load a dataset by name, after downloading it if it is not
     available.
@@ -158,8 +159,6 @@ def fetch_dataset(
         download: If ``False``, nothing is downloaded.
         force: If ``True``, the data is downloaded and the Parquet file
             written again, for example after it was damaged.
-        progress: If ``True``, an interactive session shows the progress
-            of a download on the standard error.
 
     Returns:
         The dataset.
@@ -185,29 +184,25 @@ def fetch_dataset(
         ```
     """
     dataset = get_dataset_class(name)(data_dir=data_dir)
-    return dataset.fetch(download=download, force=force, progress=progress)
+    return dataset.fetch(download=download, force=force)
 
 
-def show_overview(*, console: Console | None = None) -> None:
-    r"""Print the overview of the registered datasets, see
+def show_overview() -> None:
+    r"""Log the overview of the registered datasets, see
     ``make_overview``.
 
     The license and the other information given here may be inaccurate
     or out of date: check the original source, and that its terms allow
     your use case.
 
-    Args:
-        console: The ``rich`` console where the overview is printed.
-            ``None`` means a new console on the standard output.
+    The overview is logged at the ``INFO`` level, as one record, so
+    nothing is shown if ``logging`` is not configured.
 
     Example:
         ```pycon
-        >>> from io import StringIO
-        >>> from rich.console import Console
         >>> from xaidata.datasets import show_overview
-        >>> show_overview(console=Console(file=StringIO()))
+        >>> show_overview()
 
         ```
     """
-    console = console or Console()
-    console.print(make_overview(get_dataset_class(name).info for name in list_datasets()))
+    logger.info("%s", make_overview(get_dataset_class(name).info for name in list_datasets()))

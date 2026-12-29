@@ -23,16 +23,15 @@ import logging
 from typing import TYPE_CHECKING
 
 import polars as pl
-from rich import get_console
-from rich.table import Table
 
 from xaidata.datasets import fetch_dataset
 from xaidata.utils.rows import shuffle_rows
+from xaidata.utils.table import format_table
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from rich.console import Console
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 def split_frame(frame: pl.DataFrame, *, seed: int) -> tuple[pl.DataFrame, pl.DataFrame]:
@@ -121,16 +120,15 @@ def main(
     data_dir: Path | str | None = None,
     download: bool = True,
     seed: int = 42,
-    console: Console | None = None,
 ) -> None:
     r"""Run the example.
+
+    The results are logged at the ``INFO`` level.
 
     Args:
         data_dir: The directory of the datasets, see ``get_data_dir``.
         download: If ``False``, nothing is downloaded.
         seed: The seed of the split.
-        console: The ``rich`` console where the results are printed.
-            ``None`` means the global ``rich`` console.
 
     Example:
         ```pycon
@@ -139,27 +137,29 @@ def main(
 
         ```
     """
-    console = console or get_console()
     raw = fetch_dataset("california_housing", data_dir=data_dir, download=download)
     # What was verified in the data: each check, if it passed and what was found.
-    raw.check().show(console=console)
+    raw.check().show()
     # What the dataset declares: its size, targets, license, source and columns.
-    raw.show_summary(console=console)
+    raw.show_summary()
 
     target = raw.target_names[0]
     features = raw.feature_names()
     train, test = split_frame(raw.frame, seed=seed)
-    console.print(
-        f"{len(features)} features, {train.height:,} training rows, {test.height:,} test rows"
+    logger.info(
+        "%d features, %s training rows, %s test rows",
+        len(features),
+        f"{train.height:,}",
+        f"{test.height:,}",
     )
 
     # Only the training rows are used to look at the data.
-    table = Table("feature", f"correlation with {target}")
-    for name, correlation in compute_correlations(train, features, target):
-        table.add_row(name, f"{correlation:+.3f}")
-    console.print(table)
-    rmse = compute_baseline_rmse(train, test, target)
-    console.print(f"baseline RMSE on the test rows: {rmse:.3f}")
+    rows = [
+        [name, f"{correlation:+.3f}"]
+        for name, correlation in compute_correlations(train, features, target)
+    ]
+    logger.info("%s", format_table(["feature", f"correlation with {target}"], rows))
+    logger.info("baseline RMSE on the test rows: %.3f", compute_baseline_rmse(train, test, target))
 
 
 if __name__ == "__main__":

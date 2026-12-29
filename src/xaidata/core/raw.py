@@ -4,12 +4,12 @@ from __future__ import annotations
 
 __all__ = ["RawData"]
 
+import logging
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from coola.equality import objects_are_equal
 from coola.validation import validate_in
-from rich.console import Console
 
 from xaidata.core.check import check_frame
 from xaidata.core.display import make_summary
@@ -24,6 +24,9 @@ if TYPE_CHECKING:
 
     from xaidata.core.check import CheckReport
     from xaidata.core.info import ColumnRole, ColumnType, DatasetInfo, TaskType
+
+
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -292,23 +295,19 @@ class RawData:
         """
         return check_frame(self.frame, self.info)
 
-    def show_summary(self, *, console: Console | None = None) -> None:
+    def show_summary(self) -> None:
         r"""Print a summary of the dataset, see ``make_summary``.
 
-        Args:
-            console: The ``rich`` console where the summary is printed.
-                ``None`` means a new console on the standard output.
+        The summary is logged at the ``INFO`` level, as one record, so
+        nothing is shown if ``logging`` is not configured.
 
         Example:
             ```pycon
-            >>> from io import StringIO
             >>> import polars as pl
-            >>> from rich.console import Console
             >>> from xaidata.core import DatasetInfo, RawData
             >>> raw = RawData(pl.DataFrame({"age": [20]}), DatasetInfo(license="CC0 1.0"))
-            >>> raw.show_summary(console=Console(file=StringIO()))
+            >>> raw.show_summary()
 
             ```
         """
-        console = console or Console()
-        console.print(make_summary(self))
+        logger.info("%s", make_summary(self))

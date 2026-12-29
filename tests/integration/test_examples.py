@@ -3,12 +3,11 @@ r"""Test the examples without patching, from a local Parquet file."""
 from __future__ import annotations
 
 import importlib.util
-from io import StringIO
+import logging
 from pathlib import Path
 
 import polars as pl
 import pytest
-from rich.console import Console
 
 from xaidata.datasets import CaliforniaHousingDataset
 
@@ -16,7 +15,7 @@ SCRIPT = Path(__file__).resolve().parents[2] / "examples" / "california_housing.
 
 
 @pytest.mark.skipif(not SCRIPT.is_file(), reason="the source distribution has no examples/")
-def test_california_housing_example(tmp_path: Path) -> None:
+def test_california_housing_example(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     spec = importlib.util.spec_from_file_location("california_housing_example", SCRIPT)
     assert spec is not None
     assert spec.loader is not None
@@ -28,7 +27,7 @@ def test_california_housing_example(tmp_path: Path) -> None:
     assert rows is not None
     frame = pl.DataFrame({name: range(rows) for name in dataset.info.columns})
     frame.cast(pl.Schema(dataset.info.schema)).write_parquet(dataset.cache_path)
-    stream = StringIO()
-    module.main(data_dir=tmp_path, download=False, console=Console(file=stream, width=200))
-    assert "column names and order" in stream.getvalue()
-    assert "8 features, 16,512 training rows, 4,128 test rows" in stream.getvalue()
+    caplog.set_level(logging.INFO)
+    module.main(data_dir=tmp_path, download=False)
+    assert "column names and order" in caplog.text
+    assert "8 features, 16,512 training rows, 4,128 test rows" in caplog.text

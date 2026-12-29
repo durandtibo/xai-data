@@ -1,13 +1,12 @@
 from __future__ import annotations
 
+import logging
 import traceback
 from dataclasses import FrozenInstanceError, replace
-from io import StringIO
 from typing import Any
 
 import polars as pl
 import pytest
-from rich.console import Console
 
 from xaidata.core import (
     CheckReport,
@@ -217,15 +216,10 @@ def test_raw_data_feature_names_unknown_role() -> None:
         make_raw().feature_names(exclude_roles=("id",))
 
 
-def test_raw_data_show_summary_console() -> None:
-    stream = StringIO()
-    make_typed_raw().show_summary(console=Console(file=stream, width=200))
-    assert "1 rows, 9 columns" in stream.getvalue()
-
-
-def test_raw_data_show_summary_default_console(capsys: pytest.CaptureFixture[str]) -> None:
-    make_raw().show_summary()
-    assert "license: CC0 1.0" in capsys.readouterr().out
+def test_raw_data_show_summary(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO)
+    make_typed_raw().show_summary()
+    assert "1 rows, 9 columns" in caplog.text
 
 
 def test_raw_data_columns_are_the_ones_of_info() -> None:
