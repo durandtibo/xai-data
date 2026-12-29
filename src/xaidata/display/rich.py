@@ -167,23 +167,23 @@ def print_overview(info: DatasetInfo, *, console: Console | None = None) -> None
     write_report(make_overview_report(info), console=console)
 
 
-def print_catalog(
-    infos: Iterable[DatasetInfo] | None = None, *, console: Console | None = None
-) -> None:
+def print_catalog(names: Iterable[str] | None = None, *, console: Console | None = None) -> None:
     r"""Display the catalog of datasets with ``rich``.
 
     It shows what ``format_catalog`` gives, in a panel, with the license
     of each dataset in the table. Nothing is downloaded or read.
 
     Args:
-        infos: The declarations of the datasets. ``None`` means the
-            ones of the registered datasets.
+        names: The names of the datasets, see ``list_datasets``.
+            ``None`` means the ones of the registered datasets. A name
+            given twice is listed once.
         console: The console to write to. ``None`` means the current
             console of ``rich``.
 
     Raises:
         MissingPackageError: if ``rich`` is not installed.
-        TypeError: if ``infos`` is not an iterable of ``DatasetInfo``.
+        TypeError: if ``names`` is a ``str`` or is not an iterable.
+        ValueError: if a name is unknown.
 
     Example:
         ```pycon
@@ -195,7 +195,7 @@ def print_catalog(
         ```
     """
     check_rich()
-    write_report(make_catalog_report(infos), console=console)
+    write_report(make_catalog_report(names), console=console)
 
 
 def print_status(

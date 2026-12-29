@@ -12,11 +12,9 @@ __all__ = [
     "make_overview_report",
     "make_status_report",
     "make_summary_report",
-    "resolve_infos",
 ]
 
 import math
-from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
 import polars as pl
@@ -26,11 +24,12 @@ from xaidata.core.check import CheckReport
 from xaidata.core.info import DatasetInfo
 from xaidata.core.missing import find_missing_codes
 from xaidata.core.raw import RawData
-from xaidata.datasets import get_dataset_class, list_datasets
+from xaidata.datasets import get_dataset_class, get_dataset_info
 from xaidata.datasets.registry import resolve_names
 from xaidata.display.report import Cell, Report, Table
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
     from datetime import datetime
     from pathlib import Path
 
@@ -283,21 +282,22 @@ def make_overview_report(info: DatasetInfo) -> Report:
     )
 
 
-def make_catalog_report(infos: Iterable[DatasetInfo] | None = None) -> Report:
+def make_catalog_report(names: Iterable[str] | None = None) -> Report:
     r"""Describe the display of the catalog of datasets.
 
     Nothing is downloaded or read.
 
     Args:
-        infos: The declarations of the datasets. ``None`` means the
-            ones of the registered datasets.
+        names: The names of the datasets. ``None`` means the ones of
+            the registered datasets. A name given twice is listed once.
 
     Returns:
-        The description, with one row per declaration, in the order of
-            ``infos``. The sources are notes of the table.
+        The description, with one row per name, in the order of
+            ``names``. The sources are notes of the table.
 
     Raises:
-        TypeError: if ``infos`` is not an iterable of ``DatasetInfo``.
+        TypeError: if ``names`` is a ``str`` or is not an iterable.
+        ValueError: if a name is unknown.
 
     Example:
         ```pycon
@@ -307,7 +307,7 @@ def make_catalog_report(infos: Iterable[DatasetInfo] | None = None) -> Report:
 
         ```
     """
-    infos = resolve_infos(infos)
+    infos = tuple(get_dataset_info(name) for name in resolve_names(names))
     rows = tuple(
         (
             Cell(info.name),
@@ -331,37 +331,6 @@ def make_catalog_report(infos: Iterable[DatasetInfo] | None = None) -> Report:
     return Report(
         title=f"dataset catalog: {len(infos)} {noun}", tables=(table,), notes=(_CATALOG_WARNING,)
     )
-
-
-def resolve_infos(infos: Iterable[DatasetInfo] | None) -> tuple[DatasetInfo, ...]:
-    r"""Return the declarations that a catalog shows.
-
-    Args:
-        infos: The declarations of the datasets. ``None`` means the
-            ones of the registered datasets.
-
-    Returns:
-        The declarations, in a tuple, so they can be read several times.
-            The registered ones are sorted by name.
-
-    Raises:
-        TypeError: if ``infos`` is not an iterable of ``DatasetInfo``.
-
-    Example:
-        ```pycon
-        >>> from xaidata.display.stats import resolve_infos
-        >>> "compas" in [info.name for info in resolve_infos(None)]
-        True
-
-        ```
-    """
-    if infos is None:
-        return tuple(get_dataset_class(name).info for name in list_datasets())
-    validate_isinstance(infos, Iterable, name="infos")
-    infos = tuple(infos)
-    for info in infos:
-        validate_isinstance(info, DatasetInfo, name="each of infos")
-    return infos
 
 
 def _format_type(column: Column) -> str:

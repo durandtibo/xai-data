@@ -188,11 +188,13 @@ True
 ```
 
 `format_catalog` gives what every dataset declares, without downloading anything: its number of
-rows and of features (the ones of `feature_names`), its tasks, its license and its source:
+rows and of features (the ones of `feature_names`), its tasks, its license and its source. Give it
+names to show some datasets only. A custom dataset is shown once it is registered:
 
 ```pycon
 >>> from xaidata.display import format_catalog
 >>> print(format_catalog())  # doctest: +SKIP
+>>> print(format_catalog(["compas", "fico_heloc"]))  # doctest: +SKIP
 
 ```
 

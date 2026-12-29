@@ -22,9 +22,7 @@ from xaidata.core import (
 from xaidata.core.info import TaskType
 from xaidata.datasets import (
     CompasDataset,
-    get_dataset_class,
     list_datasets,
-    register_dataset,
 )
 from xaidata.display.report import Cell, Report, Table
 from xaidata.display.stats import (
@@ -41,12 +39,13 @@ from xaidata.display.stats import (
     make_overview_report,
     make_status_report,
     make_summary_report,
-    resolve_infos,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping
     from pathlib import Path
+
+    from tests.conftest import RegisterInfos
 
 INFO = DatasetInfo(
     name="toy",
@@ -246,7 +245,7 @@ CATALOG_WARNING = (
 CATALOG_HEADERS = ("name", "rows", "features", "tasks", "license")
 
 
-def test_make_catalog_report() -> None:
+def test_make_catalog_report(register_infos: RegisterInfos) -> None:
     other = DatasetInfo(
         name="other",
         license="MIT",
@@ -263,13 +262,13 @@ def test_make_catalog_report() -> None:
         below=("license",),
         notes=("source of other: https://example.com",),
     )
-    assert make_catalog_report([INFO, other]) == Report(
+    assert make_catalog_report(register_infos(INFO, other)) == Report(
         title="dataset catalog: 2 datasets", tables=(table,), notes=(CATALOG_WARNING,)
     )
 
 
-def test_make_catalog_report_one_dataset() -> None:
-    assert make_catalog_report([INFO]).title == "dataset catalog: 1 dataset"
+def test_make_catalog_report_one_dataset(register_infos: RegisterInfos) -> None:
+    assert make_catalog_report(register_infos(INFO)).title == "dataset catalog: 1 dataset"
 
 
 def test_make_catalog_report_empty() -> None:
@@ -278,18 +277,8 @@ def test_make_catalog_report_empty() -> None:
     assert report.tables[0].rows == ()
 
 
-def test_make_catalog_report_generator() -> None:
-    assert make_catalog_report(info for info in [INFO]) == make_catalog_report([INFO])
-
-
 def test_make_catalog_report_default_is_the_registered_datasets() -> None:
-    infos = [get_dataset_class(name).info for name in list_datasets()]
-    assert make_catalog_report() == make_catalog_report(infos)
-
-
-###################################
-#     Tests for resolve_infos     #
-###################################
+    assert make_catalog_report() == make_catalog_report(list_datasets())
 
 
 @pytest.mark.parametrize(
@@ -306,18 +295,6 @@ def test_make_report_wrong_object(
 ) -> None:
     with pytest.raises(TypeError, match=rf"{name} must be an instance of .*{cls}"):
         function(value)
-
-
-@pytest.mark.parametrize("infos", [1, get_dataset_class("compas").info])
-def test_resolve_infos_not_an_iterable(infos: Any) -> None:
-    with pytest.raises(TypeError, match=r"infos must be an instance of .*Iterable"):
-        resolve_infos(infos)
-
-
-@pytest.mark.parametrize("infos", [["compas"], "compas", [CompasDataset]])
-def test_resolve_infos_wrong_item(infos: Any) -> None:
-    with pytest.raises(TypeError, match=r"each of infos must be an instance of .*DatasetInfo"):
-        resolve_infos(infos)
 
 
 REVERSED_TARGETS = DatasetInfo(
@@ -338,40 +315,39 @@ def test_make_overview_report_order_of_the_targets() -> None:
     assert fields["targets"] == "b (regression), a (regression)"
 
 
-def test_make_catalog_report_order_of_the_targets() -> None:
-    rows = make_catalog_report([REVERSED_TARGETS]).tables[0].rows
+def test_make_catalog_report_order_of_the_targets(register_infos: RegisterInfos) -> None:
+    rows = make_catalog_report(register_infos(REVERSED_TARGETS)).tables[0].rows
     assert rows[0][3].text == "b: regression, a: regression"
 
 
-def test_make_catalog_report_wrong_item() -> None:
-    infos: Any = ["compas"]
-    with pytest.raises(TypeError, match=r"each of infos must be an instance of .*DatasetInfo"):
-        make_catalog_report(infos)
+def test_make_catalog_report_order_of_the_names() -> None:
+    rows = make_catalog_report(["fico_heloc", "compas"]).tables[0].rows
+    assert [row[0].text for row in rows] == ["fico_heloc", "compas"]
+
+
+def test_make_catalog_report_repeated_name() -> None:
+    assert make_catalog_report(["compas", "compas"]).title == "dataset catalog: 1 dataset"
+
+
+def test_make_catalog_report_generator() -> None:
+    assert make_catalog_report(name for name in ["compas"]) == make_catalog_report(["compas"])
+
+
+@pytest.mark.parametrize("names", ["compas", 1])
+def test_make_catalog_report_names_not_an_iterable_of_names(names: Any) -> None:
+    with pytest.raises(TypeError, match=r"names must be"):
+        make_catalog_report(names)
+
+
+def test_make_catalog_report_unknown_name() -> None:
+    with pytest.raises(ValueError, match=r"'unknown'"):
+        make_catalog_report(["compas", "unknown"])
 
 
 @pytest.mark.parametrize("names", [1, CompasDataset])
 def test_make_status_report_names_not_an_iterable(tmp_path: Path, names: Any) -> None:
     with pytest.raises(TypeError, match=r"names must be an instance of .*Iterable"):
         make_status_report(names, data_dir=tmp_path)
-
-
-def test_resolve_infos_given() -> None:
-    assert resolve_infos(info for info in [INFO, INFO]) == (INFO, INFO)
-
-
-def test_resolve_infos_empty() -> None:
-    assert resolve_infos([]) == ()
-
-
-def test_resolve_infos_default() -> None:
-    expected = tuple(get_dataset_class(name).info for name in list_datasets())
-    assert resolve_infos(None) == expected
-
-
-@pytest.mark.usefixtures("registry")
-def test_resolve_infos_registered_dataset() -> None:
-    register_dataset(ToyDataset)
-    assert resolve_infos(None) == (INFO,)
 
 
 ####################################

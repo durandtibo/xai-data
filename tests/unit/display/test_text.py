@@ -9,7 +9,7 @@ import polars as pl
 import pytest
 
 from xaidata.core import CheckReport, CheckResult, Column, DatasetInfo, RawData
-from xaidata.datasets import CompasDataset, get_dataset_class, list_datasets
+from xaidata.datasets import CompasDataset, list_datasets
 from xaidata.display.report import Cell, Report, Table
 from xaidata.display.text import (
     format_catalog,
@@ -22,6 +22,8 @@ from xaidata.display.text import (
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from tests.conftest import RegisterInfos
 
 INFO = DatasetInfo(
     name="toy",
@@ -293,48 +295,51 @@ def test_format_summary_source(source: str | None, expected: bool) -> None:
 ####################################
 
 
-def test_format_catalog_row() -> None:
-    output = format_catalog([INFO])
+def test_format_catalog_row(register_infos: RegisterInfos) -> None:
+    output = format_catalog(register_infos(INFO))
     assert get_row(output, "toy") == ["toy", "1,000", "1", "y: regression"]
 
 
-def test_format_catalog_does_not_count_redundant_columns() -> None:
+def test_format_catalog_does_not_count_redundant_columns(register_infos: RegisterInfos) -> None:
     columns = dict(INFO.columns) | {
         "copy": Column(pl.Int64, "numerical", roles=("redundant", "leakage"))
     }
-    output = format_catalog([replace(INFO, columns=columns)])
+    output = format_catalog(register_infos(replace(INFO, columns=columns)))
     assert get_row(output, "toy") == ["toy", "1,000", "1", "y: regression"]
 
 
-def test_format_catalog_license() -> None:
-    assert "license of toy: CC0 [1.0]" in format_catalog([INFO])
+def test_format_catalog_license(register_infos: RegisterInfos) -> None:
+    assert "license of toy: CC0 [1.0]" in format_catalog(register_infos(INFO))
 
 
 def test_format_catalog_notice() -> None:
     assert "may be inaccurate or out of date" in format_catalog([])
 
 
-def test_format_catalog_unknown_number_of_rows() -> None:
-    output = format_catalog([replace(INFO, num_rows=None)])
+def test_format_catalog_unknown_number_of_rows(register_infos: RegisterInfos) -> None:
+    output = format_catalog(register_infos(replace(INFO, num_rows=None)))
     assert get_row(output, "toy")[1] == ""
 
 
 def test_format_catalog_default_is_the_registered_datasets() -> None:
-    infos = [get_dataset_class(name).info for name in list_datasets()]
-    assert format_catalog() == format_catalog(infos)
+    assert format_catalog() == format_catalog(list_datasets())
 
 
 def test_format_catalog_accepts_a_generator() -> None:
-    assert "license of toy: CC0 [1.0]" in format_catalog(info for info in [INFO])
+    assert "license of compas" in format_catalog(name for name in ["compas"])
+
+
+def test_format_catalog_unknown_name() -> None:
+    with pytest.raises(ValueError, match=r"'unknown'"):
+        format_catalog(["unknown"])
 
 
 @pytest.mark.parametrize("name", list_datasets())
 def test_format_catalog_has_every_dataset(name: str) -> None:
-    infos = (get_dataset_class(dataset).info for dataset in list_datasets())
-    assert get_row(format_catalog(infos), name)[0] == name
+    assert get_row(format_catalog(list_datasets()), name)[0] == name
 
 
-def test_format_catalog() -> None:
+def test_format_catalog(register_infos: RegisterInfos) -> None:
     first = DatasetInfo(
         name="toy",
         license="CC0",
@@ -344,7 +349,7 @@ def test_format_catalog() -> None:
         columns={"x": Column(pl.Int64, "numerical"), "y": Column(pl.Int64, type="numerical")},
     )
     second = DatasetInfo(name="other", license="MIT", columns={"x": Column(pl.Int64, "numerical")})
-    assert format_catalog([first, second]) == (
+    assert format_catalog(register_infos(first, second)) == (
         "dataset catalog: 2 datasets\n"
         "The licenses and metadata may be inaccurate or out of date: check the original sources.\n"
         "name    rows  features  tasks\n"
@@ -357,18 +362,20 @@ def test_format_catalog() -> None:
     )
 
 
-def test_format_catalog_source() -> None:
+def test_format_catalog_source(register_infos: RegisterInfos) -> None:
     info = replace(INFO, source="https://example.com/[a]")
-    assert "source of toy: https://example.com/[a]" in format_catalog([info])
+    assert "source of toy: https://example.com/[a]" in format_catalog(register_infos(info))
 
 
-def test_format_catalog_without_source() -> None:
-    output = format_catalog([INFO])
+def test_format_catalog_without_source(register_infos: RegisterInfos) -> None:
+    output = format_catalog(register_infos(INFO))
     assert "source of" not in output
 
 
-def test_format_catalog_column_headers() -> None:
-    header = next(line for line in format_catalog([INFO]).splitlines() if "tasks" in line)
+def test_format_catalog_column_headers(register_infos: RegisterInfos) -> None:
+    header = next(
+        line for line in format_catalog(register_infos(INFO)).splitlines() if "tasks" in line
+    )
     assert header.split() == ["name", "rows", "features", "tasks"]
 
 
