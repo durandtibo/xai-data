@@ -5,7 +5,8 @@ time, saves it in a Parquet file, then reads that file. It returns a `RawData`: 
 a [`polars`](https://pola.rs) DataFrame (`frame`) and what is declared about the data (`info`, a
 `DatasetInfo`): its `license`, `targets`, `columns`, `num_rows`, `name`, `source` and `version`. The
 name and version say which data a result used. `source` is the page of the original source, where to check the license.
-`raw.license` and `raw.target_names` are shortcuts. Two `RawData` are equal if their declarations
+What is declared is read on
+`raw.info`, and `raw.target_names` and `raw.feature_names` select columns of `raw.frame`. Two `RawData` are equal if their declarations
 and frames are equal, and the representation of a `RawData` shows no value of the data.
 
 The columns of a `RawData` are sorted by their name, compared by code points: uppercase letters come
@@ -16,7 +17,7 @@ not kept, and this holds for a `RawData` that you build too: do not rely on the 
 that you give. `xaidata.utils.columns.sort_columns` and `xaidata.utils.rows.sort_rows` sort a frame
 in these orders. Select a column by its name, not by its position.
 
-`info.columns` is in the same order of names, and so are the columns of the Parquet file of a
+`raw.info.columns` is in the same order of names, and so are the columns of the Parquet file of a
 dataset.
 
 :warning: A sorted frame can be ordered by its target, so shuffle it before taking a split or a
@@ -163,7 +164,7 @@ and the range of the numbers and dates:
 
 ## Column types and tasks
 
-`raw.columns`, which is `raw.info.columns`, gives a `Column` for each column of the frame, in its order: its `dtype`, its `type`,
+`raw.info.columns` gives a `Column` for each column of the frame, in its order: its `dtype`, its `type`,
 its `roles`, its `levels`, its `positive_class` and its `missing_codes`. Each feature of a dataset of
 `xaidata` has a type, `categorical`, `ordinal`, `numerical` or `mixed`. The types are declared, not
 guessed from the values: they are a judgement, to check like the rest of the information.
@@ -180,7 +181,7 @@ that gives the target away (`leakage`, see below).
 ```
 
 A binary column is `categorical`. A `mixed` column has values of more than one type, see the
-dataset. `raw.tasks` gives the task of each target (`regression`, `binary_classification`,
+dataset. `raw.info.tasks` gives the task of each target (`regression`, `binary_classification`,
 `multiclass_classification` or `ordinal_regression`) and the `positive_class` of a column
 gives the positive class of a binary target.
 
@@ -192,8 +193,7 @@ a `TypeError`.
 A declaration is complete. A `DatasetInfo` needs a `license`, a `name` and the `columns` of the
 frame, at least one, each a `Column` with its `dtype`, a type of `polars`. A `RawData` refuses a
 frame whose column names or types are not the ones of `info.schema`, so a `RawData` that you build
-declares every column too. `raw.info.tasks` and `raw.info.feature_names` are the same as the ones of
-`raw`:
+declares every column too. `raw.feature_names` is `raw.info.feature_names`:
 
 ```pycon
 >>> import polars as pl
@@ -210,7 +210,7 @@ declares every column too. `raw.info.tasks` and `raw.info.feature_names` are the
 >>> raw = RawData(pl.DataFrame({"age": [20, 30], "label": [0, 1]}), info)
 >>> raw.feature_names(types=("numerical",))
 ('age',)
->>> str(raw.tasks["label"])
+>>> str(raw.info.tasks["label"])
 'binary_classification'
 
 ```
@@ -232,7 +232,7 @@ it adds to what is left out, so it cannot bring the leaking columns back:
 >>> len(raw.feature_names(include_leakage=True))  # doctest: +SKIP
 28
 >>> features = raw.feature_names(exclude_roles=("sensitive",))  # doctest: +SKIP
->>> [name for name, c in raw.columns.items() if "sensitive" in c.roles]  # doctest: +SKIP
+>>> [name for name, c in raw.info.columns.items() if "sensitive" in c.roles]  # doctest: +SKIP
 
 ```
 

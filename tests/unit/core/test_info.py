@@ -412,6 +412,18 @@ def test_dataset_info_tasks() -> None:
     assert list(info.tasks.items()) == [("a", "regression"), ("b", "binary_classification")]
 
 
+def test_dataset_info_tasks_multiclass_enum() -> None:
+    columns = {"y": Column(pl.Enum(["a", "b", "c"]), "categorical")}
+    info = make_info(targets=("y",), columns=columns)
+    assert info.tasks == {"y": "multiclass_classification"}
+
+
+@pytest.mark.parametrize("column_type", ["unknown", "mixed", "categorical"])
+def test_dataset_info_tasks_cannot_be_told(column_type: str) -> None:
+    info = make_info(targets=("y",), columns={"y": Column(pl.Int64, column_type)})
+    assert info.tasks == {}
+
+
 def test_dataset_info_tasks_not_a_target() -> None:
     info = make_info(columns={"a": Column(pl.Int64, type="numerical")})
     assert info.tasks == {}
