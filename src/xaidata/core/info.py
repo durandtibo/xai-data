@@ -134,11 +134,14 @@ class Column:
             ``pl.Enum`` column are its categories, however many there
             are: they are filled from them, and other levels are
             refused. The levels are values of ``dtype``.
-        positive_class: The positive level of a binary target.
+        positive_class: The positive level of a binary target. It is a
+            ``bool`` for a ``pl.Boolean`` column only.
         missing_codes: The codes that the source uses for a missing
-            value, in a tuple. The codes are values of ``dtype``. A null
-            is not listed, in ``levels`` either, and ``NaN`` is not a
-            code.
+            value, in a tuple, each written once. The codes are values
+            of ``dtype``. A code is not a level, so the codes of a
+            ``pl.Enum`` column, whose values are all levels, are empty.
+            A null is not listed, in ``levels`` either, and ``NaN`` is
+            not a code.
         description: One short sentence that says what the column is, or
             ``None`` if it is not known. It is information only: no
             check, cached file or feature selection depends on it.
@@ -148,11 +151,14 @@ class Column:
             a ``pl.Enum``, ``pl.List``, ``pl.Array`` or ``pl.Struct``
             without its parameters, or if
             ``roles``, ``levels`` or ``missing_codes`` is not a tuple,
-            so that a string is not read as its characters, or if
+            so that a string is not read as its characters, if a
+            level, a code or the positive class is not hashable, or if
             ``description`` is neither a ``str`` nor ``None``.
         ValueError: if the type or a role is unknown, if a role is
             written twice, if ``None`` is one of the levels or of the
-            codes, if the column has
+            codes, if a code is repeated or is one of the levels, if the
+            positive class is a ``bool`` and the column is not boolean,
+            if the column has
             less than two levels or a repeated level (except a
             ``pl.Enum``), if the levels of a ``pl.Enum`` are not its
             categories, if a level or a code is
@@ -185,6 +191,7 @@ class Column:
         validate_isinstance(self.missing_codes, tuple, name="missing_codes")
         if self.levels is not None:
             validate_isinstance(self.levels, tuple, name="levels")
+        self._check_hashable()
         self._check_description()
         # A class would match every type of its family.
         object.__setattr__(self, "dtype", to_exact_dtype(self.dtype))
@@ -209,8 +216,88 @@ class Column:
                 raise ValueError(msg)
             self._check_values(self.levels, name="levels")
         self._check_values(self.missing_codes, name="missing codes")
+        self._check_codes()
+        self._check_positive_class()
+
+    def _check_hashable(self) -> None:
+        r"""Check that the levels, the codes and the positive class can
+        be hashed, so the column can be.
+
+        Raises:
+            TypeError: if one of them is not hashable.
+
+        Example:
+            ```pycon
+            >>> import polars as pl
+            >>> from xaidata.core import Column
+            >>> Column(pl.Int64, "categorical", levels=(0, 1))._check_hashable()
+
+            ```
+        """
+        for name, values in (
+            ("levels", self.levels or ()),
+            ("missing_codes", self.missing_codes),
+            ("positive_class", (self.positive_class,)),
+        ):
+            for value in values:
+                try:
+                    hash(value)
+                except TypeError as error:
+                    msg = f"{name} must be hashable, not {type(value).__name__}"
+                    raise TypeError(msg) from error
+
+    def _check_codes(self) -> None:
+        r"""Check that no code is repeated and that no code is a level.
+
+        Raises:
+            ValueError: if a code is written twice or is one of the
+                levels.
+
+        Example:
+            ```pycon
+            >>> import polars as pl
+            >>> from xaidata.core import Column
+            >>> Column(pl.Int64, "numerical", missing_codes=(-9,))._check_codes()
+
+            ```
+        """
+        if len(set(self.missing_codes)) != len(self.missing_codes):
+            msg = f"A code of a missing value is repeated: {self.missing_codes}"
+            raise ValueError(msg)
+        levels = set(self.levels or ())
+        both = tuple(code for code in self.missing_codes if code in levels)
+        if not both:
+            return
+        # The categories of an enum can be values of the data, so they are not shown.
+        shown = f"{len(both)} of them" if isinstance(self.dtype, pl.Enum) else str(both)
+        msg = f"A code of a missing value cannot be a level: {shown}"
+        raise ValueError(msg)
+
+    def _check_positive_class(self) -> None:
+        r"""Check that the positive class, if there is one, is one of
+        the levels, and a ``bool`` only for a boolean column.
+
+        Raises:
+            ValueError: if the positive class is not one of the levels, or
+                is a ``bool`` and the column is not boolean.
+
+        Example:
+            ```pycon
+            >>> import polars as pl
+            >>> from xaidata.core import Column
+            >>> Column(pl.Int64, "categorical", levels=(0, 1))._check_positive_class()
+
+            ```
+        """
         if self.positive_class is None:
             return
+        # ``True == 1``, so a ``bool`` would be read as a level of numbers.
+        if isinstance(self.positive_class, bool) and self.dtype != pl.Boolean:
+            msg = (
+                f"positive class cannot be a bool in a column of {describe_dtype(self.dtype)}: "
+                "give one of its levels"
+            )
+            raise ValueError(msg)
         if not isinstance(self.dtype, pl.Enum):
             validate_in(self.positive_class, self.levels or (), name="positive class")
         # ``validate_in`` would show the categories, which can be values of the data.

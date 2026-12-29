@@ -76,7 +76,10 @@ gives the positive class of a binary target.
 
 A `Column` refuses a declaration that contradicts itself: the levels of a `pl.Enum` are its
 categories, the `levels` and `missing_codes` are values of the `dtype`, a null is in neither of them,
-`NaN` is not a code and a role is written once. A target has no role but `sensitive`, so it cannot be
+a code is not a level and is written once, `NaN` is not a code, a `bool` is the `positive_class` of a
+boolean column only and a role is written once. The values of a `pl.Enum` are all levels, so it has no
+codes: give the column a string type to declare some. The levels, the codes and the positive class are
+hashable. A target has no role but `sensitive`, so it cannot be
 an identifier, a date, a text, redundant or leaking.
 `roles`, `levels`, `missing_codes`, `types` and `exclude_roles` are tuples: a string or a list raises
 a `TypeError`, as do a column name or a `source` that is not a string and a `version` or a `num_rows`

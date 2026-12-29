@@ -161,7 +161,7 @@ def test_column_codes_of_another_type(dtype: Any, codes: tuple[Any, ...]) -> Non
 
 @pytest.mark.parametrize(
     ("dtype", "codes"),
-    [(pl.Int64, (-9,)), (pl.Float64, (-9,)), (pl.Enum(["a", "?"]), ("?",)), (pl.String, ("-9",))],
+    [(pl.Int64, (-9,)), (pl.Float64, (-9,)), (pl.String, ("-9",))],
 )
 def test_column_codes_of_the_type(dtype: Any, codes: tuple[Any, ...]) -> None:
     assert Column(dtype, missing_codes=codes).missing_codes == codes
@@ -212,7 +212,7 @@ def test_column_positive_class_of_an_enum_shows_no_category() -> None:
     [
         {"dtype": pl.Int64},
         {"dtype": pl.Int64, "type": "ordinal", "roles": ("sensitive",), "levels": (0, 1)},
-        {"dtype": pl.Enum(["a", "b"]), "positive_class": "a", "missing_codes": ("b",)},
+        {"dtype": pl.Enum(["a", "b"]), "positive_class": "a"},
     ],
 )
 def test_column_hash(kwargs: dict[str, Any]) -> None:
@@ -248,9 +248,13 @@ def test_column_dtype_without_its_parameters(dtype: Any) -> None:
         Column(dtype)
 
 
-@pytest.mark.parametrize(("levels", "positive"), [((0, 1), 0), ((False, True), False)])
-def test_column_positive_class_that_is_falsy(levels: tuple[int, ...], positive: int) -> None:
-    assert Column(pl.Int64, levels=levels, positive_class=positive).positive_class is positive
+@pytest.mark.parametrize(
+    ("dtype", "levels", "positive"), [(pl.Int64, (0, 1), 0), (pl.Boolean, (False, True), False)]
+)
+def test_column_positive_class_that_is_falsy(
+    dtype: Any, levels: tuple[int, ...], positive: int
+) -> None:
+    assert Column(dtype, levels=levels, positive_class=positive).positive_class is positive
 
 
 def test_column_float_code_that_is_not_nan() -> None:
@@ -282,6 +286,58 @@ def test_column_null_listed(name: str) -> None:
     kwargs: dict[str, Any] = {name: (0, None)}
     with pytest.raises(ValueError, match=rf"None cannot be in {name}"):
         Column(pl.Int64, **kwargs)
+
+
+def test_column_repeated_code() -> None:
+    with pytest.raises(ValueError, match=r"A code of a missing value is repeated: \(-9, -9\)"):
+        Column(pl.Int64, "numerical", missing_codes=(-9, -9))
+
+
+@pytest.mark.parametrize("codes", [(1,), (-9, 0)])
+def test_column_code_that_is_a_level(codes: tuple[int, ...]) -> None:
+    with pytest.raises(ValueError, match=r"A code of a missing value cannot be a level"):
+        Column(pl.Int64, "categorical", levels=(0, 1), missing_codes=codes)
+
+
+def test_column_code_that_is_the_positive_class() -> None:
+    with pytest.raises(ValueError, match=r"cannot be a level: \(1,\)"):
+        Column(pl.Int64, "categorical", levels=(0, 1), positive_class=1, missing_codes=(1,))
+
+
+def test_column_code_that_is_a_category_of_an_enum_shows_no_category() -> None:
+    with pytest.raises(ValueError, match=r"cannot be a level: 1 of them$"):
+        Column(pl.Enum(["a", "b"]), "categorical", missing_codes=("b",))
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "name"),
+    [
+        ({"levels": (["a"], ["b"])}, "levels"),
+        ({"missing_codes": (["a"],)}, "missing_codes"),
+        ({"positive_class": ["a"]}, "positive_class"),
+    ],
+)
+def test_column_value_not_hashable(kwargs: dict[str, Any], name: str) -> None:
+    with pytest.raises(TypeError, match=rf"{name} must be hashable, not list"):
+        Column(pl.List(pl.String), **kwargs)
+
+
+@pytest.mark.parametrize("positive_class", [True, False])
+def test_column_bool_positive_class_of_a_column_that_is_not_boolean(positive_class: bool) -> None:
+    with pytest.raises(ValueError, match=r"positive class cannot be a bool in a column of Int64"):
+        Column(pl.Int64, "categorical", levels=(0, 1), positive_class=positive_class)
+
+
+def test_column_check_hashable() -> None:
+    Column(pl.Int64, "categorical", levels=(0, 1), missing_codes=(-9,))._check_hashable()
+
+
+def test_column_check_positive_class() -> None:
+    Column(pl.Int64, "categorical", levels=(0, 1), positive_class=1)._check_positive_class()
+
+
+def test_column_check_codes() -> None:
+    Column(pl.Int64, "categorical", levels=(0, 1), missing_codes=(-9,))._check_codes()
 
 
 #################################
