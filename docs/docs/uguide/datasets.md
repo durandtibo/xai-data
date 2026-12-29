@@ -65,8 +65,18 @@ read: the environment is not changed. A file downloaded from a URL is
 checked against its SHA-256 digest, and `download=False` prevents any download. A download that
 fails for a temporary reason, such as a timeout or a server error, is tried again twice.
 
-`xaidata` reports with the standard `logging` module, at the `INFO` level: the start of a download,
-each new attempt, the saved file, and the output of `show`, `show_summary` and `show_overview`.
+`xaidata` reports with the standard `logging` module. At the `INFO` level, it logs:
+
+- the URL and the destination of each download, each new attempt, and the size and duration of the
+  saved file,
+- whether a dataset is already in the cache or has to be built, and the path of its Parquet file,
+- the reading, checking, saving and loading of the data, with its number of rows and columns,
+- the output of `show`, `show_summary` and `show_overview`.
+
+The `DEBUG` level adds where the data directory comes from, the verified digests, the number of
+checks that passed and the registered datasets. The user information and the query of a URL, which
+can hold a secret, are not logged.
+
 Nothing is shown until `logging` is configured, for example with:
 
 ```pycon
@@ -504,7 +514,7 @@ is not covered by this property. It is kept wherever the logs go.
 | Offline after download | A downloaded dataset is loaded and checked without the network, and `download=False` never uses it. | `BaseDataset`            |
 | No partial file        | The Parquet file is moved in place once complete and checked.                                    | `BaseDataset`               |
 | Parquet only           | After a download, its directory holds no file of the source.                                     | `BaseDataset`               |
-| Logged downloads       | The start, each new attempt and the end of a download are logged at the `INFO` level.              | `download_file`             |
+| Logged steps           | Downloads, the cache and loading are logged, without data values or secrets of a URL.              | `download_file`, `BaseDataset` |
 | Configurable directory | The data directory is the argument, else `XAI_DATA_DIR`, else the `.env` file, else the default. | `get_data_dir`              |
 | Light                  | Importing the package imports no optional library, and a plain install loads every dataset.      | lazy imports, package checks |
 | Extensible             | A new dataset is one class with `info`, `files` and `read`. It gets the checks for free.         | `BaseDataset`, the registry |

@@ -13,7 +13,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from xaidata.utils.download import _copy_url, _is_transient, download_file
+from xaidata.utils.download import _copy_url, _is_transient, _redact_url, download_file
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -178,8 +178,50 @@ def test_download_file_negative_delay(tmp_path: Path, url: str) -> None:
 
 def test_download_file_logs(tmp_path: Path, url: str, caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO)
+    path = tmp_path / "data.csv"
+    with patch("xaidata.utils.download.time.perf_counter", side_effect=[1.0, 3.5]):
+        download_file(url, path, sha256=SHA256)
+    assert caplog.messages == [
+        f"Downloading {url} to {path}",
+        f"Downloaded data.csv ({len(CONTENT):,} bytes) in 2.5 s",
+    ]
+
+
+def test_download_file_logs_digest(
+    tmp_path: Path, url: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG, logger="xaidata")
     download_file(url, tmp_path / "data.csv", sha256=SHA256)
-    assert caplog.messages == ["Downloading data.csv", "Downloaded data.csv"]
+    assert f"Verified the SHA-256 digest of data.csv: {SHA256}" in caplog.messages
+
+
+def test_download_file_does_not_log_secrets(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG, logger="xaidata")
+    with patch_copy(None), pytest.raises(RuntimeError, match=r"invalid hash value"):
+        download_file(
+            "https://user:pass@example.com/data.csv?token=abc",
+            tmp_path / "data.csv",
+            sha256="0" * 64,
+        )
+    assert "pass" not in caplog.text
+    assert "abc" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        ("https://example.com/data.csv", "https://example.com/data.csv"),
+        ("https://user:pass@example.com:8080/a", "https://***@example.com:8080/a"),
+        ("https://example.com/a?token=abc#part", "https://example.com/a?***"),
+        ("file:///tmp/data.csv", "file:///tmp/data.csv"),
+        ("http://[invalid", "<invalid URL>"),
+        ("", ""),
+    ],
+)
+def test_redact_url(url: str, expected: str) -> None:
+    assert _redact_url(url) == expected
 
 
 @pytest.mark.usefixtures("sleep")
@@ -191,9 +233,9 @@ def test_download_file_logs_each_new_attempt(
     with patch_copy(*errors, None), pytest.raises(RuntimeError, match=r"invalid hash value"):
         download_file("https://example.com/data.csv", tmp_path / "data.csv", sha256="0" * 64)
     assert caplog.messages == [
-        "Downloading data.csv",
-        "Download of data.csv failed (TimeoutError): new attempt in 1.0 s",
-        "Download of data.csv failed (TimeoutError): new attempt in 2.0 s",
+        f"Downloading https://example.com/data.csv to {tmp_path / 'data.csv'}",
+        "Download of data.csv failed (TimeoutError): new attempt 1 of 2 in 1.0 s",
+        "Download of data.csv failed (TimeoutError): new attempt 2 of 2 in 2.0 s",
     ]
 
 

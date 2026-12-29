@@ -5,12 +5,15 @@ from __future__ import annotations
 __all__ = ["get_data_dir"]
 
 import importlib
+import logging
 import os
 from pathlib import Path
 
 from coola.utils.path import sanitize_path
 
 from xaidata.utils.imports import check_dotenv, is_dotenv_available
+
+logger: logging.Logger = logging.getLogger(__name__)
 
 DATA_DIR_ENV_VAR = "XAI_DATA_DIR"
 ENV_FILE = ".env"
@@ -49,6 +52,9 @@ def _read_env_file_value(path: Path, name: str) -> str | None:
 def get_data_dir(data_dir: Path | str | None = None) -> Path:
     r"""Return the directory where the datasets are stored.
 
+    The directory and where it comes from are logged at the ``DEBUG``
+    level.
+
     Args:
         data_dir: The directory. ``None`` means the first value that
             is set and not empty among the environment variable
@@ -77,10 +83,15 @@ def get_data_dir(data_dir: Path | str | None = None) -> Path:
 
         ```
     """
+    source = "the data_dir argument"
     if data_dir is None:
-        data_dir = (
-            os.environ.get(DATA_DIR_ENV_VAR)
-            or _read_env_file_value(Path(ENV_FILE), DATA_DIR_ENV_VAR)
-            or "~/.cache/xaidata/datasets"
-        )
-    return sanitize_path(data_dir)
+        if value := os.environ.get(DATA_DIR_ENV_VAR):
+            source = f"the environment variable {DATA_DIR_ENV_VAR}"
+        elif value := _read_env_file_value(Path(ENV_FILE), DATA_DIR_ENV_VAR):
+            source = f"the {ENV_FILE} file"
+        else:
+            value, source = "~/.cache/xaidata/datasets", "the default"
+        data_dir = value
+    path = sanitize_path(data_dir)
+    logger.debug("Data directory from %s: %s", source, path)
+    return path

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import traceback
 from dataclasses import FrozenInstanceError, replace
 from typing import TYPE_CHECKING, Any
@@ -585,3 +586,37 @@ def test_base_dataset_read_cache_stale_file(tmp_path: Path) -> None:
 def test_base_dataset_read_cache_not_downloaded(dataset: FakeDataset) -> None:
     with pytest.raises(RuntimeError, match=r"call download first"):
         dataset._read_cache()
+
+
+@pytest.mark.usefixtures("download")
+def test_base_dataset_download_logs(dataset: FakeDataset, caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO, logger="xaidata")
+    dataset.download()
+    assert caplog.messages == [
+        f"Building dataset 'fake' (1 files to download, force=False): {dataset.cache_path}",
+        "Reading the files of dataset 'fake'",
+        "Checking the data of dataset 'fake': 1 rows, 2 columns",
+        (
+            f"Saved dataset 'fake' to {dataset.cache_path} "
+            f"({dataset.cache_path.stat().st_size:,} bytes) and deleted the downloaded files"
+        ),
+    ]
+
+
+def test_base_dataset_download_logs_available(
+    downloaded: FakeDataset, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="xaidata")
+    downloaded.download()
+    assert caplog.messages == [
+        f"Dataset 'fake' is already in the cache, nothing to download: {downloaded.cache_path}"
+    ]
+
+
+def test_base_dataset_load_logs(downloaded: FakeDataset, caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO, logger="xaidata")
+    downloaded.load()
+    assert caplog.messages == [
+        f"Loading dataset 'fake' from {downloaded.cache_path}",
+        "Loaded dataset 'fake': 1 rows, 2 columns",
+    ]

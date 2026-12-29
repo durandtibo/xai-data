@@ -96,9 +96,9 @@ def test_download_file_logs_after_a_retry(
     Handler.statuses.extend([0, 200])
     caplog.set_level(logging.INFO, logger="xaidata")
     download_file(url, tmp_path / "data.csv", sha256=SHA256, delay=0)
-    assert caplog.messages[0] == "Downloading data.csv"
+    assert caplog.messages[0] == f"Downloading {url} to {tmp_path / 'data.csv'}"
     assert caplog.messages[1].startswith("Download of data.csv failed (")
-    assert caplog.messages[2] == "Downloaded data.csv"
+    assert caplog.messages[2].startswith("Downloaded data.csv (")
 
 
 def test_download_file_invalid_url(tmp_path: Path) -> None:

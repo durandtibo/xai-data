@@ -5,6 +5,7 @@ from __future__ import annotations
 __all__ = ["BaseDataset", "RemoteFile"]
 
 import hashlib
+import logging
 import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, replace
@@ -24,6 +25,8 @@ if TYPE_CHECKING:
 
     from xaidata.core.info import DatasetInfo
 
+
+logger: logging.Logger = logging.getLogger(__name__)
 
 _SHA256_PATTERN = re.compile(r"[0-9a-fA-F]{64}")
 
@@ -254,7 +257,8 @@ class BaseDataset(ABC):
         does not exist.
 
         The data is checked before it is saved, see
-        ``xaidata.core.check.check_frame``.
+        ``xaidata.core.check.check_frame``. Each step is logged at the
+        ``INFO`` level, with the path of the Parquet file.
 
         Args:
             force: If ``True``, the data is downloaded and the Parquet
@@ -281,13 +285,26 @@ class BaseDataset(ABC):
             ```
         """
         if not force and self.is_downloaded():
+            logger.info(
+                "Dataset %r is already in the cache, nothing to download: %s",
+                self.info.name,
+                self.cache_path,
+            )
             return
+        logger.info(
+            "Building dataset %r (%d files to download, force=%s): %s",
+            self.info.name,
+            len(self.files),
+            force,
+            self.cache_path,
+        )
         self.path.mkdir(parents=True, exist_ok=True)
         # The files of the source are deleted with the directory, even after an error.
         with TemporaryDirectory(dir=self.path) as directory:
             paths = {file.filename: Path(directory) / file.filename for file in self.files}
             for file in self.files:
                 download_file(file.url, paths[file.filename], sha256=file.sha256)
+            logger.info("Reading the files of dataset %r", self.info.name)
             try:
                 frame = self.read(paths)
             except pl.exceptions.PolarsError as error:
@@ -298,11 +315,25 @@ class BaseDataset(ABC):
                     "call read on the files to see it"
                 )
                 raise RuntimeError(msg) from None
-            check_frame(frame, self.info).raise_if_failed()
+            logger.info(
+                "Checking the data of dataset %r: %s rows, %d columns",
+                self.info.name,
+                f"{frame.height:,}",
+                frame.width,
+            )
+            report = check_frame(frame, self.info)
+            report.raise_if_failed()
+            logger.debug("The data passed %d checks", len(report.results))
             # The file is moved in place once complete, so a partial one is never loaded.
             path = Path(directory) / self.cache_path.name
             frame.write_parquet(path)
             path.replace(self.cache_path)
+        logger.info(
+            "Saved dataset %r to %s (%s bytes) and deleted the downloaded files",
+            self.info.name,
+            self.cache_path,
+            f"{self.cache_path.stat().st_size:,}",
+        )
 
     def load(self) -> RawData:
         r"""Load the dataset from the disk, without downloading it.
@@ -324,6 +355,7 @@ class BaseDataset(ABC):
 
             ```
         """
+        logger.info("Loading dataset %r from %s", self.info.name, self.cache_path)
         report, frame = self._read_cache()
         failure = None
         try:
@@ -337,6 +369,12 @@ class BaseDataset(ABC):
                 "in download, fetch or fetch_dataset"
             )
             raise RuntimeError(msg) from failure
+        logger.info(
+            "Loaded dataset %r: %s rows, %d columns",
+            self.info.name,
+            f"{frame.height:,}",
+            frame.width,
+        )
         return RawData(frame, self.info)
 
     def check(self) -> CheckReport:
