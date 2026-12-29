@@ -27,7 +27,8 @@ batch in order. For example, the rows of California Housing are sorted by `AveBe
 
 `xaidata.core.shuffle_rows` shuffles the rows of a frame. The `seed` is an optional integer: the same
 frame and seed give the same order, and without a seed the order is random. Give a seed for a result
-that must be reproduced. It returns a frame, not a `RawData`, which would sort it again:
+that must be reproduced. It takes a `pl.DataFrame`, such as `raw.frame`, not a `RawData`, and it returns a frame, not a
+`RawData`, which would sort it again:
 
 ```pycon
 >>> from xaidata.datasets import fetch_dataset

@@ -7,7 +7,7 @@ import polars as pl
 import pytest
 from coola.equality import objects_are_equal
 
-from xaidata.core import shuffle_rows, split_frame
+from xaidata.core import Column, DatasetInfo, RawData, shuffle_rows, split_frame
 from xaidata.utils.rows import sort_rows
 
 ##################################
@@ -15,6 +15,10 @@ from xaidata.utils.rows import sort_rows
 ##################################
 
 FRAME = pl.DataFrame({"x": [1, 2, 3, 4, 5], "y": ["a", "b", "c", "d", "e"]})
+RAW = RawData(
+    pl.DataFrame({"x": [1]}),
+    DatasetInfo(license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64, "numerical")}),
+)
 
 
 def test_shuffle_rows() -> None:
@@ -51,6 +55,18 @@ def test_shuffle_rows_without_seed_is_not_the_same_on_each_call() -> None:
 def test_shuffle_rows_wrong_seed(seed: Any) -> None:
     with pytest.raises(TypeError, match=r"seed must be an int"):
         shuffle_rows(FRAME, seed=seed)
+
+
+@pytest.mark.parametrize("frame", [pl.LazyFrame({"x": [1]}), {"x": [1]}, None])
+def test_shuffle_rows_frame_not_a_dataframe(frame: Any) -> None:
+    with pytest.raises(TypeError, match=r"frame must be an instance of DataFrame"):
+        shuffle_rows(frame)
+
+
+def test_shuffle_rows_raw_data() -> None:
+    raw: Any = RAW
+    with pytest.raises(TypeError, match=r"frame must be an instance of DataFrame"):
+        shuffle_rows(raw)
 
 
 def test_shuffle_rows_does_not_use_the_global_generator() -> None:
@@ -121,6 +137,12 @@ def test_split_frame_wrong_seed(seed: Any) -> None:
 def test_split_frame_wrong_size_type(size: Any) -> None:
     with pytest.raises(TypeError, match=r"size must be an int"):
         split_frame(FRAME, [size], seed=42)
+
+
+@pytest.mark.parametrize("frame", [RAW, pl.LazyFrame({"x": [1]}), {"x": [1]}, None])
+def test_split_frame_frame_not_a_dataframe(frame: Any) -> None:
+    with pytest.raises(TypeError, match=r"frame must be an instance of DataFrame"):
+        split_frame(frame, [1])
 
 
 def test_split_frame_negative_size() -> None:

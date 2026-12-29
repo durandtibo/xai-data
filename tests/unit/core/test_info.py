@@ -496,6 +496,12 @@ def test_dataset_info_targets_not_a_tuple(targets: Any) -> None:
         make_info(targets=targets)
 
 
+@pytest.mark.parametrize("target", [1, None, ["y"], {"y": 1}])
+def test_dataset_info_target_name_not_a_string(target: Any) -> None:
+    with pytest.raises(TypeError, match=r"target name must be an instance of str"):
+        make_info(targets=(target,))
+
+
 def test_dataset_info_repeated_target() -> None:
     with pytest.raises(ValueError, match=r"repeated names"):
         make_info(targets=("y", "y"))

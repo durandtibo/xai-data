@@ -141,6 +141,18 @@ def test_check_frame_does_not_change_the_frame() -> None:
     assert frame.to_dicts() == [{"x": 1, "y": 0}, {"x": 2, "y": 2}]
 
 
+@pytest.mark.parametrize("frame", [pl.LazyFrame({"x": [1], "y": [0]}), {"x": [1]}, None])
+def test_check_frame_frame_not_a_dataframe(frame: Any) -> None:
+    with pytest.raises(TypeError, match=r"frame must be an instance of DataFrame"):
+        check_frame(frame, INFO)
+
+
+@pytest.mark.parametrize("info", ["fake", {}, None])
+def test_check_frame_info_not_a_dataset_info(info: Any) -> None:
+    with pytest.raises(TypeError, match=r"info must be an instance of DatasetInfo"):
+        check_frame(pl.DataFrame({"x": [1]}), info)
+
+
 def test_check_frame_frame_without_column() -> None:
     report = check_frame(pl.DataFrame(), INFO)
     failed = [result.name for result in report.results if not result.passed]

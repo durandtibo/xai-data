@@ -471,7 +471,8 @@ class DatasetInfo:
     Raises:
         TypeError: if ``license`` or ``name`` is not a string,
             ``columns`` is not a mapping, one of its names is not a string or one of its values
-            is not a ``Column``, ``targets`` is not a tuple, ``source`` is
+            is not a ``Column``, ``targets`` is not a tuple or one of its
+            names is not a string, ``source`` is
             neither a string nor ``None``, or ``version`` or ``num_rows``
             is not an ``int``.
         ValueError: if ``license`` is empty or made of blanks, if
@@ -517,6 +518,8 @@ class DatasetInfo:
             validate_isinstance(name, str, name="column name")
             validate_isinstance(column, Column, name=f"column {name!r}")
         validate_isinstance(self.targets, tuple, name="targets")
+        for name in self.targets:
+            validate_isinstance(name, str, name="target name")
         validate_isinstance(self.license, str, name="license")
         # A license made of blanks says nothing.
         validate_not_empty(self.license.strip(), name="license")
