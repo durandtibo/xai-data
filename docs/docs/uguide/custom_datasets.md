@@ -52,6 +52,11 @@ does not implement `read`. Once registered, the dataset is used by its name with
 part of the
 catalog of `format_catalog()`, for as long as the process runs.
 
+The name of the Parquet file comes from `name`, `version` and the digests of `files`, not from the
+class. So after `register_dataset(cls, exist_ok=True)`, a class that replaces another one with the
+same three loads the file that the replaced class built, without any message. Give it another `name`
+or `version`, or load it with `force=True`.
+
 :warning: A dataset chooses the URLs that are downloaded and runs the Python code of `read`: only
 use dataset classes from a source that you trust, see the
 [security policy](https://github.com/durandtibo/xai-tabular-data/blob/main/SECURITY.md). To add a

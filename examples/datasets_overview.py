@@ -11,8 +11,9 @@ group, which ``uv run`` installs by default and which has ``rich``. The
 data directory is given by ``XAI_DATA_DIR``, which must be set in the
 environment or in a ``.env`` file of the current working directory:
 
-```shell XAI_DATA_DIR=~/data/xaidata uv run python
-examples/datasets_overview.py ```
+.. code-block:: shell
+
+    XAI_DATA_DIR=~/data/xaidata uv run python examples/datasets_overview.py
 
 The license and the other information about the datasets may be
 inaccurate or out of date: check the original sources, and that their

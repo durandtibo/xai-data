@@ -4,9 +4,15 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.sdist]
 # The tests of the package run from the source distribution, in the layout of the repository. The
-# tests of ``dev/``, ``examples/`` and ``tasks.py``, which are not shipped, are left out.
+# tests of ``dev/``, ``examples/``, ``tasks.py`` and the documentation, which are not shipped, are
+# left out.
 only-include = ["src", "tests"]
-exclude = ["tests/unit/dev", "tests/unit/examples", "tests/unit/test_tasks.py"]
+exclude = [
+  "tests/integration/test_documented_datasets.py",
+  "tests/unit/dev",
+  "tests/unit/examples",
+  "tests/unit/test_tasks.py",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/xaidata"]
