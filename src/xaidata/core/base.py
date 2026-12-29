@@ -17,6 +17,7 @@ from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, ClassVar
 
 import polars as pl
+from coola.validation import validate_isinstance, validate_not_empty
 
 from xaidata.core.check import CheckReport, CheckResult, check_frame
 from xaidata.core.data_dir import get_data_dir
@@ -41,13 +42,17 @@ class RemoteFile:
 
     Args:
         filename: The name of the file, without any directory.
-        url: The URL of the file.
+        url: The URL of the file, not empty. It is parsed when the file
+            is downloaded only, see
+            ``xaidata.utils.download.download_file``.
         sha256: The SHA-256 digest of the file, 64 hexadecimal
             characters. It is stored in lower case.
 
     Raises:
-        ValueError: if ``filename`` is not a plain file name or
-            ``sha256`` is not a SHA-256 digest.
+        TypeError: if ``filename``, ``url`` or ``sha256`` is not a
+            ``str``.
+        ValueError: if ``filename`` is not a plain file name, ``url`` is
+            empty or ``sha256`` is not a SHA-256 digest.
 
     Example:
         ```pycon
@@ -64,6 +69,10 @@ class RemoteFile:
     sha256: str
 
     def __post_init__(self) -> None:
+        validate_isinstance(self.filename, str, name="filename")
+        validate_isinstance(self.url, str, name="url")
+        validate_isinstance(self.sha256, str, name="sha256")
+        validate_not_empty(self.url, name="url")
         # A path would write outside the temporary directory of the download.
         if self.filename in ("", "..") or Path(self.filename).name != self.filename:
             msg = f"Invalid filename {self.filename!r}: it must be a file name, not a path"
