@@ -168,8 +168,10 @@ No `dtype` changes. The four columns of SUPPORT2 stay strings: a `pl.Enum` would
 
 ### 4.2 No feature twice (F3)
 
-`dzclass` takes the role `redundant`, which gives 35 default features of SUPPORT2 instead of 36. The
-finer column stays, as the quantity stays and not its binning for COMPAS.
+`dzclass` takes the role `redundant`, and so does `adls`, which is a function of `adlsc` (its values
+where it is observed, an imputed one where it is missing). The probe of section 6 missed this second
+pair. This gives 34 default features of SUPPORT2 instead of 36. The finer column stays, as the
+quantity stays and not its binning for COMPAS.
 
 The property becomes testable, so it is tested: one test in `tests/downloads/`, over
 `list_datasets()`, fails if a default feature is a function of one other default feature. A pair of
@@ -267,7 +269,7 @@ are updated.
 | `format_catalog(infos)`, `print_catalog(infos)`              | `format_catalog(names)`, `print_catalog(names)` |
 | `display.stats.resolve_infos`                                | removed                                         |
 | `read_csv(path, schema)`                                     | also `bytes`, no header, separator, nulls       |
-| 36 default features of SUPPORT2                              | 35                                              |
+| 36 default features of SUPPORT2                              | 34                                              |
 
 Unchanged: `fetch_dataset`, `download_datasets`, `get_dataset_class`, `get_dataset_info`,
 `list_datasets`, `register_dataset`, `BaseDataset`, `RawData`, `Column`, `CheckReport`,
@@ -294,7 +296,7 @@ One branch and one pull request per step (`CLAUDE.md`). Each step updates the do
 | Step | Branch                            | Change                | Findings | Breaking | After | PR  |
 | ---- | --------------------------------- | --------------------- | -------- | -------- | ----- | --- |
 | 1    | `bugfix/check-boolean-options`    | §4.3                  | F4       | yes      |       | #193|
-| 2    | `bugfix/make-dzclass-redundant`   | §4.2, role and test   | F3       | yes      |       |     |
+| 2    | `bugfix/make-dzclass-redundant`   | §4.2, role and test   | F3       | yes      |       | #194|
 | 3    | `feat/declare-all-levels`         | §4.1, levels          | F1       | no       |       |     |
 | 4    | `feat/require-levels`             | §4.1, the two rules   | F1, F2   | yes      | 3     |     |
 | 5    | `refactor/share-csv-reader`       | §4.5                  | F7       | no       |       |     |
