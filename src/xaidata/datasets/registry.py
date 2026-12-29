@@ -14,6 +14,7 @@ __all__ = [
     "get_dataset_class",
     "list_datasets",
     "register_dataset",
+    "resolve_names",
 ]
 
 import inspect
@@ -146,6 +147,41 @@ def list_datasets() -> tuple[str, ...]:
     return tuple(sorted(_REGISTRY.keys()))
 
 
+def resolve_names(names: Iterable[str] | None = None) -> tuple[str, ...]:
+    r"""Return the names of the datasets that a function of several
+    datasets uses.
+
+    Args:
+        names: The names of the datasets, see ``list_datasets``.
+            ``None`` means all the registered ones.
+
+    Returns:
+        The names, in the order of ``names``, each one once. The
+            registered ones are sorted.
+
+    Raises:
+        TypeError: if ``names`` is a ``str`` instead of several names.
+        ValueError: if a name is unknown.
+
+    Example:
+        ```pycon
+        >>> from xaidata.datasets.registry import resolve_names
+        >>> resolve_names(["fico_heloc", "compas", "fico_heloc"])
+        ('fico_heloc', 'compas')
+
+        ```
+    """
+    if names is None:
+        return list_datasets()
+    if isinstance(names, str):
+        msg = f"names must be several names, not a str: use [{names!r}]"
+        raise TypeError(msg)
+    names = tuple(dict.fromkeys(names))
+    for name in names:
+        validate_in(name, list_datasets(), name="name")
+    return names
+
+
 def fetch_dataset(
     name: str,
     *,
@@ -240,11 +276,6 @@ def download_datasets(
 
         ```
     """
-    if isinstance(names, str):
-        msg = f"names must be several names, not a str: use [{names!r}]"
-        raise TypeError(msg)
-    names = list_datasets() if names is None else tuple(dict.fromkeys(names))
     # Every name is checked before the first download.
-    classes = [get_dataset_class(name) for name in names]
-    for cls in classes:
-        cls(data_dir=data_dir).download(force=force)
+    for name in resolve_names(names):
+        get_dataset_class(name)(data_dir=data_dir).download(force=force)

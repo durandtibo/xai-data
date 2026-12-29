@@ -274,13 +274,14 @@ def print_status(
 
     Args:
         names: The names of the datasets. ``None`` means the ones of
-            the registered datasets.
+            the registered datasets. A name given twice is listed once.
         data_dir: The directory of the datasets, see ``get_data_dir``.
         console: The console to write to. ``None`` means the current
             console of ``rich``.
 
     Raises:
         MissingPackageError: if ``rich`` is not installed.
+        TypeError: if ``names`` is a ``str`` instead of several names.
         ValueError: if a name is unknown, if ``data_dir`` is ``None``
             and ``XAI_DATA_DIR`` is not defined, or if ``data_dir`` is
             not a valid directory, see ``get_data_dir``.
