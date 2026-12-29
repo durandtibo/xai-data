@@ -93,7 +93,9 @@ def print_summary(raw: RawData, *, console: Console | None = None) -> None:
         *(_make_field(*task.split(": ", maxsplit=1)) for task in stats.tasks),
         _make_field("license", raw.info.license),
         *([] if raw.info.source is None else [_make_field("source", raw.info.source)]),
-        _make_warning("The license may be inaccurate or out of date: check the original source."),
+        _make_warning(
+            "The license and metadata may be inaccurate or out of date: check the original source."
+        ),
     ]
     table = _make_table()
     table.add_column("column", style="bold", overflow="fold")
@@ -162,7 +164,9 @@ def print_overview(info: DatasetInfo, *, console: Console | None = None) -> None
         _make_field("targets", targets or "none"),
         _make_field("license", info.license),
         *([] if info.source is None else [_make_field("source", info.source)]),
-        _make_warning("The license may be inaccurate or out of date: check the original source."),
+        _make_warning(
+            "The license and metadata may be inaccurate or out of date: check the original source."
+        ),
     ]
     table = _make_table()
     table.add_column("column", style="bold", overflow="fold")
