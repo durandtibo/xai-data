@@ -176,6 +176,7 @@ class CompasDataset(BaseDataset):
             "decile_score": Column(
                 pl.Int64,
                 "ordinal",
+                levels=tuple(range(1, 11)),
                 description="COMPAS risk score of recidivism, from 1 (low) to 10 (high).",
             ),
             "juv_misd_count": Column(
@@ -219,7 +220,7 @@ class CompasDataset(BaseDataset):
             ),
             "screening_date": Column(pl.Date, roles=("date",)),
             "v_type_of_assessment": Column(pl.String, "categorical", roles=("redundant",)),
-            "v_decile_score": Column(pl.Int64, "ordinal"),
+            "v_decile_score": Column(pl.Int64, "ordinal", levels=tuple(range(1, 11))),
             "v_score_text": Column(
                 pl.Enum(["Low", "Medium", "High"]), "ordinal", roles=("redundant",)
             ),

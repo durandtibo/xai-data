@@ -82,13 +82,21 @@ class BikeSharingDataset(BaseDataset):
                 levels=(1, 2, 3, 4),
                 description="Season: 1 spring, 2 summer, 3 fall, 4 winter.",
             ),
-            "yr": Column(pl.Int64, "ordinal", description="Year: 0 is 2011, 1 is 2012."),
-            "mnth": Column(pl.Int64, "ordinal", description="Month, from 1 to 12."),
-            "hr": Column(pl.Int64, "ordinal", description="Hour, from 0 to 23."),
+            "yr": Column(
+                pl.Int64, "ordinal", levels=(0, 1), description="Year: 0 is 2011, 1 is 2012."
+            ),
+            "mnth": Column(
+                pl.Int64, "ordinal", levels=tuple(range(1, 13)), description="Month, from 1 to 12."
+            ),
+            "hr": Column(
+                pl.Int64, "ordinal", levels=tuple(range(24)), description="Hour, from 0 to 23."
+            ),
             "holiday": Column(
                 pl.Int64, "categorical", levels=(0, 1), description="Whether it is a holiday."
             ),
-            "weekday": Column(pl.Int64, "categorical", description="Day of the week."),
+            "weekday": Column(
+                pl.Int64, "categorical", levels=tuple(range(7)), description="Day of the week."
+            ),
             "workingday": Column(
                 pl.Int64,
                 "categorical",
@@ -98,6 +106,7 @@ class BikeSharingDataset(BaseDataset):
             "weathersit": Column(
                 pl.Int64,
                 "ordinal",
+                levels=(1, 2, 3, 4),
                 description="Weather, from 1 (clear) to 4 (heavy rain or snow).",
             ),
             "temp": Column(pl.Float64, "numerical", description="Temperature in Celsius, / 41."),

@@ -313,3 +313,14 @@ def test_compas_description() -> None:
 @pytest.mark.parametrize("name", ["is_recid", "is_violent_recid", "event", "two_year_recid"])
 def test_compas_dataset_levels_of_the_binary_columns(name: str) -> None:
     assert CompasDataset.info.columns[name].levels == (0, 1)
+
+
+@pytest.mark.parametrize(
+    ("name", "levels"),
+    [
+        ("decile_score", (1, 2, 3, 4, 5, 6, 7, 8, 9, 10)),
+        ("v_decile_score", (1, 2, 3, 4, 5, 6, 7, 8, 9, 10)),
+    ],
+)
+def test_compas_dataset_levels(name: str, levels: tuple[int, ...]) -> None:
+    assert CompasDataset.info.columns[name].levels == levels

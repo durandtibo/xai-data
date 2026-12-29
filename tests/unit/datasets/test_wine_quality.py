@@ -79,3 +79,13 @@ def test_wine_quality_dataset_target() -> None:
     assert info.targets == ("quality",)
     assert str(info.columns["quality"].task) == "ordinal_regression"
     assert info.num_rows == 6497
+
+
+@pytest.mark.parametrize(
+    ("name", "levels"),
+    [
+        ("quality", (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10)),
+    ],
+)
+def test_wine_quality_dataset_levels(name: str, levels: tuple[int, ...]) -> None:
+    assert WineQualityDataset.info.columns[name].levels == levels

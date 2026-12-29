@@ -118,3 +118,37 @@ def test_support2_dataset_target() -> None:
     assert info.targets == ("hospdead",)
     assert info.columns["hospdead"].positive_class == 1
     assert info.num_rows == 9105
+
+
+@pytest.mark.parametrize(
+    ("name", "levels"),
+    [
+        ("dzclass", ("ARF/MOSF", "COPD/CHF/Cirrhosis", "Cancer", "Coma")),
+        (
+            "dzgroup",
+            (
+                "ARF/MOSF w/Sepsis",
+                "CHF",
+                "COPD",
+                "Cirrhosis",
+                "Colon Cancer",
+                "Coma",
+                "Lung Cancer",
+                "MOSF w/Malig",
+            ),
+        ),
+        ("dnr", ("dnr after sadm", "dnr before sadm", "no dnr")),
+        (
+            "sfdm2",
+            (
+                "<2 mo. follow-up",
+                "Coma or Intub",
+                "SIP>=30",
+                "adl>=4 (>=5 if sur)",
+                "no(M2 and SIP pres)",
+            ),
+        ),
+    ],
+)
+def test_support2_dataset_levels(name: str, levels: tuple[str, ...]) -> None:
+    assert Support2Dataset.info.columns[name].levels == levels
