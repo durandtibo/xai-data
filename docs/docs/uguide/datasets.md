@@ -35,7 +35,7 @@ it is not covered by this property. It is kept wherever you send it.
 | Property              | Statement                                                                                                        | Enforced by                     |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------- |
 | Raw                   | The values are the ones of the source. A derived column exists only if it is what the dataset is known as.       | `read`, the pinned fingerprints |
-| Canonical order       | The columns of a `RawData` are sorted by name and its rows by all the columns, so any order gives equal objects. | `RawData`                       |
+| Canonical order       | The columns of a `RawData` are sorted by name and its rows by all the columns. The order of the source is not kept. | `RawData`                       |
 | Reproducible shuffle  | With a seed, the same data and seed give the same order. Without one, the order is random.                       | `shuffle_rows`                  |
 | One name, one frame   | A dataset name and version give one frame. No option of a dataset changes it: a variant is another dataset.      | cache name, `BaseDataset`       |
 | Pinned                | Every downloaded file, of the package, of a user's dataset or of a test, is checked against a SHA-256 digest.    | `RemoteFile`, `download_file`   |
@@ -220,8 +220,10 @@ The block groups of the 1990 California census, used for example by the
 target `MedHouseVal` is the median house value in units of 100,000 dollars. It is downloaded from the
 [archive](https://ndownloader.figshare.com/files/5976036) that
 [scikit-learn](https://scikit-learn.org/stable/datasets/real_world.html#california-housing-dataset)
-uses, and some features are derived from the census values as scikit-learn does, so the frame is the
-one of `fetch_california_housing`.
+uses, and some features are derived from the census values as scikit-learn does. So the values are
+the ones of `fetch_california_housing`, in the
+[canonical order](raw_data.md#order-of-the-columns-and-rows): the columns and the rows are sorted, so
+neither is in the order of scikit-learn.
 
 [`examples/california_housing.py`](https://github.com/durandtibo/xai-tabular-data/blob/main/examples/california_housing.py)
 is a script that loads it, shows the checks of its data, splits it and computes the error that a
