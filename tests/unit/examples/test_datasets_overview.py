@@ -2,60 +2,97 @@ from __future__ import annotations
 
 import logging
 import runpy
+from io import StringIO
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 from unittest.mock import patch
 
 import polars as pl
-from examples.datasets_overview import main, make_dataset_overview
+from coola.utils.imports import is_rich_available
+from examples.datasets_overview import main, show_dataset
 
-from xaidata.core import Column, DatasetInfo
+from tests.conftest import rich_available
+from xaidata.core import BaseDataset, Column, DatasetInfo, RemoteFile
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     import pytest
+
+if is_rich_available():
+    from rich.console import Console
 
 SCRIPT = Path(__file__).resolve().parents[3] / "examples" / "datasets_overview.py"
 
 
-###########################################
-#     Tests for make_dataset_overview     #
-###########################################
-
-
-def test_make_dataset_overview() -> None:
-    info = DatasetInfo(
-        name="toy",
-        license="CC0 1.0",
-        source="https://example.com",
-        num_rows=1000,
-        targets=("y",),
-        columns={
-            "sex": Column(pl.String, "categorical", roles=("sensitive",)),
-            "y": Column(pl.Float64, "numerical"),
-        },
+class ToyDataset(BaseDataset):
+    info: ClassVar[DatasetInfo] = DatasetInfo(
+        name="toy", license="CC0 1.0", columns={"x": Column(pl.Int64, "numerical")}
     )
-    assert make_dataset_overview(info) == (
-        "=== toy ===\n"
-        "rows: 1,000\n"
-        "targets: y (regression)\n"
-        "license: CC0 1.0\n"
-        "source: https://example.com\n"
-        "column  type     column type  roles\n"
-        "------  -------  -----------  ---------\n"
-        "sex     String   categorical  sensitive\n"
-        "y       Float64  numerical"
+    files: ClassVar[tuple[RemoteFile, ...]] = (
+        RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64),
     )
 
-
-def test_make_dataset_overview_without_target() -> None:
-    info = DatasetInfo(name="toy", license="CC0 1.0", columns={"x": Column(pl.Int64, "numerical")})
-    assert "targets: none\n" in make_dataset_overview(info)
+    def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
+        return pl.read_csv(paths["data.csv"])
 
 
-def test_make_dataset_overview_column_without_type() -> None:
-    columns = {"id": Column(pl.Int64, roles=("identifier",))}
-    info = DatasetInfo(name="toy", license="CC0 1.0", columns=columns)
-    assert make_dataset_overview(info).splitlines()[-1].split() == ["id", "Int64", "identifier"]
+def make_toy_dataset(data_dir: Path, frame: pl.DataFrame) -> ToyDataset:
+    dataset = ToyDataset(data_dir=data_dir)
+    dataset.path.mkdir(parents=True)
+    frame.write_parquet(dataset.cache_path)
+    return dataset
+
+
+def make_console() -> Console:
+    return Console(file=StringIO(), width=200)
+
+
+def read_output(console: Console) -> str:
+    file = console.file
+    assert isinstance(file, StringIO)
+    return file.getvalue()
+
+
+##################################
+#     Tests for show_dataset     #
+##################################
+
+
+@rich_available
+def test_show_dataset_shows_the_check_report(tmp_path: Path) -> None:
+    console = make_console()
+    show_dataset(make_toy_dataset(tmp_path, pl.DataFrame({"x": [1]})), console=console)
+    assert "toy: 5 of 5 checks passed" in read_output(console)
+
+
+@rich_available
+def test_show_dataset_shows_the_summary(tmp_path: Path) -> None:
+    console = make_console()
+    show_dataset(make_toy_dataset(tmp_path, pl.DataFrame({"x": [1]})), console=console)
+    assert "1 rows, 1 columns" in read_output(console)
+
+
+@rich_available
+def test_show_dataset_failed_check_has_no_summary(tmp_path: Path) -> None:
+    console = make_console()
+    show_dataset(make_toy_dataset(tmp_path, pl.DataFrame({"y": [1]})), console=console)
+    assert "duplicated rows" not in read_output(console)
+
+
+@rich_available
+def test_show_dataset_not_downloaded_writes_nothing(tmp_path: Path) -> None:
+    console = make_console()
+    show_dataset(ToyDataset(data_dir=tmp_path), console=console)
+    assert read_output(console) == ""
+
+
+def test_show_dataset_not_downloaded_is_named(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO)
+    show_dataset(ToyDataset(data_dir=tmp_path))
+    assert "Dataset 'toy' is not downloaded" in caplog.text
 
 
 ##########################
@@ -63,20 +100,53 @@ def test_make_dataset_overview_column_without_type() -> None:
 ##########################
 
 
-def test_main_shows_the_list(caplog: pytest.LogCaptureFixture) -> None:
+@rich_available
+def test_main_shows_the_catalog(tmp_path: Path) -> None:
+    console = make_console()
+    main(data_dir=tmp_path, console=console)
+    assert "fico_heloc" in read_output(console)
+
+
+@rich_available
+def test_main_shows_the_overview_of_each_dataset(tmp_path: Path) -> None:
+    console = make_console()
+    main(data_dir=tmp_path, console=console)
+    assert "dataset fico_heloc" in read_output(console)
+
+
+@rich_available
+def test_main_shows_the_datasets_on_the_disk(tmp_path: Path) -> None:
+    make_toy_dataset(tmp_path, pl.DataFrame({"x": [1]}))
+    console = make_console()
+    with (
+        patch("examples.datasets_overview.list_datasets", return_value=("toy",)),
+        patch("examples.datasets_overview.get_dataset_class", return_value=ToyDataset),
+    ):
+        main(data_dir=tmp_path, console=console)
+    assert "toy: 5 of 5 checks passed" in read_output(console)
+
+
+@rich_available
+def test_main_without_data_dir(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.delenv("XAI_DATA_DIR")
     caplog.set_level(logging.INFO)
-    with patch("xaidata.datasets.list_datasets", return_value=("compas",)):
-        runpy.run_path(str(SCRIPT))["main"]()
-    assert "Datasets (1): compas" in caplog.text
+    main(console=make_console())
+    assert "Set XAI_DATA_DIR to also show the datasets on the disk" in caplog.text
 
 
-def test_main_shows_each_dataset(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO)
-    main()
-    assert "=== fico_heloc ===" in caplog.text
+@rich_available
+def test_main_without_data_dir_shows_the_overviews(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("XAI_DATA_DIR")
+    console = make_console()
+    main(console=console)
+    assert "dataset compas" in read_output(console)
 
 
-def test_run_as_a_script(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO)
-    runpy.run_path(str(SCRIPT), run_name="__main__")
-    assert "=== compas ===" in caplog.text
+@rich_available
+def test_run_as_a_script(capsys: pytest.CaptureFixture[str]) -> None:
+    # The ``.env`` file of the developer must not give the data directory.
+    with patch("dotenv.load_dotenv"):
+        runpy.run_path(str(SCRIPT), run_name="__main__")
+    assert "compas" in capsys.readouterr().out

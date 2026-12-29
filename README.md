@@ -178,8 +178,9 @@ See the [installation guide](docs/docs/get_started.md) to install a clone of the
 
 Run these from the root of a clone of the repository:
 
-- [`examples/datasets_overview.py`](examples/datasets_overview.py) shows an overview of each
-  dataset, without downloading anything.
+- [`examples/datasets_overview.py`](examples/datasets_overview.py) shows the catalog of the
+  datasets and an overview of each one with `rich`, with the checks and the summary of the ones
+  already in `XAI_DATA_DIR`. It downloads nothing.
 - [`examples/california_housing.py`](examples/california_housing.py) goes from the loading to the
   evaluation of a baseline. It downloads the dataset in the directory given by `XAI_DATA_DIR`, which
   can be set in a `.env` file.
