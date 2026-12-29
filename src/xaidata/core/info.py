@@ -308,7 +308,7 @@ class DatasetInfo:
 
     Args:
         license: The license of the data, or what is known about it
-            when none is declared. It is not empty.
+            when none is declared. It is not empty nor made of blanks.
         name: The name of the dataset, made of lowercase letters,
             digits and underscores, and not starting with an underscore.
             It is the name of its directory.
@@ -325,12 +325,13 @@ class DatasetInfo:
             the source, not a version of the source, at least 1.
 
     Raises:
-        TypeError: if ``name`` is not a string, ``columns`` is not a
-            mapping, one of its names is not a string or one of its values
+        TypeError: if ``license`` or ``name`` is not a string,
+            ``columns`` is not a mapping, one of its names is not a string or one of its values
             is not a ``Column``, ``targets`` is not a tuple, ``source`` is
             neither a string nor ``None``, or ``version`` or ``num_rows``
             is not an ``int``.
-        ValueError: if ``license`` or ``columns`` is empty, if
+        ValueError: if ``license`` is empty or made of blanks, if
+            ``columns`` is empty, if
             ``num_rows`` or ``version`` is less than 1, if ``name`` has a
             character that is not allowed, if a target is repeated or is
             not one of the columns, if a target has another role than
@@ -372,7 +373,9 @@ class DatasetInfo:
             validate_isinstance(name, str, name="column name")
             validate_isinstance(column, Column, name=f"column {name!r}")
         validate_isinstance(self.targets, tuple, name="targets")
-        validate_not_empty(self.license, name="license")
+        validate_isinstance(self.license, str, name="license")
+        # A license made of blanks says nothing.
+        validate_not_empty(self.license.strip(), name="license")
         validate_isinstance(self.source, str | None, name="source")
         if self.num_rows is not None:
             validate_int(self.num_rows, name="num_rows")
