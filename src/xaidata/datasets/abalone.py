@@ -23,6 +23,7 @@ import polars as pl
 from xaidata.core.base import BaseDataset, RemoteFile
 from xaidata.core.info import Column, DatasetInfo
 from xaidata.utils.archive import read_zip_member
+from xaidata.utils.csv import read_csv
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -109,9 +110,11 @@ class AbaloneDataset(BaseDataset):
         Raises:
             KeyError: if the archive does not have the data file.
             polars.exceptions.ComputeError: if a line has too many
-                values.
-            polars.exceptions.InvalidOperationError: if a number cannot
-                be parsed or the sex is unknown.
+                values or a number cannot be parsed.
+            polars.exceptions.SchemaError: if the first line does not
+                have one value per column.
+            polars.exceptions.InvalidOperationError: if the sex is
+                unknown.
 
         Example:
             ```pycon
@@ -131,5 +134,5 @@ class AbaloneDataset(BaseDataset):
             ```
         """
         content = read_zip_member(paths[FILENAME], MEMBER)
-        frame = pl.read_csv(content, has_header=False, schema=dict.fromkeys(COLUMNS, pl.String))
-        return frame.cast(dict(self.info.schema))
+        schema = {name: self.info.schema[name] for name in COLUMNS}
+        return read_csv(content, schema, has_header=False)

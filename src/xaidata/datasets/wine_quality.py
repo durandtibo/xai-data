@@ -23,6 +23,7 @@ import polars as pl
 from xaidata.core.base import BaseDataset, RemoteFile
 from xaidata.core.info import Column, DatasetInfo
 from xaidata.utils.archive import read_zip_member
+from xaidata.utils.csv import read_csv
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -114,8 +115,8 @@ class WineQualityDataset(BaseDataset):
             KeyError: if the archive does not have one of the files.
             polars.exceptions.ColumnNotFoundError: if a column is
                 missing.
-            polars.exceptions.InvalidOperationError: if a number cannot
-                be parsed.
+            polars.exceptions.ComputeError: if a number cannot be
+                parsed.
 
         Example:
             ```pycon
@@ -137,10 +138,12 @@ class WineQualityDataset(BaseDataset):
 
             ```
         """
+        # ``color`` is not in the files: it comes from the file that is read.
+        schema = {name: dtype for name, dtype in self.info.schema.items() if name != "color"}
         frames = [
-            pl.read_csv(
-                read_zip_member(paths[FILENAME], member), separator=";", infer_schema=False
-            ).with_columns(color=pl.lit(color))
+            read_csv(read_zip_member(paths[FILENAME], member), schema, separator=";").with_columns(
+                color=pl.lit(color, dtype=self.info.schema["color"])
+            )
             for color, member in MEMBERS.items()
         ]
-        return pl.concat(frames).cast(dict(self.info.schema))
+        return pl.concat(frames)

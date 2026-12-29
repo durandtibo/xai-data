@@ -76,7 +76,7 @@ def test_communities_and_crime_dataset_read(path: Path) -> None:
 
 def test_communities_and_crime_dataset_read_not_a_number(tmp_path: Path) -> None:
     path = write_archive(tmp_path / FILENAME, {"population": "x"})
-    with pytest.raises(pl.exceptions.InvalidOperationError, match=r"population"):
+    with pytest.raises(pl.exceptions.ComputeError, match=r"population"):
         CommunitiesAndCrimeDataset().read({FILENAME: path})
 
 

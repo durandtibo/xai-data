@@ -28,7 +28,7 @@
 | `datasets.registry`     | The names of the datasets, `get_dataset_info` and `fetch_dataset`             |
 | `datasets.<dataset>`    | One module per dataset: its declaration, its files and its `read`             |
 | `utils.columns`, `rows` | The canonical order of the columns and rows                                   |
-| `utils.csv`             | The reading of a CSV file with the types of a schema                          |
+| `utils.csv`             | The one reading of a delimited file, on the disk or in memory, with the types of a schema |
 | `utils.download`        | The download of a file, with retries and a SHA-256 digest                     |
 | `utils.dtype`           | Exact types, and descriptions of types and schemas without data values        |
 | `utils.mapping`         | `FrozenDict`, a read-only mapping                                             |

@@ -31,6 +31,7 @@ import polars as pl
 
 from xaidata.core.base import BaseDataset, RemoteFile
 from xaidata.core.info import Column, DatasetInfo
+from xaidata.utils.csv import read_csv
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -263,8 +264,10 @@ class Support2Dataset(BaseDataset):
         Raises:
             polars.exceptions.ColumnNotFoundError: if a column is
                 missing.
-            polars.exceptions.InvalidOperationError: if a number cannot
-                be parsed or a category of an enum is unknown.
+            polars.exceptions.ComputeError: if a number cannot be
+                parsed.
+            polars.exceptions.InvalidOperationError: if a category of an
+                enum is unknown.
 
         Example:
             ```pycon
@@ -282,5 +285,4 @@ class Support2Dataset(BaseDataset):
 
             ```
         """
-        frame = pl.read_csv(paths[FILENAME], infer_schema=False, null_values="NaN")
-        return frame.cast(dict(self.info.schema))
+        return read_csv(paths[FILENAME], self.info.schema, null_values="NaN")

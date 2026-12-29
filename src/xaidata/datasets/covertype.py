@@ -24,6 +24,7 @@ import polars as pl
 from xaidata.core.base import BaseDataset, RemoteFile
 from xaidata.core.info import Column, DatasetInfo
 from xaidata.utils.archive import read_zip_member
+from xaidata.utils.csv import read_csv
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -117,6 +118,8 @@ class CovertypeDataset(BaseDataset):
             KeyError: if the archive does not have the data file.
             polars.exceptions.ComputeError: if a line has too many values
                 or a value is not an integer.
+            polars.exceptions.SchemaError: if the first line does not
+                have one value per column.
 
         Example:
             ```pycon
@@ -139,4 +142,5 @@ class CovertypeDataset(BaseDataset):
         """
         # ``polars`` decompresses the gzip content.
         content = read_zip_member(paths[FILENAME], MEMBER)
-        return pl.read_csv(content, has_header=False, schema=dict.fromkeys(COLUMNS, pl.Int64))
+        schema = {name: self.info.schema[name] for name in COLUMNS}
+        return read_csv(content, schema, has_header=False)

@@ -18,8 +18,10 @@ Each dataset is a `BaseDataset` with these methods:
 ## Adding a dataset
 
 To add a dataset, derive from `BaseDataset`, set `info` and `files` (at least one file), and implement `read`, which
-builds the frame from the downloaded files. `xaidata.utils.csv.read_csv` reads a CSV file with the
-types of a schema. `info` declares every column of the frame, with
+builds the frame from the downloaded files. `xaidata.utils.csv.read_csv` reads a delimited
+file, or its content in `bytes`, with the types of a schema. It has options for a file without
+header (`has_header=False`, the schema then gives the columns in their order), for another
+`separator` and for a text that means a missing value (`null_values`). `info` declares every column of the frame, with
 its [column type](raw_data.md#column-types-and-tasks). A `categorical` or `ordinal` column that is not `redundant` needs
 `levels` (a `pl.Enum` has them), and a binary target a `positive_class`. For a column with a large
 vocabulary, use a `pl.Enum` or the type `mixed`. The name has lowercase letters, digits and underscores, the `filename` of a `RemoteFile`
@@ -80,5 +82,5 @@ choices cannot be changed later without breaking the frame:
 | A source whose order has a meaning (such as a time series) | A column holds it, since the order of the source is not kept. It is decided when the dataset is added, like a `split` column.                                                                                            |
 | Variants in one source (such as hourly and daily files)  | One dataset per variant, each with its `name`. They share `files` and a private reader.                                                                                                                                  |
 | Columns that add up to the target                        | The role `leakage`.                                                                                                                                                                                                      |
-| A file that `read_csv` cannot read (no header, ...)      | `read` calls `polars` directly, as California Housing does. An option enters `xaidata.utils` when a second dataset needs it.                                                                                             |
+| A file that `read_csv` cannot read                       | `read` calls `polars` directly, as Adult does, which strips spaces and a dot before the cast. An option enters `xaidata.utils` when a second dataset needs it.                                                           |
 | A source that needs an account or credentials            | Not supported: a pinned URL cannot provide it.                                                                                                                                                                           |

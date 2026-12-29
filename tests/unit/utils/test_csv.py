@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, time
+from functools import partial
 from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
@@ -11,6 +12,7 @@ from coola.equality import objects_are_equal
 from xaidata.utils.csv import read_csv
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
 
@@ -133,3 +135,52 @@ def test_read_csv_header_only(tmp_path: Path) -> None:
 def test_read_csv_quoted_field_with_a_comma(tmp_path: Path) -> None:
     frame = read_csv(write(tmp_path, 'x,y\n"a,b",1\n'), {"x": pl.String, "y": pl.Int64})
     assert frame.rows() == [("a,b", 1)]
+
+
+def test_read_csv_bytes() -> None:
+    frame = read_csv(b"x,day\n007,2013-08-14\n", {"x": pl.String, "day": pl.Date})
+    assert frame.rows() == [("007", date(2013, 8, 14))]
+
+
+@pytest.fixture(params=["path", "bytes"])
+def make_source(request: pytest.FixtureRequest, tmp_path: Path) -> Callable[[str], Path | bytes]:
+    return str.encode if request.param == "bytes" else partial(write, tmp_path)
+
+
+def test_read_csv_without_header(make_source: Callable[[str], Path | bytes]) -> None:
+    schema = {"b": pl.String, "a": pl.Enum(["x"])}
+    frame = read_csv(make_source("007,x\n"), schema, has_header=False)
+    assert objects_are_equal(frame, pl.DataFrame({"b": ["007"], "a": ["x"]}, schema=schema))
+
+
+@pytest.mark.parametrize("content", ["1,2,3\n", "1\n"])
+def test_read_csv_without_header_wrong_first_line(
+    make_source: Callable[[str], Path | bytes], content: str
+) -> None:
+    schema = {"x": pl.Int64, "y": pl.Int64}
+    with pytest.raises(pl.exceptions.SchemaError, match=r"column names"):
+        read_csv(make_source(content), schema, has_header=False)
+
+
+def test_read_csv_without_header_too_many_values(
+    make_source: Callable[[str], Path | bytes],
+) -> None:
+    with pytest.raises(pl.exceptions.ComputeError, match=r"found more fields than defined"):
+        read_csv(make_source("1\n1,2\n"), {"x": pl.Int64}, has_header=False)
+
+
+def test_read_csv_separator(make_source: Callable[[str], Path | bytes]) -> None:
+    frame = read_csv(make_source("x;y\n1,5;2\n"), {"x": pl.String}, separator=";")
+    assert frame.rows() == [("1,5", 2)]
+
+
+@pytest.mark.parametrize("dtype", [pl.Int64, pl.Float64, pl.String, pl.Enum(["a"]), pl.Date])
+def test_read_csv_null_values(make_source: Callable[[str], Path | bytes], dtype: Any) -> None:
+    frame = read_csv(make_source("x\n?\n"), {"x": dtype}, null_values="?")
+    assert frame["x"].to_list() == [None]
+
+
+@pytest.mark.parametrize("value", ["no", 1, None])
+def test_read_csv_has_header_not_a_bool(value: Any) -> None:
+    with pytest.raises(TypeError, match=r"has_header must be an instance of bool"):
+        read_csv(b"x\n1\n", {"x": pl.Int64}, has_header=value)
