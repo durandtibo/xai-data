@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 import polars as pl
@@ -48,9 +49,36 @@ def test_find_missing_codes_name(codes: tuple[int, ...]) -> None:
     assert find_missing_codes(pl.Series("x", [1]), codes).name == "x"
 
 
+@pytest.mark.parametrize(
+    ("series", "codes", "expected"),
+    [
+        (pl.Series([date(1900, 1, 1), date(2000, 1, 1)]), (date(1900, 1, 1),), [True, False]),
+        (pl.Series(["a", "?"], dtype=pl.Categorical), ("?",), [False, True]),
+        (pl.Series([[1], [2]]), ([1],), [True, False]),
+        # A code is found when it is equal to the value in Python, and ``True == 1``.
+        (pl.Series([True, False]), (1,), [True, False]),
+    ],
+)
+def test_find_missing_codes_other_types(
+    series: pl.Series, codes: tuple[Any, ...], expected: list[bool]
+) -> None:
+    assert find_missing_codes(series, codes).to_list() == expected
+
+
+def test_find_missing_codes_null_next_to_a_code() -> None:
+    result = find_missing_codes(pl.Series([None, -9]), (-9,))
+    assert result.null_count() == 0
+    assert result.to_list() == [False, True]
+
+
 ############################################
 #     Tests for replace_missing_values     #
 ############################################
+
+
+def test_replace_missing_values_keeps_the_targets_by_default() -> None:
+    raw = make_raw(pl.DataFrame({"y": [-9]}), {"y": (-9,)})
+    assert replace_missing_values(raw)["y"].to_list() == [-9]
 
 
 def test_replace_missing_values() -> None:

@@ -209,3 +209,73 @@ def test_compas_dataset_feature_names_include_leakage() -> None:
         "end",
         "event",
     )
+
+
+def test_compas_dataset_every_role() -> None:
+    roles = {
+        name: column.roles for name, column in CompasDataset.info.columns.items() if column.roles
+    }
+    assert roles == {
+        "id": ("identifier",),
+        "name": ("identifier", "sensitive"),
+        "first": ("identifier", "sensitive"),
+        "last": ("identifier", "sensitive"),
+        "compas_screening_date": ("date",),
+        "sex": ("sensitive",),
+        "dob": ("date", "sensitive"),
+        "age": ("sensitive",),
+        "age_cat": ("sensitive",),
+        "race": ("sensitive",),
+        "c_jail_in": ("date",),
+        "c_jail_out": ("date",),
+        "c_case_number": ("identifier",),
+        "c_offense_date": ("date",),
+        "c_arrest_date": ("date",),
+        "c_charge_desc": ("text",),
+        "is_recid": ("leakage",),
+        "r_case_number": ("identifier", "leakage"),
+        "r_charge_degree": ("leakage",),
+        "r_days_from_arrest": ("leakage",),
+        "r_offense_date": ("date", "leakage"),
+        "r_charge_desc": ("text", "leakage"),
+        "r_jail_in": ("date", "leakage"),
+        "r_jail_out": ("date", "leakage"),
+        "violent_recid": ("leakage",),
+        "is_violent_recid": ("leakage",),
+        "vr_case_number": ("identifier", "leakage"),
+        "vr_charge_degree": ("leakage",),
+        "vr_offense_date": ("date", "leakage"),
+        "vr_charge_desc": ("text", "leakage"),
+        "screening_date": ("date",),
+        "v_screening_date": ("date",),
+        "in_custody": ("date", "leakage"),
+        "out_custody": ("date", "leakage"),
+        "start": ("leakage",),
+        "end": ("leakage",),
+        "event": ("leakage",),
+    }
+
+
+def test_compas_dataset_charge_degrees() -> None:
+    assert CompasDataset.info.columns["r_charge_degree"].levels == (
+        "(CO3)",
+        "(F1)",
+        "(F2)",
+        "(F3)",
+        "(F5)",
+        "(F6)",
+        "(F7)",
+        "(M1)",
+        "(M2)",
+        "(MO3)",
+    )
+
+
+def test_compas_dataset_target() -> None:
+    info = CompasDataset.info
+    assert info.columns["two_year_recid"].positive_class == 1
+    assert info.num_rows == 7214
+
+
+def test_compas_dataset_cache_path(tmp_path: Path) -> None:
+    assert CompasDataset(data_dir=tmp_path).cache_path.name == "data-v4-551ee472.parquet"

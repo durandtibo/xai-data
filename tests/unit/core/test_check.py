@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import FrozenInstanceError
+from datetime import date
 from io import StringIO
 
 import polars as pl
@@ -383,3 +384,21 @@ def test_describe_level_problem_cannot_compare() -> None:
     frame = pl.DataFrame({"x": ["secret"]})
     problem = _describe_level_problem(frame, "x", Column(levels=(0, 1)))
     assert problem == "x: cannot compare String with the levels"
+
+
+def test_describe_level_problem_integer_levels_of_a_float_column() -> None:
+    column = Column(levels=(0, 1), missing_codes=(-9.5,))
+    frame = pl.DataFrame({"x": [0.0, 1.0, -9.5]})
+    assert _describe_level_problem(frame, "x", column) == ""
+
+
+@pytest.mark.parametrize(
+    ("series", "problem"),
+    [
+        (pl.Series("x", [date(2000, 1, 1)]), "x: cannot compare Date with the levels"),
+        (pl.Series("x", [1], dtype=pl.Int8), "x: cannot compare Int8 with the levels"),
+    ],
+)
+def test_describe_level_problem_levels_of_another_type(series: pl.Series, problem: str) -> None:
+    column = Column(levels=("a", "b"))
+    assert _describe_level_problem(series.to_frame(), "x", column) == problem

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import traceback
-from dataclasses import replace
+from dataclasses import FrozenInstanceError, replace
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
@@ -109,6 +109,11 @@ def test_remote_file_sha256_lower_case() -> None:
 def test_remote_file_sha256_invalid(sha256: str) -> None:
     with pytest.raises(ValueError, match=r"Invalid sha256 of 'data.csv'"):
         RemoteFile("data.csv", url="https://example.com", sha256=sha256)
+
+
+def test_remote_file_frozen() -> None:
+    with pytest.raises(FrozenInstanceError, match=r"url"):
+        FILE.url = "https://example.com/other.csv"  # ty: ignore[invalid-assignment]
 
 
 #################################
@@ -453,6 +458,29 @@ def test_base_dataset_download_read_other_error(dataset: FakeDataset) -> None:
         pytest.raises(KeyError, match=r"missing"),
     ):
         dataset.download()
+
+
+@pytest.mark.usefixtures("download")
+def test_base_dataset_download_force_read_error_keeps_the_file(downloaded: FakeDataset) -> None:
+    content = downloaded.cache_path.read_bytes()
+    with (
+        patch.object(FakeDataset, "read", side_effect=KeyError("missing")),
+        pytest.raises(KeyError, match=r"missing"),
+    ):
+        downloaded.download(force=True)
+    assert downloaded.cache_path.read_bytes() == content
+
+
+@pytest.mark.usefixtures("download")
+def test_base_dataset_download_force_write_error_keeps_the_file(downloaded: FakeDataset) -> None:
+    content = downloaded.cache_path.read_bytes()
+    with (
+        patch.object(pl.DataFrame, "write_parquet", side_effect=OSError("disk full")),
+        pytest.raises(OSError, match=r"disk full"),
+    ):
+        downloaded.download(force=True)
+    assert downloaded.cache_path.read_bytes() == content
+    assert list(downloaded.path.iterdir()) == [downloaded.cache_path]
 
 
 #######################################

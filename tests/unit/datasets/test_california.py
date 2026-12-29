@@ -89,3 +89,12 @@ def test_california_housing_dataset_read_not_a_number(tmp_path: Path) -> None:
     path = make_archive(tmp_path / FILENAME, MEMBER, content)
     with pytest.raises(pl.exceptions.ComputeError, match=r"could not parse"):
         CaliforniaHousingDataset().read({FILENAME: path})
+
+
+def test_california_housing_dataset_cache_path(tmp_path: Path) -> None:
+    name = CaliforniaHousingDataset(data_dir=tmp_path).cache_path.name
+    assert name == "data-v2-2c3fd180.parquet"
+
+
+def test_california_housing_dataset_number_of_rows() -> None:
+    assert CaliforniaHousingDataset.info.num_rows == 20640

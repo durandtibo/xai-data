@@ -25,16 +25,23 @@ SHA256 = hashlib.sha256(CONTENT).hexdigest()
 class Handler(BaseHTTPRequestHandler):
     r"""Answer each request with the next status of ``statuses``.
 
-    The status 0 is a response that is closed before its end.
+    The status 0 is a response that is closed before its end. A status
+    3xx redirects to ``location``. The path of each request is added to
+    ``paths``.
     """
 
     statuses: ClassVar[list[int]] = []
+    paths: ClassVar[list[str]] = []
+    location: ClassVar[str] = ""
 
     def do_GET(self) -> None:
+        self.paths.append(self.path)
         status = self.statuses.pop(0)
-        content = CONTENT if status == 200 else CONTENT[:1]
+        content = CONTENT if status == 200 or 300 <= status < 400 else CONTENT[:1]
         self.send_response(status or 200)
         self.send_header("Content-Length", str(len(CONTENT)))
+        if 300 <= status < 400:
+            self.send_header("Location", self.location)
         self.end_headers()
         self.wfile.write(content)
         self.close_connection = True
@@ -47,6 +54,7 @@ class Handler(BaseHTTPRequestHandler):
 def url(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     monkeypatch.setenv("no_proxy", "127.0.0.1")
     Handler.statuses.clear()
+    Handler.paths.clear()
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         thread = threading.Thread(target=server.serve_forever, args=(0.01,))
         thread.start()
@@ -104,3 +112,42 @@ def test_download_file_progress_bar_after_a_retry(tmp_path: Path, url: str) -> N
     path = tmp_path / "data.csv"
     download_file(url, path, sha256=SHA256, delay=0, console=make_console(stream))
     assert "4/4 bytes" in stream.getvalue()
+
+
+def test_download_file_follows_a_redirect(tmp_path: Path, url: str) -> None:
+    Handler.statuses.extend([302, 200])
+    Handler.location = "/other.csv"
+    path = tmp_path / "data.csv"
+    download_file(url, path, sha256=SHA256)
+    assert path.read_bytes() == CONTENT
+    assert Handler.paths == ["/data.csv", "/other.csv"]
+
+
+def test_download_file_refuses_a_redirect_to_a_file(tmp_path: Path, url: str) -> None:
+    source = tmp_path / "source.csv"
+    source.write_bytes(CONTENT)
+    Handler.statuses.append(302)
+    Handler.location = source.as_uri()
+    with pytest.raises(OSError, match=r"Redirection to url .* is not allowed"):
+        download_file(url, tmp_path / "data.csv", sha256=SHA256)
+    assert not tmp_path.joinpath("data.csv").exists()
+
+
+def test_download_file_uses_the_proxy(
+    tmp_path: Path, url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    Handler.statuses.append(200)
+    monkeypatch.setenv("http_proxy", url.removesuffix("/data.csv"))
+    path = tmp_path / "data.csv"
+    download_file("http://xaidata.invalid/data.csv", path, sha256=SHA256, retries=0)
+    assert path.read_bytes() == CONTENT
+    assert Handler.paths == ["http://xaidata.invalid/data.csv"]
+
+
+def test_download_file_supports_https(tmp_path: Path, url: str) -> None:
+    # The server does not speak TLS: the error shows that the handshake was tried.
+    Handler.statuses.append(200)
+    with pytest.raises(OSError, match=r"SSL"):
+        download_file(
+            url.replace("http:", "https:"), tmp_path / "data.csv", sha256=SHA256, retries=0
+        )
