@@ -94,6 +94,32 @@ def _redact_url(url: str) -> str:
     return urlunsplit((parts.scheme, netloc, parts.path, query, ""))
 
 
+def _check_url(url: str) -> None:
+    r"""Check that a URL can be parsed and has a scheme.
+
+    ``urllib`` checks it too, but its error quotes the whole URL, which
+    can hold a secret.
+
+    Args:
+        url: The URL.
+
+    Raises:
+        ValueError: if the URL cannot be parsed or has no scheme. The
+            message has the redacted URL.
+
+    Example:
+        ```pycon
+        >>> from xaidata.utils.download import _check_url
+        >>> _check_url("https://example.com/data.csv")
+
+        ```
+    """
+    redacted = _redact_url(url)
+    if redacted == "<invalid URL>" or not urlsplit(url).scheme:
+        msg = f"unknown url type: {redacted!r}"
+        raise ValueError(msg)
+
+
 def _copy_url(
     opener: urllib.request.OpenerDirector,
     url: str,
@@ -135,7 +161,7 @@ def _copy_url(
         size = stream.tell()
     # Reading in chunks does not raise when the connection is closed too early.
     if length is not None and size < int(length):
-        msg = f"truncated response from {url}: received {size} of {length} bytes"
+        msg = f"truncated response from {_redact_url(url)}: received {size} of {length} bytes"
         raise urllib.error.ContentTooShortError(msg, content=(str(path), response.headers))
 
 
@@ -164,7 +190,7 @@ def download_file(
     failure that is tried again at the ``WARNING`` level, and the
     verified digest at the ``DEBUG`` level. The
     user information and the query of the URL, which can hold a secret,
-    are not logged.
+    are not logged. They are also hidden in the messages of the errors.
 
     Args:
         url: The ``http``, ``https`` or ``file`` URL of the file.
@@ -198,6 +224,7 @@ def download_file(
     validate_ge(retries, 0, name="retries")
     validate_ge(delay, 0, name="delay")
     sha256 = sha256.lower()
+    _check_url(url)
     opener = urllib.request.OpenerDirector()
     for handler in _HANDLERS:
         opener.add_handler(handler())
@@ -217,8 +244,9 @@ def download_file(
                     if isinstance(error, OSError):
                         raise
                     problem = "URL" if isinstance(error, InvalidURL) else "response from"
-                    msg = f"invalid {problem} {url}: {error!r}"
-                    raise OSError(msg) from error
+                    # The message of the error can quote the URL, so it is not chained.
+                    msg = f"invalid {problem} {_redact_url(url)}: {type(error).__name__}"
+                    raise OSError(msg) from None
                 wait = delay * 2**attempt
                 reason = type(error).__name__
                 if isinstance(error, urllib.error.HTTPError):
@@ -241,7 +269,9 @@ def download_file(
         with temporary.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         if digest != sha256:
-            msg = f"invalid hash value for {url} (expected {sha256}, received {digest})"
+            msg = (
+                f"invalid hash value for {_redact_url(url)} (expected {sha256}, received {digest})"
+            )
             raise RuntimeError(msg)
         logger.debug("Verified the SHA-256 digest of %s: %s", path.name, digest)
         size = temporary.stat().st_size
