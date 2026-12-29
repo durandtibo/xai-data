@@ -212,13 +212,13 @@ Unchanged: the functions of `xaidata.datasets`, the methods of `BaseDataset`, `f
 One branch and one pull request per step, stacked where a step needs the previous one (`CLAUDE.md`).
 Each step updates the docstrings, the guide (with its Properties tables) and the tests.
 
-| Step | Branch                           | Change                     | Findings | Breaking | After |
-| ---- | -------------------------------- | -------------------------- | -------- | -------- | ----- |
-| 1    | `refactor/complete-declarations` | §4.1                       | F1, F2   | yes      |       |
-| 2    | `refactor/one-columns-check`     | §4.2                       | F3, F4   | yes      | 1     |
-| 3    | `refactor/remove-info-shortcuts` | §4.3                       | F5       | yes      | 1     |
-| 4    | `feat/redundant-role`            | §4.4, the COMPAS docstring | F6, F7   | yes      |       |
-| 5    | `feat/report-duplicated-rows`    | §4.5                       | F8, F9   | no       |       |
+| Step | Branch                           | Change                     | Findings | Breaking | After | PR   |
+| ---- | -------------------------------- | -------------------------- | -------- | -------- | ----- | ---- |
+| 1    | `refactor/complete-declarations` | §4.1                       | F1, F2   | yes      |       | #116 |
+| 2    | `refactor/one-columns-check`     | §4.2                       | F3, F4   | yes      | 1     |      |
+| 3    | `refactor/remove-info-shortcuts` | §4.3                       | F5       | yes      | 1     |      |
+| 4    | `feat/redundant-role`            | §4.4, the COMPAS docstring | F6, F7   | yes      |       |      |
+| 5    | `feat/report-duplicated-rows`    | §4.5                       | F8, F9   | no       |       |      |
 
 Step 1 comes first: it is the largest, and steps 2 and 3 are smaller once it is done. Steps 4 and 5
 are independent.
