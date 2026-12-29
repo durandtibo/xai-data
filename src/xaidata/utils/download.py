@@ -160,7 +160,8 @@ def _copy_url(
             stream.write(chunk)
         size = stream.tell()
     # Reading in chunks does not raise when the connection is closed too early.
-    if length is not None and size < int(length):
+    # As ``http.client``, a length that is not a number is ignored: the digest is checked anyway.
+    if length is not None and length.isdecimal() and size < int(length):
         msg = f"truncated response from {_redact_url(url)}: received {size} of {length} bytes"
         raise urllib.error.ContentTooShortError(msg, content=(str(path), response.headers))
 

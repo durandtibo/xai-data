@@ -26,19 +26,20 @@ class Handler(BaseHTTPRequestHandler):
 
     The status 0 is a response that is closed before its end. A status
     3xx redirects to ``location``. The path of each request is added to
-    ``paths``.
+    ``paths``. The ``Content-Length`` of the responses is ``length``.
     """
 
     statuses: ClassVar[list[int]] = []
     paths: ClassVar[list[str]] = []
     location: ClassVar[str] = ""
+    length: ClassVar[str] = str(len(CONTENT))
 
     def do_GET(self) -> None:
         self.paths.append(self.path)
         status = self.statuses.pop(0)
         content = CONTENT if status == 200 or 300 <= status < 400 else CONTENT[:1]
         self.send_response(status or 200)
-        self.send_header("Content-Length", str(len(CONTENT)))
+        self.send_header("Content-Length", self.length)
         if 300 <= status < 400:
             self.send_header("Location", self.location)
         self.end_headers()
@@ -52,6 +53,7 @@ class Handler(BaseHTTPRequestHandler):
 @pytest.fixture
 def url(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     monkeypatch.setenv("no_proxy", "127.0.0.1")
+    monkeypatch.setattr(Handler, "length", str(len(CONTENT)))
     Handler.statuses.clear()
     Handler.paths.clear()
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
@@ -105,6 +107,16 @@ def test_download_file_invalid_url(tmp_path: Path) -> None:
     with pytest.raises(OSError, match=r"invalid URL .*InvalidURL"):
         download_file("http://localhost:abc/data.csv", tmp_path / "data.csv", sha256=SHA256)
     assert list(tmp_path.iterdir()) == []
+
+
+def test_download_file_ignores_an_invalid_content_length(
+    tmp_path: Path, url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(Handler, "length", "abc")
+    Handler.statuses.append(200)
+    path = tmp_path / "data.csv"
+    download_file(url, path, sha256=SHA256, retries=0)
+    assert path.read_bytes() == CONTENT
 
 
 def test_download_file_follows_a_redirect(tmp_path: Path, url: str) -> None:

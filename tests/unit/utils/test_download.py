@@ -374,7 +374,7 @@ def test_is_transient(error: Exception, expected: bool) -> None:
 ###############################
 
 
-def make_opener(content: bytes, length: int | None) -> Mock:
+def make_opener(content: bytes, length: int | str | None) -> Mock:
     headers = Message()
     if length is not None:
         headers["Content-Length"] = str(length)
@@ -400,6 +400,12 @@ def test_copy_url_truncated(tmp_path: Path) -> None:
     opener = make_opener(CONTENT, 10)
     with pytest.raises(urllib.error.ContentTooShortError, match=r"received 4 of 10 bytes"):
         copy(opener, tmp_path / "data.csv")
+
+
+@pytest.mark.parametrize("length", ["", "abc", "4, 4", "-1", "\u00b2"])
+def test_copy_url_ignores_an_invalid_length(tmp_path: Path, length: str) -> None:
+    copy(make_opener(CONTENT, length), tmp_path / "data.csv")
+    assert tmp_path.joinpath("data.csv").read_bytes() == CONTENT
 
 
 ################################
