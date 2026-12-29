@@ -143,6 +143,13 @@ def test_replace_missing_values_integer_code_of_a_float_column() -> None:
     assert replace_missing_values(raw)["x"].to_list() == [None, 1.0]
 
 
+@pytest.mark.parametrize("value", ["no", 1, 0, None])
+def test_replace_missing_values_include_targets_not_a_bool(value: Any) -> None:
+    raw = make_raw(pl.DataFrame({"y": [-9]}), {"y": (-9,)})
+    with pytest.raises(TypeError, match=r"include_targets must be an instance of bool"):
+        replace_missing_values(raw, include_targets=value)
+
+
 @pytest.mark.parametrize("value", [pl.DataFrame({"x": [-9]}), None, "compas"])
 def test_replace_missing_values_wrong_object(value: Any) -> None:
     with pytest.raises(TypeError, match=r"raw must be an instance of .*RawData"):

@@ -660,7 +660,8 @@ class DatasetInfo:
             The names, in the order of the columns.
 
         Raises:
-            TypeError: if ``types`` or ``exclude_roles`` is not a tuple.
+            TypeError: if ``types`` or ``exclude_roles`` is not a tuple,
+                or ``include_leakage`` is not a ``bool``.
             ValueError: if a type or a role is unknown.
 
         Example:
@@ -684,6 +685,7 @@ class DatasetInfo:
         if types is not None:
             validate_isinstance(types, tuple, name="types")
         validate_isinstance(exclude_roles, tuple, name="exclude_roles")
+        validate_isinstance(include_leakage, bool, name="include_leakage")
         kept = None if types is None else {ColumnType(value) for value in types}
         excluded = NON_FEATURE_ROLES | {ColumnRole(role) for role in exclude_roles}
         if not include_leakage:

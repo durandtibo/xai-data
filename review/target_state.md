@@ -293,7 +293,7 @@ One branch and one pull request per step (`CLAUDE.md`). Each step updates the do
 
 | Step | Branch                            | Change                | Findings | Breaking | After | PR  |
 | ---- | --------------------------------- | --------------------- | -------- | -------- | ----- | --- |
-| 1    | `bugfix/check-boolean-options`    | §4.3                  | F4       | yes      |       |     |
+| 1    | `bugfix/check-boolean-options`    | §4.3                  | F4       | yes      |       | #193|
 | 2    | `bugfix/make-dzclass-redundant`   | §4.2, role and test   | F3       | yes      |       |     |
 | 3    | `feat/declare-all-levels`         | §4.1, levels          | F1       | no       |       |     |
 | 4    | `feat/require-levels`             | §4.1, the two rules   | F1, F2   | yes      | 3     |     |

@@ -730,6 +730,13 @@ def test_dataset_info_feature_names_redundant_and_leakage() -> None:
     assert info.feature_names(include_leakage=True) == ()
 
 
+@pytest.mark.parametrize("value", ["no", 1, 0, None])
+def test_dataset_info_feature_names_include_leakage_not_a_bool(value: Any) -> None:
+    info = make_info()
+    with pytest.raises(TypeError, match=r"include_leakage must be an instance of bool"):
+        info.feature_names(include_leakage=value)
+
+
 ############################################################
 #     Tests for DatasetInfo._check_columns_and_targets     #
 ############################################################
