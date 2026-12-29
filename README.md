@@ -24,7 +24,7 @@ California Housing, COMPAS, Credit Card Fraud and FICO HELOC are available, see 
 
 ```pycon
 >>> from xaidata.datasets import fetch_dataset
->>> raw = fetch_dataset("fico_heloc")  # doctest: +SKIP
+>>> raw = fetch_dataset("fico_heloc", data_dir="~/data")  # doctest: +SKIP
 >>> features = raw.frame.select(raw.feature_names())  # doctest: +SKIP
 
 ```
@@ -50,7 +50,7 @@ declares:
 >>> import logging
 >>> from xaidata.datasets import get_dataset_class
 >>> logging.basicConfig(level=logging.INFO)  # the output is logged
->>> get_dataset_class("fico_heloc")().check().show()  # doctest: +SKIP
+>>> get_dataset_class("fico_heloc")(data_dir="~/data").check().show()  # doctest: +SKIP
 
 ```
 

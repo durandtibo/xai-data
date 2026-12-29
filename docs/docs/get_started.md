@@ -27,7 +27,7 @@ gives the columns to give to a model:
 
 ```pycon
 >>> from xaidata.datasets import fetch_dataset
->>> raw = fetch_dataset("fico_heloc")  # doctest: +SKIP
+>>> raw = fetch_dataset("fico_heloc", data_dir="~/data")  # doctest: +SKIP
 >>> features = raw.frame.select(raw.feature_names())  # doctest: +SKIP
 
 ```

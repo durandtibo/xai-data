@@ -119,7 +119,8 @@ class BaseDataset(ABC):
     Raises:
         ValueError: if the class has no ``info``, if ``info`` has no
             name, no columns or a column without ``dtype``, if the class has
-            no file or if two files have the same name, or if ``data_dir``
+            no file or if two files have the same name, if no data
+            directory is defined, or if ``data_dir``
             is not a valid directory, see ``get_data_dir``.
         MissingPackageError: if ``data_dir`` is ``None`` and reading the
             ``.env`` file needs ``python-dotenv``, which is not
@@ -224,7 +225,7 @@ class BaseDataset(ABC):
             ...     def read(self, paths):
             ...         return pl.DataFrame({"x": [1]})
             ...
-            >>> ToyDataset().cache_path.name
+            >>> ToyDataset(data_dir="/tmp/datasets").cache_path.name
             'data-v1-60e05bd1.parquet'
 
             ```
@@ -281,7 +282,7 @@ class BaseDataset(ABC):
         Example:
             ```pycon
             >>> from xaidata.datasets import get_dataset_class
-            >>> get_dataset_class("fico_heloc")().download()  # doctest: +SKIP
+            >>> get_dataset_class("fico_heloc")(data_dir="~/data").download()  # doctest: +SKIP
 
             ```
         """
@@ -352,7 +353,7 @@ class BaseDataset(ABC):
         Example:
             ```pycon
             >>> from xaidata.datasets import get_dataset_class
-            >>> raw = get_dataset_class("fico_heloc")().load()  # doctest: +SKIP
+            >>> raw = get_dataset_class("fico_heloc")(data_dir="~/data").load()  # doctest: +SKIP
 
             ```
         """
@@ -398,7 +399,7 @@ class BaseDataset(ABC):
         Example:
             ```pycon
             >>> from xaidata.datasets import get_dataset_class
-            >>> report = get_dataset_class("fico_heloc")().check()  # doctest: +SKIP
+            >>> report = get_dataset_class("fico_heloc")(data_dir="~/data").check()  # doctest: +SKIP
             >>> report.show()  # doctest: +SKIP
             >>> report.passed  # doctest: +SKIP
             True
@@ -435,7 +436,7 @@ class BaseDataset(ABC):
         Example:
             ```pycon
             >>> from xaidata.datasets import get_dataset_class
-            >>> raw = get_dataset_class("fico_heloc")().fetch()  # doctest: +SKIP
+            >>> raw = get_dataset_class("fico_heloc")(data_dir="~/data").fetch()  # doctest: +SKIP
 
             ```
         """
@@ -462,7 +463,7 @@ class BaseDataset(ABC):
         Example:
             ```pycon
             >>> from xaidata.datasets import get_dataset_class
-            >>> report, frame = get_dataset_class("fico_heloc")()._read_cache()  # doctest: +SKIP
+            >>> report, frame = get_dataset_class("fico_heloc")(data_dir="~/data")._read_cache()  # doctest: +SKIP
 
             ```
         """
