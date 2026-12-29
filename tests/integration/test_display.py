@@ -59,6 +59,8 @@ def capture(display: Callable[[], None]) -> str:
         "task of MedHouseVal: regression",
         "MedInc",
         "Float64",
+        "mean",
+        "std",
     ],
 )
 def test_print_summary_shows_the_values_of_format_summary(raw: RawData, value: str) -> None:

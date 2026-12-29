@@ -38,10 +38,12 @@ def format_summary(raw: RawData) -> str:
     declared and, for each column, its type in ``polars`` and its column type
     (``categorical``, ...), its numbers of nulls, of missing values
     (nulls and codes of ``missing_codes``) and of distinct values
-    and, for numbers and dates, its minimum and maximum. For each target
+    for numbers and dates, its minimum and maximum and, for a
+    numerical column, its mean and sample standard deviation, without
+    the missing values. For each target
     with a task, the task is shown and, for a classification, the number
     of rows of each level, and of nulls if the target has some. Apart
-    from these minima and maxima and the levels of these targets, no
+    from these statistics and the levels of these targets, no
     value of the data is shown.
 
     Args:
@@ -74,10 +76,12 @@ def format_summary(raw: RawData) -> str:
             str(column.distinct),
             column.minimum,
             column.maximum,
+            column.mean,
+            column.std,
         ]
         for column in stats.columns
     ]
-    numbers = ("nulls", "missing", "distinct", "min", "max")
+    numbers = ("nulls", "missing", "distinct", "min", "max", "mean", "std")
     return "\n".join(
         [
             f"{stats.num_rows:,} rows, {stats.num_columns} columns",

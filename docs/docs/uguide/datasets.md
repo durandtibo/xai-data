@@ -27,7 +27,7 @@ It has three deliberate exceptions, where another property wins:
 - **Codes of missing values stay in the frame** (-7, -8 and -9 of FICO HELOC look like numbers),
   because the values are the ones of the source. `replace_missing_values` replaces them.
 
-`format_summary` is an explicit request to describe the data: it gives ranges and target counts, so
+`format_summary` is an explicit request to describe the data: it gives ranges, means and target counts, so
 it is not covered by this property. It is kept wherever you send it.
 
 ### The data
@@ -163,7 +163,8 @@ name:
 
 `format_summary` gives a summary of a dataset: its size, number of duplicated rows, targets, tasks, license and source and, for each
 column, its types, its numbers of nulls, of missing values (nulls and codes) and of distinct values,
-and the range of the numbers and dates:
+the range of the numbers and dates, and the mean and standard deviation of the numerical columns
+(without the missing values):
 
 ```pycon
 >>> from xaidata.display import format_summary

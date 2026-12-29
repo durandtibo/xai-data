@@ -100,12 +100,23 @@ def test_format_summary_duplicated_rows_with_nulls_and_nans() -> None:
 
 def test_format_summary_column() -> None:
     output = summarize(pl.DataFrame({"age": [30, None, 20, 30]}))
-    assert get_row(output, "age") == ["age", "Int64", "numerical", "1", "1", "2", "20", "30"]
+    assert get_row(output, "age") == [
+        "age",
+        "Int64",
+        "numerical",
+        "1",
+        "1",
+        "2",
+        "20",
+        "30",
+        "26.6667",
+        "5.7735",
+    ]
 
 
 def test_format_summary_string_values_are_not_shown() -> None:
     output = summarize(pl.DataFrame({"name": ["alice", "bob"]}))
-    assert get_row(output, "name") == ["name", "String", "numerical", "0", "0", "2", "", ""]
+    assert get_row(output, "name") == ["name", "String", "numerical", "0", "0", "2", "", "", "", ""]
     assert "alice" not in output
 
 
@@ -115,7 +126,7 @@ def test_format_summary_name_with_brackets() -> None:
 
 def test_format_summary_no_row() -> None:
     output = summarize(pl.DataFrame(schema={"x": pl.Int64}))
-    assert get_row(output, "x") == ["x", "Int64", "numerical", "0", "0", "0", "", ""]
+    assert get_row(output, "x") == ["x", "Int64", "numerical", "0", "0", "0", "", "", "", ""]
 
 
 def test_format_summary_column_type() -> None:
@@ -148,6 +159,8 @@ def test_format_summary_column_headers() -> None:
         "distinct",
         "min",
         "max",
+        "mean",
+        "std",
     ]
 
 
@@ -171,9 +184,9 @@ def test_format_summary() -> None:
         "license: CC0\n"
         "source: https://example.com\n"
         "The license and metadata may be inaccurate or out of date: check the original source.\n"
-        "column  type   column type  nulls  missing  distinct  min   max\n"
-        "------  -----  -----------  -----  -------  --------  ---  ----\n"
-        "age     Int64  numerical        1        1         2   30  2000\n"
+        "column  type   column type  nulls  missing  distinct  min   max  mean   std\n"
+        "------  -----  -----------  -----  -------  --------  ---  ----  ----  ----\n"
+        "age     Int64  numerical        1        1         2   30  2000  1015  1393\n"
         "y       Int64  categorical      0        0         2    0     1"
     )
 
@@ -187,17 +200,28 @@ def test_format_summary_does_not_change_the_frame() -> None:
 
 def test_format_summary_boolean_has_no_range() -> None:
     output = summarize(pl.DataFrame({"flag": [True, False]}))
-    assert get_row(output, "flag") == ["flag", "Boolean", "numerical", "0", "0", "2", "", ""]
+    assert get_row(output, "flag") == [
+        "flag",
+        "Boolean",
+        "numerical",
+        "0",
+        "0",
+        "2",
+        "",
+        "",
+        "",
+        "",
+    ]
 
 
 def test_format_summary_all_null_column() -> None:
     output = summarize(pl.DataFrame({"x": [None, None]}))
-    assert get_row(output, "x") == ["x", "Null", "numerical", "2", "2", "0", "", ""]
+    assert get_row(output, "x") == ["x", "Null", "numerical", "2", "2", "0", "", "", "", ""]
 
 
 def test_format_summary_list_column() -> None:
     output = summarize(pl.DataFrame({"x": [[1], [2], None]}))
-    assert get_row(output, "x") == ["x", "List", "numerical", "1", "1", "2", "", ""]
+    assert get_row(output, "x") == ["x", "List", "numerical", "1", "1", "2", "", "", "", ""]
 
 
 @pytest.mark.parametrize(("source", "expected"), [("https://example.com", True), (None, False)])

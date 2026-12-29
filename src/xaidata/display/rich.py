@@ -57,7 +57,8 @@ def print_summary(raw: RawData, *, console: Console | None = None) -> None:
     r"""Display the summary of a dataset with ``rich``.
 
     It shows what ``format_summary`` gives, in a panel with the
-    information about the dataset and the table of its columns. The
+    information about the dataset, the table of its columns and, if some
+    have a range, the table of their statistics. The
     numbers of nulls and of missing values that are not zero are
     highlighted.
 
@@ -104,8 +105,10 @@ def print_summary(raw: RawData, *, console: Console | None = None) -> None:
         table.add_column(name, style=style, overflow="fold", no_wrap=True)
     for name in ("nulls", "missing", "distinct"):
         table.add_column(name, justify="right", overflow="fold", no_wrap=True)
-    for name in ("min", "max"):
-        table.add_column(name, justify="right", overflow="fold")
+    ranges = _make_table()
+    ranges.add_column("column", style="bold", overflow="fold")
+    for name in ("min", "max", "mean", "std"):
+        ranges.add_column(name, justify="right", overflow="fold")
     for column in stats.columns:
         table.add_row(
             Text(column.name),
@@ -114,13 +117,21 @@ def print_summary(raw: RawData, *, console: Console | None = None) -> None:
             _make_count(column.nulls),
             _make_count(column.missing),
             Text(str(column.distinct)),
-            Text(column.minimum),
-            Text(column.maximum),
         )
+        # Only numbers and dates have a range, and only some of them a mean.
+        if column.minimum:
+            ranges.add_row(
+                Text(column.name),
+                Text(column.minimum),
+                Text(column.maximum),
+                Text(column.mean),
+                Text(column.std),
+            )
     _print_panel(
         _make_title("dataset", raw.info.name),
         _make_box("info", Group(*lines)),
         _make_box("columns", table),
+        *([_make_box("statistics", ranges)] if ranges.row_count else []),
         console=console,
     )
 

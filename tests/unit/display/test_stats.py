@@ -22,6 +22,7 @@ from xaidata.display.stats import (
     ColumnStats,
     DatasetStatus,
     SummaryStats,
+    _format_moments,
     _format_range,
     _format_size,
     _format_task,
@@ -75,7 +76,7 @@ def registry() -> Iterator[None]:
 
 
 def test_column_stats_frozen() -> None:
-    stats = ColumnStats("x", "Int64", "numerical", 0, 0, 1, "1", "1")
+    stats = ColumnStats("x", "Int64", "numerical", 0, 0, 1, "1", "1", "1", "")
     with pytest.raises(FrozenInstanceError, match=r"name"):
         stats.name = "y"  # ty: ignore[invalid-assignment]
 
@@ -114,9 +115,9 @@ def test_compute_summary() -> None:
         num_duplicated_rows=1,
         tasks=("task of y: binary_classification (0: 1, 1: 3)",),
         columns=(
-            ColumnStats("leak", "Int64", "numerical", 0, 0, 2, "1", "2"),
-            ColumnStats("x", "Int64", "numerical", 1, 2, 2, "-9", "3"),
-            ColumnStats("y", "Int64", "categorical", 0, 0, 2, "0", "1"),
+            ColumnStats("leak", "Int64", "numerical", 0, 0, 2, "1", "2", "1.5", "0.57735"),
+            ColumnStats("x", "Int64", "numerical", 1, 2, 2, "-9", "3", "3", "0"),
+            ColumnStats("y", "Int64", "categorical", 0, 0, 2, "0", "1", "", ""),
         ),
     )
 
@@ -125,7 +126,7 @@ def test_compute_summary_no_row() -> None:
     info = DatasetInfo(license="CC0", name="toy", columns={"x": Column(pl.Int64, "numerical")})
     stats = compute_summary(RawData(pl.DataFrame(schema={"x": pl.Int64}), info))
     assert stats == SummaryStats(
-        0, 1, 0, (), (ColumnStats("x", "Int64", "numerical", 0, 0, 0, "", ""),)
+        0, 1, 0, (), (ColumnStats("x", "Int64", "numerical", 0, 0, 0, "", "", "", ""),)
     )
 
 
@@ -175,6 +176,29 @@ def test_resolve_infos_default() -> None:
 def test_resolve_infos_registered_dataset() -> None:
     register_dataset(ToyDataset)
     assert resolve_infos(None) == (INFO,)
+
+
+#####################################
+#     Tests for _format_moments     #
+#####################################
+
+
+@pytest.mark.parametrize(
+    ("series", "expected"),
+    [
+        (pl.Series([1, 2, 3]), ("2", "1")),
+        (pl.Series([1.0, None, float("nan"), 3.0]), ("2", "1.41421")),
+        (pl.Series([5]), ("5", "")),
+        (pl.Series([], dtype=pl.Int64), ("", "")),
+        (pl.Series([None], dtype=pl.Int64), ("", "")),
+        (pl.Series([1.0, float("inf")]), ("", "")),
+        (pl.Series(["a"]), ("", "")),
+        (pl.Series([True, False]), ("", "")),
+        (None, ("", "")),
+    ],
+)
+def test_format_moments(series: pl.Series | None, expected: tuple[str, str]) -> None:
+    assert _format_moments(series) == expected
 
 
 ##################################
