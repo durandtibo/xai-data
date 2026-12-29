@@ -118,6 +118,26 @@ class CaliforniaHousingDataset(BaseDataset):
             KeyError: if the archive does not have the data file.
             RuntimeError: if the data file of the archive is not a file.
             polars.exceptions.ComputeError: if a value is not a number.
+
+        Example:
+            ```pycon
+            >>> import tarfile
+            >>> from pathlib import Path
+            >>> from tempfile import TemporaryDirectory
+            >>> from xaidata.datasets import CaliforniaHousingDataset
+            >>> with TemporaryDirectory() as directory:
+            ...     data = Path(directory) / "cal_housing.data"
+            ...     _ = data.write_text("-122.0,37.0,41.0,880.0,129.0,322.0,100.0,8.3,450000.0\n")
+            ...     path = Path(directory) / "cal_housing.tgz"
+            ...     with tarfile.open(path, mode="w:gz") as archive:
+            ...         archive.add(data, arcname="CaliforniaHousing/cal_housing.data")
+            ...     dataset = CaliforniaHousingDataset(data_dir=directory)
+            ...     frame = dataset.read({"cal_housing.tgz": path})
+            ...
+            >>> frame.select("AveRooms", "MedHouseVal").rows()
+            [(8.8, 4.5)]
+
+            ```
         """
         with tarfile.open(paths[FILENAME], mode="r:gz") as archive:
             member = archive.extractfile(MEMBER)

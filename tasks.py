@@ -11,7 +11,11 @@ ns = make_ns()
 
 
 def downloads(c: Context) -> None:
-    r"""Download every dataset from its source and check it."""
+    r"""Download every dataset from its source and check it.
+
+    Args:
+        c: The context of ``invoke``, which runs the command.
+    """
     c.run(
         "python -m pytest tests/downloads",
         env={"XAIDATA_TEST_DOWNLOADS": "1"},

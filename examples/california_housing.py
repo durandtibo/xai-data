@@ -9,7 +9,9 @@ group, which ``uv run`` installs by default. The data directory is given
 by ``XAI_DATA_DIR``, in the environment or in a ``.env`` file of the
 current working directory:
 
-```shell uv run python examples/california_housing.py ```
+```shell
+uv run python examples/california_housing.py
+```
 
 The license and the other information about the dataset may be
 inaccurate or out of date: check the original source, and that its terms

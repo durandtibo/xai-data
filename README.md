@@ -29,18 +29,21 @@ California Housing, COMPAS, Credit Card Fraud and FICO HELOC are available, see 
 
 ```
 
+There is no default data directory: give `data_dir` or set the environment variable `XAI_DATA_DIR`.
+
 [`examples/california_housing.py`](examples/california_housing.py) is a complete example, from the
-loading to the evaluation of a baseline:
+loading to the evaluation of a baseline. It reads the data directory from the environment variable
+`XAI_DATA_DIR`, which can be set in a `.env` file:
 
 ```shell
-python examples/california_housing.py
+uv run python examples/california_housing.py
 ```
 
 [`examples/datasets_overview.py`](examples/datasets_overview.py) lists the datasets and shows an
 overview of each one, without downloading anything:
 
 ```shell
-python examples/datasets_overview.py
+uv run python examples/datasets_overview.py
 ```
 
 The `check` method of a dataset shows whether the downloaded data is the one that the dataset

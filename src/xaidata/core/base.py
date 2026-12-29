@@ -265,6 +265,8 @@ class BaseDataset(ABC):
                 file written again.
 
         Raises:
+            ValueError: if the URL of a file is not a URL, for example
+                without a scheme.
             OSError: if the data cannot be downloaded, or a file cannot
                 be written.
             RuntimeError: if a downloaded file does not have the
@@ -423,7 +425,7 @@ class BaseDataset(ABC):
 
         Raises:
             ValueError: if ``force`` is ``True`` and ``download`` is
-                ``False``.
+                ``False``, or if the URL of a file is not a URL.
             OSError: if the data cannot be downloaded, or the Parquet
                 file cannot be written.
             RuntimeError: if a downloaded file does not have the
@@ -492,4 +494,26 @@ class BaseDataset(ABC):
         Returns:
             The frame, with the columns of ``info.columns``, in any order:
                 they are sorted by name before the frame is checked.
+
+        Example:
+            ```pycon
+            >>> from pathlib import Path
+            >>> from tempfile import TemporaryDirectory
+            >>> import polars as pl
+            >>> from xaidata.core import BaseDataset, Column, DatasetInfo, RemoteFile
+            >>> class ToyDataset(BaseDataset):
+            ...     info = DatasetInfo(name="toy", license="CC0 1.0", columns={"x": Column(pl.Int64)})
+            ...     files = (RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64),)
+            ...     def read(self, paths):
+            ...         return pl.read_csv(paths["data.csv"], schema=self.info.schema)
+            ...
+            >>> with TemporaryDirectory() as directory:
+            ...     path = Path(directory) / "data.csv"
+            ...     _ = path.write_text("x\n1\n")
+            ...     frame = ToyDataset(data_dir=directory).read({"data.csv": path})
+            ...
+            >>> frame.rows()
+            [(1,)]
+
+            ```
         """

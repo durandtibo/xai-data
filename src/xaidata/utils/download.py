@@ -209,7 +209,9 @@ def download_file(
         RuntimeError: if the file does not have the expected digest.
             It is not saved.
         ValueError: if ``retries`` or ``delay`` is negative, or if
-            ``url`` is not a URL, for example without a scheme.
+            ``url`` is not a URL, for example without a scheme or with
+            non-ASCII characters in its path or query, which must be
+            percent-encoded.
 
     Example:
         ```pycon

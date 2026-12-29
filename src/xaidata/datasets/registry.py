@@ -168,10 +168,9 @@ def fetch_dataset(
     Raises:
         ValueError: if the name is unknown, if ``force`` is ``True``
             and ``download`` is ``False``, if ``data_dir`` is ``None``
-            and ``XAI_DATA_DIR`` is not defined, or if ``data_dir`` is not a
-            valid directory, see ``get_data_dir``.
-        MissingPackageError: if an optional package that is needed is
-            not installed.
+            and ``XAI_DATA_DIR`` is not defined, if ``data_dir`` is not a
+            valid directory, see ``get_data_dir``, or if the URL of a
+            file of the dataset is not a URL.
         OSError: if the data cannot be downloaded, or the Parquet file
             cannot be written.
         RuntimeError: if a downloaded file does not have the expected

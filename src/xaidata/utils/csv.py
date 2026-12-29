@@ -39,6 +39,9 @@ def read_csv(
         The frame, with the columns of the file.
 
     Raises:
+        OSError: if the file cannot be read, for example if it does not
+            exist.
+        polars.exceptions.NoDataError: if the file is empty.
         polars.exceptions.ColumnNotFoundError: if a column of the schema
             that is cast is not in the file.
         polars.exceptions.ComputeError: if a number or a boolean cannot

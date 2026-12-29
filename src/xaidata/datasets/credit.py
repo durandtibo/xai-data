@@ -88,5 +88,21 @@ class CreditCardFraudDataset(BaseDataset):
 
         Raises:
             polars.exceptions.ComputeError: if a value is not a number.
+
+        Example:
+            ```pycon
+            >>> from pathlib import Path
+            >>> from tempfile import TemporaryDirectory
+            >>> from xaidata.datasets import CreditCardFraudDataset
+            >>> columns = CreditCardFraudDataset.info.columns
+            >>> with TemporaryDirectory() as directory:
+            ...     path = Path(directory) / "creditcard.csv"
+            ...     _ = path.write_text(f"{','.join(columns)}\n{','.join('0' for _ in columns)}\n")
+            ...     frame = CreditCardFraudDataset(data_dir=directory).read({"creditcard.csv": path})
+            ...
+            >>> frame.shape
+            (1, 31)
+
+            ```
         """
         return read_csv(paths[FILENAME], self.info.schema)

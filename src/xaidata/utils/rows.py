@@ -18,7 +18,8 @@ def sort_rows(frame: pl.DataFrame) -> pl.DataFrame:
     r"""Sort the rows of a frame in their canonical order.
 
     The rows are sorted by all the columns, the first column first, in
-    ascending order and with the nulls first. An enum sorts in the order
+    ascending order and with the nulls first. ``NaN`` comes after the
+    other numbers. An enum sorts in the order
     of its categories. Rows that tie on every column are identical, so
     the result does not depend on the order of the rows of ``frame``.
 
