@@ -6,19 +6,20 @@ a [`polars`](https://pola.rs) DataFrame (`frame`) and what is declared about the
 
 ## Available datasets
 
-| Dataset                                   | Name                 |   Rows | Features | Task                      | Declared license    |
-| ----------------------------------------- | -------------------- | -----: | -------: | ------------------------- | ------------------- |
-| [Abalone](#abalone)                       | `abalone`            |   4177 |        8 | regression                | CC BY 4.0           |
-| [Adult](#adult)                           | `adult`              |  48842 |       13 | binary classification     | CC BY 4.0           |
-| [Bank Marketing](#bank-marketing)         | `bank_marketing`     |  45211 |       15 | binary classification     | CC BY 4.0           |
-| [Bike Sharing](#bike-sharing)             | `bike_sharing`       |  17379 |       12 | regression                | CC BY 4.0           |
-| [California Housing](#california-housing) | `california_housing` |  20640 |        8 | regression                | none                |
-| [COMPAS](#compas)                         | `compas`             |   7214 |       12 | binary classification     | none                |
-| [Covertype](#covertype)                   | `covertype`          | 581012 |       54 | multiclass classification | CC BY 4.0           |
-| [Credit Card Fraud](#credit-card-fraud)   | `credit_card_fraud`  | 284807 |       30 | binary classification     | ODbL 1.0 / DbCL 1.0 |
-| [FICO HELOC](#fico-heloc)                 | `fico_heloc`         |  10459 |       23 | binary classification     | none                |
-| [SUPPORT2](#support2)                     | `support2`           |   9105 |       36 | binary classification     | none                |
-| [Wine Quality](#wine-quality)             | `wine_quality`       |   6497 |       12 | ordinal regression        | CC BY 4.0           |
+| Dataset                                         | Name                    |   Rows | Features | Task                      | Declared license    |
+| ----------------------------------------------- | ----------------------- | -----: | -------: | ------------------------- | ------------------- |
+| [Abalone](#abalone)                             | `abalone`               |   4177 |        8 | regression                | CC BY 4.0           |
+| [Adult](#adult)                                 | `adult`                 |  48842 |       13 | binary classification     | CC BY 4.0           |
+| [Bank Marketing](#bank-marketing)               | `bank_marketing`        |  45211 |       15 | binary classification     | CC BY 4.0           |
+| [Bike Sharing](#bike-sharing)                   | `bike_sharing`          |  17379 |       12 | regression                | CC BY 4.0           |
+| [California Housing](#california-housing)       | `california_housing`    |  20640 |        8 | regression                | none                |
+| [Communities and Crime](#communities-and-crime) | `communities_and_crime` |   1994 |      122 | regression                | CC BY 4.0           |
+| [COMPAS](#compas)                               | `compas`                |   7214 |       12 | binary classification     | none                |
+| [Covertype](#covertype)                         | `covertype`             | 581012 |       54 | multiclass classification | CC BY 4.0           |
+| [Credit Card Fraud](#credit-card-fraud)         | `credit_card_fraud`     | 284807 |       30 | binary classification     | ODbL 1.0 / DbCL 1.0 |
+| [FICO HELOC](#fico-heloc)                       | `fico_heloc`            |  10459 |       23 | binary classification     | none                |
+| [SUPPORT2](#support2)                           | `support2`              |   9105 |       36 | binary classification     | none                |
+| [Wine Quality](#wine-quality)                   | `wine_quality`          |   6497 |       12 | ordinal regression        | CC BY 4.0           |
 
 The number of features is the one of `feature_names` without options. The licenses may be
 inaccurate or out of date, see [Licenses and terms of use](#licenses-and-terms-of-use).
@@ -146,6 +147,31 @@ UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0
 >>> raw = fetch_dataset("abalone")  # doctest: +SKIP
 >>> raw.frame.shape  # doctest: +SKIP
 (4177, 9)
+
+```
+
+## Communities and Crime
+
+The [Communities and Crime dataset](https://archive.ics.uci.edu/dataset/183/communities+and+crime)
+of the UCI Machine Learning Repository: communities of the United States, with the 1990 census, a
+survey of law enforcement and the 1995 FBI crime reports, used for example by IGANN Sparse. It has
+1994 rows and 122 features, and the target `ViolentCrimesPerPop` is the number of violent crimes per
+population. The source normalized the numerical values, the target included, between 0 and 1.
+
+`state`, `county`, `community`, `communityname` and `fold` are not predictive according to the
+source, so they are identifiers. The source writes a missing value as `?`, which is read as a null:
+many columns of the police survey are mostly missing.
+
+:warning: The data has the racial composition of the communities, in `sensitive` columns, and it is
+known to be biased. Do not use a model trained on it to make decisions about people.
+
+UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+```pycon
+>>> from xaidata.datasets import fetch_dataset
+>>> raw = fetch_dataset("communities_and_crime")  # doctest: +SKIP
+>>> raw.frame.shape  # doctest: +SKIP
+(1994, 128)
 
 ```
 
