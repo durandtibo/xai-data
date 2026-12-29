@@ -311,4 +311,4 @@ class RawData:
 
             ```
         """
-        logger.info("%s", make_summary(self))
+        logger.info("\n%s", make_summary(self))

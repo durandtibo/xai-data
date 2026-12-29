@@ -7,6 +7,7 @@ __all__ = ["BaseDataset", "RemoteFile"]
 import hashlib
 import logging
 import re
+import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -291,12 +292,12 @@ class BaseDataset(ABC):
             )
             return
         logger.info(
-            "Building dataset %r (%d files to download, force=%s): %s",
+            "Building dataset %r from %d downloaded file(s): %s",
             self.info.name,
             len(self.files),
-            force,
             self.cache_path,
         )
+        start = time.perf_counter()
         self.path.mkdir(parents=True, exist_ok=True)
         # The files of the source are deleted with the directory, even after an error.
         with TemporaryDirectory(dir=self.path) as directory:
@@ -322,16 +323,17 @@ class BaseDataset(ABC):
             )
             report = check_frame(frame, self.info)
             report.raise_if_failed()
-            logger.debug("The data passed %d checks", len(report.results))
+            logger.debug("Dataset %r passed %d checks", self.info.name, len(report.results))
             # The file is moved in place once complete, so a partial one is never loaded.
             path = Path(directory) / self.cache_path.name
             frame.write_parquet(path)
             path.replace(self.cache_path)
         logger.info(
-            "Saved dataset %r to %s (%s bytes) and deleted the downloaded files",
+            "Saved dataset %r to %s (%s bytes) in %.1f s and deleted the downloaded files",
             self.info.name,
             self.cache_path,
             f"{self.cache_path.stat().st_size:,}",
+            time.perf_counter() - start,
         )
 
     def load(self) -> RawData:

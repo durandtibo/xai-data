@@ -59,7 +59,7 @@ def test_main(caplog: pytest.LogCaptureFixture) -> None:
     output = caplog.text
     assert "1 features, 4 training rows, 1 test rows" in output
     assert "+1.000" in output
-    assert "baseline RMSE" in output
+    assert "Baseline RMSE" in output
 
 
 def test_main_shows_the_checks(caplog: pytest.LogCaptureFixture) -> None:
@@ -77,4 +77,4 @@ def test_run_as_a_script(caplog: pytest.LogCaptureFixture) -> None:
     raw = RawData(pl.DataFrame({"x": [1.0, 2.0, 3.0], "y": [1.0, 2.0, 4.0]}), info)
     with patch("xaidata.datasets.fetch_dataset", return_value=raw):
         runpy.run_path(str(SCRIPT), run_name="__main__")
-    assert "baseline RMSE" in caplog.text
+    assert "Baseline RMSE" in caplog.text

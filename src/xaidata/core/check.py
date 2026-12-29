@@ -121,7 +121,7 @@ class CheckReport:
 
             ```
         """
-        logger.info("%s", make_check_report(self))
+        logger.info("\n%s", make_check_report(self))
 
 
 def check_frame(frame: pl.DataFrame, info: DatasetInfo) -> CheckReport:

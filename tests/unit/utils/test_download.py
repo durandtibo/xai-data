@@ -234,8 +234,36 @@ def test_download_file_logs_each_new_attempt(
         download_file("https://example.com/data.csv", tmp_path / "data.csv", sha256="0" * 64)
     assert caplog.messages == [
         f"Downloading https://example.com/data.csv to {tmp_path / 'data.csv'}",
-        "Download of data.csv failed (TimeoutError): new attempt 1 of 2 in 1.0 s",
-        "Download of data.csv failed (TimeoutError): new attempt 2 of 2 in 2.0 s",
+        "Download of data.csv failed (TimeoutError): retry 1 of 2 in 1.0 s",
+        "Download of data.csv failed (TimeoutError): retry 2 of 2 in 2.0 s",
+    ]
+
+
+@pytest.mark.usefixtures("sleep")
+def test_download_file_logs_each_retry_as_a_warning(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.WARNING)
+    with (
+        patch_copy(TimeoutError("timed out"), None),
+        pytest.raises(RuntimeError, match=r"invalid hash value"),
+    ):
+        download_file("https://example.com/data.csv", tmp_path / "data.csv", sha256="0" * 64)
+    assert [record.levelname for record in caplog.records] == ["WARNING"]
+
+
+@pytest.mark.usefixtures("sleep")
+def test_download_file_logs_the_cause_of_a_url_error(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.WARNING)
+    with (
+        patch_copy(urllib.error.URLError(TimeoutError("secret")), None),
+        pytest.raises(RuntimeError, match=r"invalid hash value"),
+    ):
+        download_file("https://example.com/data.csv", tmp_path / "data.csv", sha256="0" * 64)
+    assert caplog.messages == [
+        "Download of data.csv failed (URLError: TimeoutError): retry 1 of 2 in 1.0 s"
     ]
 
 
