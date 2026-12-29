@@ -80,8 +80,9 @@ name:
 
 `format_summary` gives a summary of a dataset: its size, number of duplicated rows, targets, tasks, license and source and, for each
 column, its types, its numbers of nulls, of missing values (nulls and codes) and of distinct values,
-the range of the numbers and dates, and the mean and standard deviation of the numerical columns
-(without the missing values):
+the range of the numbers and dates, and the mean and standard deviation of the numerical columns.
+The distinct values, the range, the mean and the standard deviation leave out the missing values,
+codes included:
 
 ```pycon
 >>> from xaidata.display import format_summary

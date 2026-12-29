@@ -70,6 +70,7 @@ it is not covered by this property. It is kept wherever you send it.
 | Two forms      | Every display has a `format_*` (plain text) and a `print_*` (`rich`).                      | `xaidata.display`         |
 | Same content   | Both forms of a display show the same values and notes. Only the layout and colors differ. | one description, `Report` |
 | One way to select | A display of several datasets takes their names. A display of one takes the object that it shows. | `xaidata.display` |
+| Honest statistics | A statistic of a column never counts a code of a missing value as a value. | `make_summary_report` |
 | Complete overview | The overview shows everything that is declared about each column.                                                      | `make_overview_report`    |
 | Readable       | A long text does not widen a table of plain text. | `Table.below` |
 | No side effect | `format_*` returns a `str` and writes and logs nothing. A display downloads nothing.       | `xaidata.display`         |

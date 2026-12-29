@@ -146,6 +146,10 @@ def make_summary_report(raw: RawData) -> Report:
     classification, the number of rows of each level, and of nulls if
     the target has some.
 
+    The statistics of a column (``distinct``, ``min``, ``max``,
+    ``mean`` and ``std``) leave out the nulls and the codes of missing
+    values. ``missing`` counts both.
+
     Args:
         raw: The dataset.
 
@@ -174,11 +178,13 @@ def make_summary_report(raw: RawData) -> Report:
     declared = raw.info.columns
     rows = []
     for series in raw.frame.iter_columns():
-        minimum, maximum = _format_range(series)
         column = declared[series.name]
         codes = find_missing_codes(series, column.missing_codes)
+        # A code of a missing value is not a value, so no statistic counts it.
+        values = series.filter(~codes).drop_nulls()
+        minimum, maximum = _format_range(values)
         # Numbers can encode categories, which have no mean.
-        mean, std = _format_moments(series.filter(~codes) if column.type == "numerical" else None)
+        mean, std = _format_moments(values if column.type == "numerical" else None)
         nulls = series.null_count()
         missing = nulls + int(codes.sum())
         rows.append(
@@ -188,7 +194,7 @@ def make_summary_report(raw: RawData) -> Report:
                 Cell(_format_type(column)),
                 Cell(str(nulls), "notice" if nulls else ""),
                 Cell(str(missing), "notice" if missing else ""),
-                Cell(str(series.drop_nulls().n_unique())),
+                Cell(str(values.n_unique())),
                 Cell(minimum),
                 Cell(maximum),
                 Cell(mean),
