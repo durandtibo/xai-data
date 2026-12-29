@@ -1,6 +1,7 @@
 r"""Contain the values that the displays of the datasets show.
 
-They are computed here, once, so every display shows the same ones.
+They are computed here, once, so every display shows the same ones. A
+``make_*_report`` function describes a whole display.
 
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
@@ -12,11 +13,11 @@ from __future__ import annotations
 __all__ = [
     "CatalogRow",
     "ColumnStats",
-    "DatasetStatus",
     "SummaryStats",
     "compute_catalog",
-    "compute_status",
     "compute_summary",
+    "make_check_report",
+    "make_status_report",
     "resolve_infos",
 ]
 
@@ -29,12 +30,14 @@ import polars as pl
 from xaidata.core.missing import find_missing_codes
 from xaidata.datasets import get_dataset_class, list_datasets
 from xaidata.datasets.registry import resolve_names
+from xaidata.display.report import Cell, Report, Table
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
     from datetime import datetime
     from pathlib import Path
 
+    from xaidata.core.check import CheckReport
     from xaidata.core.info import Column, DatasetInfo, TaskType
     from xaidata.core.raw import RawData
 
@@ -136,42 +139,46 @@ class CatalogRow:
     tasks: tuple[str, ...]
 
 
-@dataclass(frozen=True)
-class DatasetStatus:
-    r"""The values shown for the status of one dataset on the disk.
+def make_check_report(report: CheckReport) -> Report:
+    r"""Describe the display of the report of the checks of a dataset.
 
     Args:
-        name: The name of the dataset.
-        downloaded: ``True`` if its Parquet file exists.
-        downloaded_at: When the download was completed, in UTC,
-            ``"unknown"`` if it is not recorded, or an empty string if
-            the dataset is not downloaded.
-        version: The version of the frame that the dataset builds.
-        size: The size of the Parquet file, or an empty string if the
-            dataset is not downloaded.
-        path: The path of the Parquet file, where it is or will be.
+        report: The report of the checks.
+
+    Returns:
+        The description, with one row per check. Its tone is ``good`` if
+            every check passed and ``bad`` otherwise.
 
     Example:
         ```pycon
-        >>> from xaidata.display.stats import DatasetStatus
-        >>> DatasetStatus("toy", False, "", 1, "", "/data/toy.parquet").downloaded
-        False
+        >>> from xaidata.core import CheckReport, CheckResult
+        >>> from xaidata.display.stats import make_check_report
+        >>> report = CheckReport("toy", (CheckResult("rows", passed=True, detail="1"),))
+        >>> make_check_report(report).title
+        'toy: 1 of 1 checks passed'
 
         ```
     """
+    rows = tuple(
+        (
+            Cell("✓", "good") if result.passed else Cell("✗", "bad"),
+            Cell(result.name),
+            Cell(result.detail, "" if result.passed else "bad"),
+        )
+        for result in report.results
+    )
+    passed = sum(result.passed for result in report.results)
+    return Report(
+        title=f"{report.dataset}: {passed} of {len(report.results)} checks passed",
+        tables=(Table(("", "check", "detail"), rows),),
+        tone="good" if report.passed else "bad",
+    )
 
-    name: str
-    downloaded: bool
-    downloaded_at: str
-    version: int
-    size: str
-    path: str
 
-
-def compute_status(
+def make_status_report(
     names: Iterable[str] | None = None, *, data_dir: Path | str | None = None
-) -> tuple[DatasetStatus, ...]:
-    r"""Compute the status of datasets on the disk.
+) -> Report:
+    r"""Describe the display of the status of datasets on the disk.
 
     Nothing is downloaded, and the Parquet files are not read.
 
@@ -181,7 +188,8 @@ def compute_status(
         data_dir: The directory of the datasets, see ``get_data_dir``.
 
     Returns:
-        One status per name, in the order of ``names``.
+        The description, with one row per name, in the order of
+            ``names``.
 
     Raises:
         TypeError: if ``names`` is a ``str`` instead of several names.
@@ -192,29 +200,35 @@ def compute_status(
     Example:
         ```pycon
         >>> from tempfile import TemporaryDirectory
-        >>> from xaidata.display.stats import compute_status
+        >>> from xaidata.display.stats import make_status_report
         >>> with TemporaryDirectory() as directory:
-        ...     compute_status(["compas"], data_dir=directory)[0].downloaded
+        ...     make_status_report(["compas"], data_dir=directory).title
         ...
-        False
+        '0 of 1 datasets downloaded'
 
         ```
     """
     rows = []
+    downloaded_count = 0
     for name in resolve_names(names):
         dataset = get_dataset_class(name)(data_dir=data_dir)
         downloaded = dataset.is_downloaded()
+        downloaded_count += downloaded
         rows.append(
-            DatasetStatus(
-                name=name,
-                downloaded=downloaded,
-                downloaded_at=_format_time(dataset.download_time()) if downloaded else "",
-                version=dataset.info.version,
-                size=_format_size(dataset.cache_path.stat().st_size) if downloaded else "",
-                path=str(dataset.cache_path),
+            (
+                Cell(name),
+                Cell("yes", "good") if downloaded else Cell("no", "bad"),
+                Cell(_format_time(dataset.download_time()) if downloaded else ""),
+                Cell(str(dataset.info.version)),
+                Cell(_format_size(dataset.cache_path.stat().st_size) if downloaded else ""),
+                Cell(str(dataset.cache_path)),
             )
         )
-    return tuple(rows)
+    headers = ("name", "downloaded", "downloaded at (UTC)", "version", "size", "path")
+    return Report(
+        title=f"{downloaded_count} of {len(rows)} datasets downloaded",
+        tables=(Table(headers, tuple(rows), right=("version", "size")),),
+    )
 
 
 def compute_summary(raw: RawData) -> SummaryStats:
