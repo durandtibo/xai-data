@@ -4,6 +4,8 @@
 
 ::: xaidata.utils.download
 
+::: xaidata.utils.dtype
+
 ::: xaidata.utils.imports
 
 ::: xaidata.utils.mapping

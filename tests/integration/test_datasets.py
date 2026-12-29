@@ -6,6 +6,7 @@ import hashlib
 import inspect
 import os
 import pickle
+import traceback
 from typing import TYPE_CHECKING
 
 import polars as pl
@@ -185,6 +186,14 @@ def test_fetch_unexpected_data(tmp_path: Path) -> None:
     with pytest.raises(RuntimeError, match=r"column types: y: Int64, expected String"):
         dataset.fetch()
     assert not dataset.is_downloaded()
+
+
+def test_download_read_error_shows_no_value(tmp_path: Path) -> None:
+    content = b"x,y\ns3cret-value,0\n"
+    dataset = make_checked_dataset(tmp_path, content)
+    with pytest.raises(RuntimeError, match=r"'local': ComputeError\.") as error:
+        dataset.download()
+    assert "s3cret" not in "".join(traceback.format_exception(error.value))
 
 
 def make_empty_raw(cls: type[BaseDataset]) -> RawData:

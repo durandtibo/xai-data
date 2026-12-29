@@ -174,6 +174,20 @@ def test_column_task(column: Column, expected: TaskType | None) -> None:
     assert column.task == expected
 
 
+def test_column_levels_of_an_enum_conflicting_shows_no_category() -> None:
+    dtype = pl.Enum(["s3cret-a", "s3cret-b"])
+    with pytest.raises(ValueError, match=r"its categories, not \('x', 'y'\)$") as error:
+        Column(dtype, levels=("x", "y"))
+    assert "s3cret" not in str(error.value)
+
+
+def test_column_positive_class_of_an_enum_shows_no_category() -> None:
+    dtype = pl.Enum(["s3cret-a", "s3cret-b"])
+    with pytest.raises(ValueError, match=r"categories of the pl\.Enum, got 'x'$") as error:
+        Column(dtype, positive_class="x")
+    assert "s3cret" not in str(error.value)
+
+
 #################################
 #     Tests for DatasetInfo     #
 #################################

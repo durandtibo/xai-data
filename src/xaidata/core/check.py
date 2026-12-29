@@ -15,6 +15,7 @@ import polars as pl
 from rich.console import Console
 
 from xaidata.core.display import make_check_report
+from xaidata.utils.dtype import describe_dtype
 
 if TYPE_CHECKING:
     from xaidata.core.info import Column, DatasetInfo
@@ -295,8 +296,8 @@ def _describe_type_problem(name: str, dtype: pl.DataType | None, column: Column)
 
     Returns:
         The description, or an empty string if nothing is wrong. The
-            categories of an enum found in the frame are counted, not
-            shown, because they can be values of the data.
+            categories of an enum are counted, not shown, see
+            ``describe_dtype``.
 
     Example:
         ```pycon
@@ -310,8 +311,8 @@ def _describe_type_problem(name: str, dtype: pl.DataType | None, column: Column)
     """
     if dtype is not None and column.dtype in (None, dtype):
         return ""
-    found = f"Enum of {len(dtype.categories)} categories" if isinstance(dtype, pl.Enum) else dtype
-    expected = "a column" if column.dtype is None else column.dtype
+    found = "None" if dtype is None else describe_dtype(dtype)
+    expected = "a column" if column.dtype is None else describe_dtype(column.dtype)
     return f"{name}: {found}, expected {expected}"
 
 
