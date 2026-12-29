@@ -246,9 +246,11 @@ class BaseDataset(ABC):
         Raises:
             OSError: if the data cannot be downloaded.
             RuntimeError: if a downloaded file does not have the
-                expected SHA-256 digest (it is not saved), or if the data
-                does not pass the checks (the Parquet file is not
-                written). The message names every failed check.
+                expected SHA-256 digest (it is not saved), if ``polars``
+                fails in ``read``, or if the data does not pass the checks
+                (the Parquet file is not written). The message names the
+                failed checks or the class of the error of ``polars``,
+                never a value of the data.
         """
         if not force and self.is_downloaded():
             return
@@ -259,7 +261,16 @@ class BaseDataset(ABC):
             paths = {file.filename: Path(directory) / file.filename for file in self.files}
             for file in self.files:
                 download_file(file.url, paths[file.filename], sha256=file.sha256, console=console)
-            frame = self.read(paths)
+            try:
+                frame = self.read(paths)
+            except pl.exceptions.PolarsError as error:
+                # The message of the error quotes values of the data, so it is not chained.
+                msg = (
+                    f"Cannot read the files of {self.info.name!r}: {type(error).__name__}. "
+                    "Its message is hidden because it can show values of the data: "
+                    "call read on the files to see it"
+                )
+                raise RuntimeError(msg) from None
             check_frame(frame, self.info).raise_if_failed()
             # The file is moved in place once complete, so a partial one is never loaded.
             path = Path(directory) / self.cache_path.name

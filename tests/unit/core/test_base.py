@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import traceback
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
@@ -23,6 +24,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONTENT = b"1,2\n"
+HIDDEN = "s3cret-value"
 FILE = RemoteFile(
     "data.csv",
     url="https://example.com/data.csv",
@@ -418,6 +420,39 @@ def test_base_dataset_fetch_force_without_download(downloaded: FakeDataset, down
     with pytest.raises(ValueError, match=r"cannot be used with download=False"):
         downloaded.fetch(download=False, force=True)
     download.assert_not_called()
+
+
+def test_base_dataset_download_read_error_shows_no_value(
+    dataset: FakeDataset,
+    download: Any,  # noqa: ARG001
+) -> None:
+    error = pl.exceptions.InvalidOperationError(f"conversion failed for {HIDDEN}")
+    with (
+        patch.object(FakeDataset, "read", side_effect=error),
+        pytest.raises(RuntimeError, match=r"'fake': InvalidOperationError\.") as info,
+    ):
+        dataset.download()
+    assert HIDDEN not in "".join(traceback.format_exception(info.value))
+
+
+@pytest.mark.usefixtures("download")
+def test_base_dataset_download_read_error_writes_nothing(dataset: FakeDataset) -> None:
+    error = pl.exceptions.ComputeError("could not parse")
+    with (
+        patch.object(FakeDataset, "read", side_effect=error),
+        pytest.raises(RuntimeError, match=r"Cannot read the files of 'fake'"),
+    ):
+        dataset.download()
+    assert list(dataset.path.iterdir()) == []
+
+
+@pytest.mark.usefixtures("download")
+def test_base_dataset_download_read_other_error(dataset: FakeDataset) -> None:
+    with (
+        patch.object(FakeDataset, "read", side_effect=KeyError("missing")),
+        pytest.raises(KeyError, match=r"missing"),
+    ):
+        dataset.download()
 
 
 #######################################

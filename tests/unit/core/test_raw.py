@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import traceback
 from dataclasses import replace
 from io import StringIO
 from typing import Any
@@ -17,6 +18,9 @@ from xaidata.core import (
     DatasetInfo,
     RawData,
 )
+
+HIDDEN = "s3cret-value"
+
 
 #############################
 #     Tests for RawData     #
@@ -317,3 +321,24 @@ def test_raw_data_does_not_change_the_given_frame() -> None:
     frame = pl.DataFrame({"x": [2, 1]})
     RawData(frame, DatasetInfo(license="CC0 1.0"))
     assert frame["x"].to_list() == [2, 1]
+
+
+###########################################
+#     Tests for the errors of RawData     #
+###########################################
+
+
+@pytest.mark.parametrize(
+    ("column", "match"),
+    [
+        (Column(pl.String), r"has the type Enum of 1 categories, but String is declared"),
+        (Column(levels=("a", "b")), r"of the type Enum of 1 categories: The levels of a pl\.Enum"),
+        (Column(missing_codes=(1,)), r"missing codes \(1,\) are not values of Enum of 1"),
+    ],
+)
+def test_raw_data_error_shows_no_category(column: Column, match: str) -> None:
+    frame = pl.DataFrame({"y": [HIDDEN]}, schema={"y": pl.Enum([HIDDEN])})
+    info = DatasetInfo(license="CC0 1.0", columns={"y": column})
+    with pytest.raises(ValueError, match=match) as error:
+        RawData(frame, info)
+    assert HIDDEN not in "".join(traceback.format_exception(error.value))

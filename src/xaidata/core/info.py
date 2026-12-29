@@ -20,6 +20,7 @@ from coola.validation import (
     validate_range,
 )
 
+from xaidata.utils.dtype import describe_dtype
 from xaidata.utils.mapping import FrozenDict
 
 if TYPE_CHECKING:
@@ -164,10 +165,8 @@ class Column:
         if isinstance(self.dtype, pl.Enum):
             categories = tuple(self.dtype.categories)
             if self.levels is not None and tuple(self.levels) != categories:
-                msg = (
-                    f"The levels of a pl.Enum are its categories {categories}, "
-                    f"not {tuple(self.levels)}"
-                )
+                # The categories can be values of the data, so they are not shown.
+                msg = f"The levels of a pl.Enum are its categories, not {tuple(self.levels)}"
                 raise ValueError(msg)
             object.__setattr__(self, "levels", categories)
         elif self.levels is not None:
@@ -178,8 +177,17 @@ class Column:
                 raise ValueError(msg)
             self._check_values(self.levels, name="levels")
         self._check_values(self.missing_codes, name="missing codes")
-        if self.positive_class is not None:
+        if self.positive_class is None:
+            return
+        if not isinstance(self.dtype, pl.Enum):
             validate_in(self.positive_class, self.levels or (), name="positive class")
+        # ``validate_in`` would show the categories, which can be values of the data.
+        elif self.positive_class not in (self.levels or ()):
+            msg = (
+                "positive class must be one of the categories of the pl.Enum, "
+                f"got {self.positive_class!r}"
+            )
+            raise ValueError(msg)
 
     def _check_values(self, values: tuple[Any, ...], *, name: str) -> None:
         r"""Check that values are values of the type of the column.
@@ -205,7 +213,7 @@ class Column:
         try:
             pl.Series(values, dtype=self.dtype, strict=True)
         except (TypeError, OverflowError, pl.exceptions.PolarsError) as error:
-            msg = f"The {name} {values} are not values of {self.dtype}"
+            msg = f"The {name} {values} are not values of {describe_dtype(self.dtype)}"
             raise ValueError(msg) from error
 
     @property

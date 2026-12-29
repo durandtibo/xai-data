@@ -302,7 +302,10 @@ has no row, that has a null or a `NaN` in a target or that has, in a column with
 that is not a level, a null or a code of a missing value, so a change of a source is reported
 instead of being loaded. `load` reads the Parquet file and runs the same checks, the same way as
 `check`, so it refuses exactly what `check` reports as failed. Every check runs, and the
-error names each one that failed, with names, types and counts but no value of the data.
+error names each one that failed, with names, types and counts but no value of the data. The
+categories of an enum can be values of the data, so the errors of `xaidata` count them instead of
+showing them. The errors of `polars` quote values, so `download` replaces an error of `polars` in
+`read` by a `RuntimeError` that gives its class only: call `read` on the files to see the message.
 
 To add a dataset, derive from `BaseDataset`, set `info` and `files` (at least one file), and implement `read`, which
 builds the frame from the downloaded files. `xaidata.utils.csv.read_csv` reads a CSV file with the

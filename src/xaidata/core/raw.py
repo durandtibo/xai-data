@@ -14,6 +14,7 @@ from rich.console import Console
 from xaidata.core.check import check_frame
 from xaidata.core.display import make_summary
 from xaidata.core.info import Column
+from xaidata.utils.dtype import describe_dtype
 from xaidata.utils.rows import sort_rows
 
 if TYPE_CHECKING:
@@ -54,7 +55,9 @@ class RawData:
     Raises:
         ValueError: if a target or a declared column is not a column of
             the frame, if a column does not have its declared ``dtype``
-            or if its declaration contradicts its type in the frame.
+            or if its declaration contradicts its type in the frame. The
+            message does not show the categories of an enum, which can be
+            values of the data.
         polars.exceptions.InvalidOperationError: if the rows cannot be
             sorted, because of a column of a type such as ``pl.Object``.
 
@@ -112,12 +115,15 @@ class RawData:
         """
         column = self.info.columns.get(name, Column())
         if column.dtype is not None and column.dtype != dtype:
-            msg = f"The column {name!r} has the type {dtype}, but {column.dtype} is declared"
+            msg = (
+                f"The column {name!r} has the type {describe_dtype(dtype)}, "
+                f"but {describe_dtype(column.dtype)} is declared"
+            )
             raise ValueError(msg)
         try:
             return replace(column, dtype=dtype)
         except ValueError as error:
-            msg = f"The column {name!r} of the type {dtype}: {error}"
+            msg = f"The column {name!r} of the type {describe_dtype(dtype)}: {error}"
             raise ValueError(msg) from error
 
     def __eq__(self, other: object) -> bool:
