@@ -30,4 +30,5 @@ def test_california_housing_example(tmp_path: Path) -> None:
     frame.cast(pl.Schema(dataset.info.schema)).write_parquet(dataset.cache_path)
     stream = StringIO()
     module.main(data_dir=tmp_path, download=False, console=Console(file=stream, width=200))
+    assert "column names and order" in stream.getvalue()
     assert "8 features, 16,512 training rows, 4,128 test rows" in stream.getvalue()

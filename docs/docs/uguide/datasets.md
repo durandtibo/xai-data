@@ -215,7 +215,8 @@ uses, and some features are derived from the census values as scikit-learn does,
 one of `fetch_california_housing`.
 
 [`examples/california_housing.py`](https://github.com/durandtibo/xai-tabular-data/blob/main/examples/california_housing.py)
-is a script that loads it, splits it and computes the error that a model has to do better than.
+is a script that loads it, shows the checks of its data, splits it and computes the error that a
+model has to do better than.
 
 StatLib, the original host, declares no license, which does not mean that the data is free to use
 or to redistribute.

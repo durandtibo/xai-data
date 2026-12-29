@@ -100,6 +100,15 @@ def test_main_console() -> None:
     assert "baseline RMSE" in stream.getvalue()
 
 
+def test_main_shows_the_checks() -> None:
+    info = DatasetInfo(license="CC0 1.0", targets=("y",), columns={"x": Column(), "y": Column()})
+    raw = RawData(pl.DataFrame({"x": [1.0, 2.0, 3.0], "y": [1.0, 2.0, 4.0]}), info)
+    stream = StringIO()
+    with patch("examples.california_housing.fetch_dataset", return_value=raw):
+        main(console=Console(file=stream, width=200))
+    assert "column names and order" in stream.getvalue()
+
+
 def test_run_as_a_script(capsys: pytest.CaptureFixture[str]) -> None:
     info = DatasetInfo(license="CC0 1.0", targets=("y",), columns={"x": Column(), "y": Column()})
     raw = RawData(pl.DataFrame({"x": [1.0, 2.0, 3.0], "y": [1.0, 2.0, 4.0]}), info)
