@@ -14,7 +14,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from xaidata.utils.download import _copy_url, _is_transient, _redact_url, download_file
+from xaidata.utils.download import _check_url, _copy_url, _is_transient, _redact_url, download_file
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -400,3 +400,27 @@ def test_copy_url_truncated(tmp_path: Path) -> None:
     opener = make_opener(CONTENT, 10)
     with pytest.raises(urllib.error.ContentTooShortError, match=r"received 4 of 10 bytes"):
         copy(opener, tmp_path / "data.csv")
+
+
+################################
+#     Tests for _check_url     #
+################################
+
+
+@pytest.mark.parametrize("url", ["https://example.com/data.csv", "file:///tmp/data.csv"])
+def test_check_url(url: str) -> None:
+    assert _check_url(url) is None
+
+
+@pytest.mark.parametrize(
+    ("url", "match"),
+    [
+        ("data.csv", r"unknown url type: 'data.csv'"),
+        ("data.csv?token=abc", r"unknown url type: 'data.csv\?\*\*\*'"),
+        ("http://[invalid", r"unknown url type: '<invalid URL>'"),
+        ("", r"unknown url type: ''"),
+    ],
+)
+def test_check_url_invalid(url: str, match: str) -> None:
+    with pytest.raises(ValueError, match=match):
+        _check_url(url)

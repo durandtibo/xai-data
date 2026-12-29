@@ -94,6 +94,32 @@ def _redact_url(url: str) -> str:
     return urlunsplit((parts.scheme, netloc, parts.path, query, ""))
 
 
+def _check_url(url: str) -> None:
+    r"""Check that a URL can be parsed and has a scheme.
+
+    ``urllib`` checks it too, but its error quotes the whole URL, which
+    can hold a secret.
+
+    Args:
+        url: The URL.
+
+    Raises:
+        ValueError: if the URL cannot be parsed or has no scheme. The
+            message has the redacted URL.
+
+    Example:
+        ```pycon
+        >>> from xaidata.utils.download import _check_url
+        >>> _check_url("https://example.com/data.csv")
+
+        ```
+    """
+    redacted = _redact_url(url)
+    if redacted == "<invalid URL>" or not urlsplit(url).scheme:
+        msg = f"unknown url type: {redacted!r}"
+        raise ValueError(msg)
+
+
 def _copy_url(
     opener: urllib.request.OpenerDirector,
     url: str,
@@ -198,12 +224,7 @@ def download_file(
     validate_ge(retries, 0, name="retries")
     validate_ge(delay, 0, name="delay")
     sha256 = sha256.lower()
-    try:
-        urllib.request.Request(url)
-    except ValueError:
-        # The message of the error quotes the URL, so it is not chained.
-        msg = f"unknown url type: {_redact_url(url)!r}"
-        raise ValueError(msg) from None
+    _check_url(url)
     opener = urllib.request.OpenerDirector()
     for handler in _HANDLERS:
         opener.add_handler(handler())
