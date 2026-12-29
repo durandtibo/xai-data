@@ -6,16 +6,17 @@ a [`polars`](https://pola.rs) DataFrame (`frame`) and what is declared about the
 
 ## Available datasets
 
-| Dataset                                   | Name                 |   Rows | Features | Task                  | Declared license    |
-| ----------------------------------------- | -------------------- | -----: | -------: | --------------------- | ------------------- |
-| [Adult](#adult)                           | `adult`              |  48842 |       13 | binary classification | CC BY 4.0           |
-| [Bank Marketing](#bank-marketing)         | `bank_marketing`     |  45211 |       15 | binary classification | CC BY 4.0           |
-| [Bike Sharing](#bike-sharing)             | `bike_sharing`       |  17379 |       12 | regression            | CC BY 4.0           |
-| [California Housing](#california-housing) | `california_housing` |  20640 |        8 | regression            | none                |
-| [COMPAS](#compas)                         | `compas`             |   7214 |       12 | binary classification | none                |
-| [Credit Card Fraud](#credit-card-fraud)   | `credit_card_fraud`  | 284807 |       30 | binary classification | ODbL 1.0 / DbCL 1.0 |
-| [FICO HELOC](#fico-heloc)                 | `fico_heloc`         |  10459 |       23 | binary classification | none                |
-| [Wine Quality](#wine-quality)             | `wine_quality`       |   6497 |       12 | ordinal regression    | CC BY 4.0           |
+| Dataset                                   | Name                 |   Rows | Features | Task                      | Declared license    |
+| ----------------------------------------- | -------------------- | -----: | -------: | ------------------------- | ------------------- |
+| [Adult](#adult)                           | `adult`              |  48842 |       13 | binary classification     | CC BY 4.0           |
+| [Bank Marketing](#bank-marketing)         | `bank_marketing`     |  45211 |       15 | binary classification     | CC BY 4.0           |
+| [Bike Sharing](#bike-sharing)             | `bike_sharing`       |  17379 |       12 | regression                | CC BY 4.0           |
+| [California Housing](#california-housing) | `california_housing` |  20640 |        8 | regression                | none                |
+| [COMPAS](#compas)                         | `compas`             |   7214 |       12 | binary classification     | none                |
+| [Covertype](#covertype)                   | `covertype`          | 581012 |       54 | multiclass classification | CC BY 4.0           |
+| [Credit Card Fraud](#credit-card-fraud)   | `credit_card_fraud`  | 284807 |       30 | binary classification     | ODbL 1.0 / DbCL 1.0 |
+| [FICO HELOC](#fico-heloc)                 | `fico_heloc`         |  10459 |       23 | binary classification     | none                |
+| [Wine Quality](#wine-quality)             | `wine_quality`       |   6497 |       12 | ordinal regression        | CC BY 4.0           |
 
 The number of features is the one of `feature_names` without options. The licenses may be
 inaccurate or out of date, see [Licenses and terms of use](#licenses-and-terms-of-use).
@@ -106,6 +107,26 @@ asks to cite Moro et al. (2011).
 >>> raw = fetch_dataset("bank_marketing")  # doctest: +SKIP
 >>> raw.frame.shape  # doctest: +SKIP
 (45211, 17)
+
+```
+
+## Covertype
+
+The [Covertype dataset](https://archive.ics.uci.edu/dataset/31/covertype) of the UCI Machine Learning
+Repository: 30 x 30 meter cells of the Roosevelt National Forest (Colorado), used for example by NBM
+and GRAND-SLAMIN. It has 581012 rows and 54 integer features (10 quantitative ones, 4 binary columns
+of the wilderness area and 40 of the soil type), and the target `Cover_Type` is one of 7 forest cover
+types.
+
+UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The file
+`covtype.info` of the archive also asks to keep the copyright notice of Jock A. Blackard and Colorado
+State University.
+
+```pycon
+>>> from xaidata.datasets import fetch_dataset
+>>> raw = fetch_dataset("covertype")  # doctest: +SKIP
+>>> raw.frame.shape  # doctest: +SKIP
+(581012, 55)
 
 ```
 

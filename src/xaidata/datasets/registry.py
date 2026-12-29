@@ -32,6 +32,7 @@ from xaidata.datasets.bank_marketing import BankMarketingDataset
 from xaidata.datasets.bike_sharing import BikeSharingDataset
 from xaidata.datasets.california import CaliforniaHousingDataset
 from xaidata.datasets.compas import CompasDataset
+from xaidata.datasets.covertype import CovertypeDataset
 from xaidata.datasets.credit import CreditCardFraudDataset
 from xaidata.datasets.fico import FicoHelocDataset
 from xaidata.datasets.wine_quality import WineQualityDataset
@@ -54,6 +55,7 @@ _REGISTRY: Registry[str, type[BaseDataset]] = Registry(
             BikeSharingDataset,
             CaliforniaHousingDataset,
             CompasDataset,
+            CovertypeDataset,
             CreditCardFraudDataset,
             FicoHelocDataset,
             WineQualityDataset,
