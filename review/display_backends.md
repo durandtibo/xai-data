@@ -1,28 +1,36 @@
-# Design: show the results with functions, in plain text or with `rich`
+# Design: `format_*` returns plain text, `print_*` displays with `rich`
 
 This document proposes to replace the display methods (`CheckReport.show`, `RawData.show_summary`
-and `show_overview`) by functions that take what to show as input. There are two backends,
-`native` (plain text) and `rich` (optional dependency). It describes `main` at `4311ea7`. Nothing
-in `src`, `tests` or `docs` is changed by this document.
+and `show_overview`) by two families of functions that take what to display as input. It describes
+`main` at `4311ea7`. Nothing in `src`, `tests` or `docs` is changed by this document.
 
 ## 1. Summary
 
 ```python
-from xaidata.display import show_check_report, show_overview, show_summary
+from xaidata.display import format_check_report, format_summary, print_catalog, print_summary
 
-show_check_report(raw.check())  # "auto": rich if it is installed, native otherwise
-show_summary(raw, backend="native")  # plain text through logging, as today
-show_overview(backend="rich")  # fails with a clear error if rich is not installed
+logger.info("\n%s", format_summary(raw))  # plain text: the user chooses where it goes
+print(format_check_report(raw.check()))
+
+print_summary(raw)  # colours and panels, needs rich
+print_catalog()  # the registered datasets, needs rich
 ```
 
-- One new module, `xaidata.display`, holds everything that shows something.
-- Each function has a keyword-only argument `backend`: `"auto"` (default), `"native"` or `"rich"`.
-- `native` logs the same text as today. `rich` prints tables to the console.
-- `CheckReport.show`, `RawData.show_summary` and `show_overview` in `datasets` are removed, without
-  a deprecation period (the version is `0.0.1a0`).
-- `rich` is an optional dependency, imported only when it is used.
+| Today                  | Plain text, a `str`           | Display with `rich`           |
+| ---------------------- | ----------------------------- | ----------------------------- |
+| `report.show()`        | `format_check_report(report)` | `print_check_report(report)`  |
+| `raw.show_summary()`   | `format_summary(raw)`         | `print_summary(raw)`          |
+| `show_overview()`      | `format_catalog()`            | `print_catalog()`             |
 
-There is no backend class, protocol or registry: with two backends, a string is enough.
+- `format_*` needs no optional library, writes nothing and logs nothing.
+- `print_*` needs `rich`, an optional dependency, and writes to a `rich` console.
+- There is no `backend` argument and no automatic choice: the name of the function says what
+  happens, and the result of a call does not depend on what is installed.
+- The methods and `show_overview` are removed, without a deprecation period (the version is
+  `0.0.1a0`).
+
+"Catalog" is used for the list of the datasets, because "overview" and "summary" are easy to
+confuse.
 
 ## 2. Today
 
@@ -33,133 +41,162 @@ There is no backend class, protocol or registry: with two backends, a string is 
 | `show_overview()`                                    | `datasets/registry.py` | one `INFO` record |
 | `make_check_report`, `make_summary`, `make_overview` | `core/display.py`      | return a `str`    |
 
-The data objects choose how they are shown, and each `make_*` function computes the values and
-joins them into a string in one step, so a second output would have to copy the computations.
+The data objects choose how and where they are shown. The `make_*` functions already return the
+plain text: the `format_*` functions are these functions, renamed and moved.
 
 `__repr__`, `CheckReport.describe_failures`, `raise_if_failed` and the progress messages of the
 downloads are not displays, and do not change.
 
 `rich` was added in #99 and #100, then removed in #102, without a written reason. It was then a
-required dependency that replaced the plain text. Here it is optional, and the plain text stays.
+required dependency that replaced the plain text. Here it is optional, in functions of its own.
 
 ## 3. Approaches
 
-### 3.1 How is a display called?
+### 3.1 What do the functions do with the result?
 
-| Approach                                        | Pros                                                       | Cons                                                                    |
-| ----------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Keep the methods: `report.show(backend=...)`    | Small change, easy to find with completion                 | The data objects still depend on the display code                       |
-| **One function per display** (chosen)           | Typed signatures; `show_summary` says what it does         | Three names to import                                                   |
-| One generic `show(obj)` with `singledispatch`   | One name                                                   | A wrong type fails at run time only; the overview has no natural input  |
+| Approach                                                    | Pros                                                         | Cons                                                              |
+| ----------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------- |
+| Functions that log or print, `show_x(obj)`                  | One call                                                     | `xaidata` chooses the logger, the level and the stream            |
+| **Return a `str`, plus `print_*` for `rich`** (chosen)      | The user chooses where the text goes; colours are available  | Two functions per display                                         |
+| Return a `str` only                                         | Smallest API                                                 | No colour: the escape codes would end up in the log files         |
+| A `backend="auto"\|"native"\|"rich"` argument               | One function per display                                     | The result depends on what is installed, or returns nothing for one value and a `str` for another |
+| Return an object with `__str__` and `__rich__`              | One function per display, colour with `Console().print(obj)` | Not a real `str`; the user has to create the console              |
 
-### 3.2 How is the backend selected?
+### 3.2 How do `format_*` and `print_*` share the work?
 
-| Approach                                            | Pros                                             | Cons                                                              |
-| --------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------- |
-| **`backend="auto"\|"native"\|"rich"`** (chosen)     | Nothing to configure, and the user can force one | With `auto`, the output depends on what is installed, see §4.4    |
-| `backend="native"` by default, `rich` on request    | Same output everywhere                           | `rich` has to be asked for at each call                           |
-| A backend object, `backend=RichBackend(...)`        | Users can write backends, with options           | Classes and a protocol that two backends do not need              |
-| A global setting or an environment variable         | Set once                                         | Hidden state                                                      |
+| Approach                                                      | Pros                                                       | Cons                                                 |
+| ------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------- |
+| `print_*` puts the text of `format_*` in a panel              | Very short                                                 | No real tables, no colour per check                  |
+| A common document of lines and tables, drawn twice            | A new display needs a builder only                         | `rich` is limited to what the document can say       |
+| **Share the values, lay them out twice** (chosen)             | Each side is free; the numbers are computed once           | A new column or line has to be added on both sides   |
 
-### 3.3 How do the two backends share the content?
-
-| Approach                                              | Pros                                          | Cons                                                        |
-| ----------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------- |
-| Two functions per display (six functions)             | No intermediate type                          | The computations are repeated, and the two can drift apart  |
-| `rich` puts the native text in a panel                | A few lines of code                           | No real tables, no colour per check                         |
-| **A small private document of lines and tables** (chosen) | Content computed once; each backend is one function | Two private dataclasses                             |
+With three displays, the freedom of the `rich` layout matters more than the little that a common
+document would save. A test compares the values that both sides show, see §6.2.
 
 ## 4. Design
 
-### 4.1 Module and layering
+### 4.1 Layout and layering
 
-Everything goes in one module, `src/xaidata/display.py`, which is the top layer, so `core` and
-`datasets` no longer know how anything is shown:
+```text
+xaidata/display/
+    __init__.py  # exports format_* and print_*
+    stats.py     # the values of the summary and of the catalog
+    text.py      # format_check_report, format_summary, format_catalog
+    rich.py      # print_check_report, print_summary, print_catalog
+```
+
+The shared functions of `stats.py` are public, because private functions are not imported across
+modules. `display` is the top layer, so `core` and `datasets` no longer know how anything is shown:
 
 ```toml
 layers = ["(xaidata.display)", "(xaidata.datasets)", "(xaidata.core)", "(xaidata.utils)"]
 ```
 
-It has to be above `datasets`, because `show_overview()` without argument reads the registry.
+It has to be above `datasets`, because the catalog without argument reads the registry.
 
-| Public                                               | Private                                       |
-| ---------------------------------------------------- | --------------------------------------------- |
-| `show_check_report`, `show_summary`, `show_overview` | `_Table`, `_Document`                         |
-| `make_check_report`, `make_summary`, `make_overview` | `_build_*`, `_format_native`, `_print_rich`, `_resolve_backend` |
+### 4.2 Signatures
 
-The `make_*` functions keep returning the plain text as a `str`; only their module changes.
+```python
+def format_check_report(report: CheckReport) -> str: ...
+def format_summary(raw: RawData) -> str: ...
+def format_catalog(infos: Iterable[DatasetInfo] | None = None) -> str: ...
 
-### 4.2 Code
+
+def print_check_report(report: CheckReport, *, console: Console | None = None) -> None: ...
+def print_summary(raw: RawData, *, console: Console | None = None) -> None: ...
+def print_catalog(
+    infos: Iterable[DatasetInfo] | None = None, *, console: Console | None = None
+) -> None: ...
+```
+
+`infos=None` means the registered datasets. `console=None` means the current console of `rich`,
+given by `rich.get_console()`.
+
+### 4.3 The shared values
 
 ```python
 @dataclass(frozen=True)
-class _Table:
-    headers: tuple[str, ...]
-    rows: tuple[tuple[str | bool, ...], ...]  # a bool is a status: ✓ or ✗
-    right: tuple[str, ...] = ()
+class ColumnStats:
+    name: str
+    dtype: str
+    column_type: str
+    nulls: int
+    missing: int
+    distinct: int
+    minimum: str
+    maximum: str
 
 
 @dataclass(frozen=True)
-class _Document:
-    blocks: tuple[str | _Table, ...]  # a str is one line
+class SummaryStats:
+    num_rows: int
+    num_columns: int
+    num_duplicated_rows: int
+    tasks: tuple[str, ...]  # one line per target with a task
+    columns: tuple[ColumnStats, ...]
 
 
-def _resolve_backend(backend: str) -> str:
-    validate_in(backend, ("auto", "native", "rich"), name="backend")
-    if backend == "auto":
-        return "rich" if is_rich_available() else "native"
-    if backend == "rich":
-        check_rich()
-    return backend
-
-
-def _show(document: _Document, backend: str) -> None:
-    if _resolve_backend(backend) == "rich":
-        _print_rich(document)
-    else:
-        logger.info("\n%s", _format_native(document))
-
-
-def show_check_report(report: CheckReport, *, backend: str = "auto") -> None:
-    _show(_build_check_report(report), backend)
-
-
-def show_summary(raw: RawData, *, backend: str = "auto") -> None:
-    _show(_build_summary(raw), backend)
-
-
-def show_overview(
-    infos: Iterable[DatasetInfo] | None = None, *, backend: str = "auto"
-) -> None: ...  # None: the registered datasets
+def compute_summary(raw: RawData) -> SummaryStats: ...
+def compute_catalog(infos: Iterable[DatasetInfo]) -> tuple[CatalogRow, ...]: ...
 ```
 
-`validate_in` comes from `coola.validation`, and `is_rich_available` and `check_rich` from
-`coola.utils.imports`.
+`CatalogRow` holds the name, the numbers of rows, features and leaking columns, and the tasks. The
+license and the source are read on `DatasetInfo`. The check report needs nothing: `CheckReport`
+already holds its values.
 
-### 4.3 The `rich` backend
+### 4.4 The `print_*` functions
 
-`_print_rich` imports `rich` inside the function and prints to a `rich.console.Console`. It does
-not go through `logging`, which would need a custom formatter to keep the colours, as in #100. It
-has to take care of three defaults of `rich`:
+They follow the style of
+[`print_document` of docculus](https://github.com/durandtibo/docculus/blob/main/src/docculus/display/document.py):
+a panel with a title, tables and styles, a `console` argument and `check_rich()` first.
 
-- **Markup and emoji** are read in a plain string. Every line, header and cell is wrapped in
-  `rich.text.Text`, so brackets in levels, sources or licenses stay as they are.
-- **Truncation:** a narrow column is cut with `…`. Use `overflow="fold"`.
-- **Width:** 80 columns when the output is not a terminal. The summary has eight columns, so long
-  column names are folded on several lines (seen with a 28-character name). Nothing is lost, and
-  `backend="native"` never folds.
+```python
+def print_check_report(report: CheckReport, *, console: Console | None = None) -> None:
+    check_rich()  # from coola: a clear error if rich is not installed
+    from rich import box, get_console
+    from rich.panel import Panel
+    from rich.table import Table
+    from rich.text import Text
 
-### 4.4 What `auto` changes
+    table = Table(box=box.SIMPLE_HEAD)
+    table.add_column("")
+    table.add_column("check")
+    table.add_column("detail", overflow="fold")
+    for result in report.results:
+        mark = Text("✓", style="green") if result.passed else Text("✗", style="red")
+        table.add_row(mark, Text(result.name), Text(result.detail))
+    passed = sum(result.passed for result in report.results)
+    title = Text(f"{report.dataset}: {passed} of {len(report.results)} checks passed")
+    (console or get_console()).print(
+        Panel(
+            table,
+            title=title,
+            title_align="left",
+            border_style="green" if report.passed else "red",
+            expand=False,
+        )
+    )
+```
 
-`rich` is often installed because of another package. In that case, with the default:
+This function was run outside the repository, with a short and a long title. The two others were
+not prototyped. They would look like this:
 
-- The display goes to **standard output** instead of `logging`. It is **shown even if `logging` is
-  not configured**, and it is **not in the log files**. In a script that logs to `stderr`, the two
-  streams can be interleaved differently.
-- A script or a job that needs the records has to pass `backend="native"`.
-- Tests and doctests that call a `show_*` function must choose the backend. `.venv` has `rich`, so
-  they would otherwise get the `rich` output: a doctest fails on the unexpected output, and
-  `caplog` captures nothing.
+| Function        | Layout                                                                                          |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| `print_summary` | A panel titled with the dataset name: the sizes, targets and tasks, license and source, then the table of the columns. Non-zero counts of nulls and missing values are highlighted |
+| `print_catalog` | A panel with the table of the datasets, then the licenses and sources, and the notice to check them |
+
+Rules for the three:
+
+- **`rich` is imported inside the functions,** unlike in `print_document`, which imports it at the
+  top of its module behind `is_rich_available()`. This repository imports optional libraries lazily,
+  and `tests/package/checks.py` checks it.
+- **Data goes through `Text`,** never through markup, so brackets in levels, sources or licenses
+  stay as they are.
+- **Nothing is cut:** `overflow="fold"` on the columns that can be long. The default width is 80
+  columns when the output is not a terminal, so long column names can be folded.
+- **The same information** as `format_*`, including the notice that the license may be wrong. No
+  value of the data beyond what `format_summary` shows.
 
 ### 4.5 Dependency
 
@@ -171,80 +208,81 @@ rich = ["rich>=15.0,<16.0"]
 
 Install with `pip install xaidata[rich]`. `rich` is also added to the `dev` group. `ci-build.yaml`
 builds each extra and installs `all`, so `tests/package/checks.py` declares
-`EXTRAS = {"rich": ("rich", "rich")}`, which also checks that importing `xaidata` does not import
-`rich`.
+`EXTRAS = {"rich": ("rich", "rich")}`.
 
 ## 5. Behaviour changes
 
-| Change                                                                                       |
-| -------------------------------------------------------------------------------------------- |
-| `report.show()` is removed: `show_check_report(report)` (breaking)                           |
-| `raw.show_summary()` is removed: `show_summary(raw)` (breaking)                              |
-| `xaidata.datasets.show_overview` moves to `xaidata.display.show_overview` (breaking)         |
-| `xaidata.core.display` moves to `xaidata.display` (breaking for the imports of `make_*`)     |
-| With `rich` installed, the default output is printed, not logged, see §4.4                   |
-| The `native` records come from the logger `xaidata.display`, instead of `xaidata.core.check`, `xaidata.core.raw` and `xaidata.datasets.registry` |
+| Change                                                                                           |
+| ------------------------------------------------------------------------------------------------ |
+| `report.show()`, `raw.show_summary()` and `xaidata.datasets.show_overview` are removed (breaking) |
+| `xaidata.core.display` is removed: `make_check_report` and `make_summary` become `format_check_report` and `format_summary`, and `make_overview(infos)` becomes `format_catalog(infos)` (breaking) |
+| `xaidata` no longer logs the displays: the user logs the `str`, under the logger of their choice |
 
-The `native` text does not change.
+The plain text does not change.
 
 ## 6. Changes to make
 
 ### 6.1 Source
 
-| File                      | Change                                                                          |
-| ------------------------- | ------------------------------------------------------------------------------- |
-| `display.py` (new)        | The content of `core/display.py`, the document, the two backends and `show_*`   |
-| `core/display.py`         | Removed                                                                         |
-| `core/check.py`           | Remove `show`, the import of `make_check_report` and the `logger`               |
-| `core/raw.py`             | Remove `show_summary`, the import of `make_summary` and the `logger`            |
-| `datasets/registry.py`    | Remove `show_overview` and its import; update the docstrings that name it       |
-| `datasets/__init__.py`    | Remove the export of `show_overview`                                            |
-| `__init__.py`             | Name `xaidata.display` in the docstring                                         |
+| File                       | Change                                                                    |
+| -------------------------- | ------------------------------------------------------------------------- |
+| `display/__init__.py` (new)| The exports                                                               |
+| `display/stats.py` (new)   | The dataclasses, `compute_summary`, `compute_catalog`                     |
+| `display/text.py` (new)    | `format_*`, from `core/display.py`                                        |
+| `display/rich.py` (new)    | `print_*`                                                                 |
+| `core/display.py`          | Removed                                                                   |
+| `core/check.py`            | Remove `show`, the import of `make_check_report` and the `logger`         |
+| `core/raw.py`              | Remove `show_summary`, the import of `make_summary` and the `logger`      |
+| `datasets/registry.py`     | Remove `show_overview` and its import; update the docstrings that name it |
+| `datasets/__init__.py`     | Remove the export of `show_overview`                                      |
+| `__init__.py`              | Name `xaidata.display` in the docstring                                   |
+
+The docstring examples of `print_*` give a `Console` that writes to a `StringIO`, so they run as
+doctests without output.
 
 ### 6.2 Tests
 
-| File                                              | Change                                                                |
-| ------------------------------------------------- | --------------------------------------------------------------------- |
-| `tests/unit/core/test_display.py`                 | Moved to `tests/unit/test_display.py`; the exact outputs stay         |
-| `tests/unit/test_display.py`                      | Tests of each private function, of the three values of `backend`, of an unknown one, of `rich` missing (patched), and of the `rich` output with a fixed width |
-| `tests/integration/test_display.py` (new)         | The three functions with both backends and real objects, without patch |
-| `tests/unit/core/test_check.py`, `test_raw.py`    | Remove the tests of `show` and `show_summary`                         |
-| `tests/unit/datasets/test_registry.py`            | Remove the tests of `show_overview`                                   |
-| `tests/integration/test_registry.py`              | Call `show_overview(backend="native")` from `xaidata.display`         |
-| `tests/integration/test_examples.py`, `tests/unit/examples/` | Capture the native output, by making `rich` unavailable    |
-| `tests/package/checks.py`                         | Add `rich` to `EXTRAS`                                                |
-| `tests/conftest.py`                               | Markers `rich_available` and `rich_not_available`                     |
+| File                                            | Change                                                              |
+| ----------------------------------------------- | ------------------------------------------------------------------- |
+| `tests/unit/core/test_display.py`               | Split into `tests/unit/display/test_stats.py` and `test_text.py`; the exact outputs stay |
+| `tests/unit/display/test_rich.py` (new)         | `print_*` with a console of fixed width, and `rich` missing (patched) |
+| `tests/integration/test_display.py` (new)       | Real objects, without patch: `print_*` shows the names and numbers of `format_*` |
+| `tests/unit/core/test_check.py`, `test_raw.py`  | Remove the tests of `show` and `show_summary`                       |
+| `tests/unit/datasets/test_registry.py`          | Remove the tests of `show_overview`                                 |
+| `tests/integration/test_registry.py`            | Use `format_catalog()`                                              |
+| `tests/unit/examples/`, `tests/integration/test_examples.py` | Still pass if the examples log the `str`               |
+| `tests/package/checks.py`                       | Add `rich` to `EXTRAS`                                              |
+| `tests/conftest.py`                             | Markers `rich_available` and `rich_not_available`                   |
 
 ### 6.3 Documentation, examples and configuration
 
-| File                                                          | Change                                            |
-| ------------------------------------------------------------- | ------------------------------------------------- |
-| `README.md`, `docs/docs/index.md`, `docs/docs/get_started.md` | `show_summary(raw)`; how to install `rich`        |
-| `docs/docs/uguide/checking.md`                                | `show_check_report(report)`                       |
-| `docs/docs/uguide/datasets.md`                                | The new functions, `backend` and the properties   |
-| `docs/docs/uguide/storage.md`                                 | What is logged: the displays only with `native`   |
-| `docs/docs/uguide/raw_data.md`, `custom_datasets.md`          | The names of the functions                        |
-| `docs/docs/refs/display.md` (new), `refs/core.md`, `docs/mkdocs.yml` | The new API reference page                 |
-| `docs/docs/dev/architecture.md`                               | The `display` layer                               |
-| `examples/california_housing.py`, `datasets_overview.py`      | Call the functions, with the default backend      |
-| `pyproject.toml`, `uv.lock`                                   | The layer and the extras                          |
-| `review/target_state.md`                                      | Update the two mentions of `show_summary`         |
+| File                                                          | Change                                        |
+| ------------------------------------------------------------- | --------------------------------------------- |
+| `README.md`, `docs/docs/index.md`, `docs/docs/get_started.md` | The new functions; how to install `rich`      |
+| `docs/docs/uguide/checking.md`                                | `format_check_report`, `print_check_report`   |
+| `docs/docs/uguide/datasets.md`                                | The new functions and the properties          |
+| `docs/docs/uguide/storage.md`                                 | The displays are no longer logged             |
+| `docs/docs/uguide/raw_data.md`, `custom_datasets.md`          | The names of the functions                    |
+| `docs/docs/refs/display.md` (new), `refs/core.md`, `docs/mkdocs.yml` | The new API reference page             |
+| `docs/docs/dev/architecture.md`                               | The `display` layer                           |
+| `examples/california_housing.py`, `datasets_overview.py`      | Log the `str` of `format_*`, so they run without `rich` |
+| `pyproject.toml`, `uv.lock`                                   | The layer and the extras                      |
+| `review/target_state.md`                                      | Update the two mentions of `show_summary`     |
 
 ## 7. Steps
 
 Two stacked pull requests:
 
-1. **Move the displays to `xaidata.display`** (breaking): the three functions, plain text only,
-   and the removal of the methods. No new dependency, same text.
-2. **Add `backend` and `rich`:** the document, the two backends, the extras and their tests. It can
-   be reverted alone.
+1. **Replace the methods by `format_*`** (breaking): `xaidata.display` with `stats.py` and
+   `text.py`. No new dependency, same text.
+2. **Add `print_*`:** `rich.py`, the extras and their tests. It can be reverted alone.
 
-Both are merged before a release, so no release has the functions without `backend`. Each passes
-`ruff`, `ty`, `lint-imports`, the unit and integration tests, `inv test.doctest` and
+Each passes `ruff`, `ty`, `lint-imports`, the unit and integration tests, `inv test.doctest` and
 `inv doc.build`.
 
 ## 8. Not covered
 
-- Other backends (HTML, Markdown). Adding one means a new value of `backend`.
-- A `console` argument, to write the `rich` output elsewhere than on the standard output.
-- `make_dataset_overview` of `examples/datasets_overview.py`, and a progress bar for downloads.
+- HTML and Markdown outputs.
+- `make_dataset_overview` of `examples/datasets_overview.py`, which shows the declaration of one
+  dataset.
+- A progress bar for the downloads.
