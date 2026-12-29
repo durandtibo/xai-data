@@ -5,10 +5,6 @@ library, write nothing and log nothing. The ``print_*`` functions write
 to a ``rich`` console: they need ``rich``, an optional dependency that
 ``pip install xaidata[rich]`` installs.
 
-The license and the other information given here may be inaccurate or
-out of date: check the original source, and that its terms allow your
-use case.
-
 Example:
     ```pycon
     >>> from xaidata.display import format_catalog

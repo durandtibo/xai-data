@@ -2,10 +2,6 @@ r"""Contain the values that the displays of the datasets show.
 
 They are computed here, once, so every display shows the same ones. A
 ``make_*_report`` function describes a whole display.
-
-The license and the other information given here may be inaccurate or
-out of date: check the original source, and that its terms allow your
-use case.
 """
 
 from __future__ import annotations
