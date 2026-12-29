@@ -277,7 +277,7 @@ def test_load_file_without_permission(tmp_path: Path) -> None:
     dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
     dataset.download()
     dataset.cache_path.chmod(0)
-    with pytest.raises(RuntimeError, match=r"parquet: PermissionError.*call download"):
+    with pytest.raises(RuntimeError, match=r"parquet: PermissionError.*force=True"):
         dataset.load()
 
 
@@ -301,7 +301,7 @@ def test_load_file_that_makes_polars_panic(tmp_path: Path) -> None:
     dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
     dataset.path.mkdir(parents=True)
     dataset.cache_path.write_bytes(PANIC_PARQUET)
-    with pytest.raises(RuntimeError, match=r"parquet: PanicException.*call download"):
+    with pytest.raises(RuntimeError, match=r"parquet: PanicException.*force=True"):
         dataset.load()
 
 
@@ -309,7 +309,7 @@ def test_load_truncated_file(tmp_path: Path) -> None:
     dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
     dataset.download()
     dataset.cache_path.write_bytes(dataset.cache_path.read_bytes()[:-10])
-    with pytest.raises(RuntimeError, match=r"readable file: cannot read .*call download"):
+    with pytest.raises(RuntimeError, match=r"readable file: cannot read .*force=True"):
         dataset.load()
 
 
@@ -324,3 +324,10 @@ def test_load_keeps_the_order_of_the_parquet_file(tmp_path: Path) -> None:
     dataset = make_dataset(tmp_path, hashlib.sha256(content).hexdigest(), content=content)
     dataset.download()
     assert pl.read_parquet(dataset.cache_path).rows() == [(3, 0), (1, 2)]
+
+
+def test_fetch_force_builds_a_damaged_file_again(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
+    dataset.download()
+    dataset.cache_path.write_bytes(b"PAR1junk")
+    assert dataset.fetch(force=True).frame.to_dicts() == [{"x": 1, "y": 0}]

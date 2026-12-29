@@ -287,7 +287,10 @@ class BaseDataset(ABC):
             failure = error
         # There is no frame only if the check "readable file" failed.
         if failure is not None or frame is None:
-            msg = f"{self.cache_path}: {failure}: call download(force=True) to build it again"
+            msg = (
+                f"{self.cache_path}: {failure}: build it again with force=True, "
+                "in download, fetch or fetch_dataset"
+            )
             raise RuntimeError(msg) from failure
         return RawData(frame, self.info)
 
@@ -320,13 +323,18 @@ class BaseDataset(ABC):
         """
         return self._read_cache()[0]
 
-    def fetch(self, *, download: bool = True, progress: bool = True) -> RawData:
+    def fetch(
+        self, *, download: bool = True, force: bool = False, progress: bool = True
+    ) -> RawData:
         r"""Load the dataset, after downloading it if it is not
         available.
 
         Args:
             download: If ``False``, nothing is downloaded and the
                 dataset is only loaded from the disk, like ``load``.
+            force: If ``True``, the data is downloaded and the Parquet
+                file written again, like ``download``. A file that
+                cannot be loaded is not built again without it.
             progress: If ``True``, an interactive session shows the
                 progress of a download on the standard error.
 
@@ -334,6 +342,8 @@ class BaseDataset(ABC):
             The dataset.
 
         Raises:
+            ValueError: if ``force`` is ``True`` and ``download`` is
+                ``False``.
             OSError: if the data cannot be downloaded, or the Parquet
                 file cannot be written.
             RuntimeError: if a downloaded file does not have the
@@ -342,8 +352,11 @@ class BaseDataset(ABC):
                 pass the checks of ``download``, or if its Parquet file
                 cannot be read or does not pass them.
         """
+        if force and not download:
+            msg = "force=True downloads the data, so it cannot be used with download=False"
+            raise ValueError(msg)
         if download:
-            self.download(progress=progress)
+            self.download(force=force, progress=progress)
         return self.load()
 
     def _read_cache(self) -> tuple[CheckReport, pl.DataFrame | None]:

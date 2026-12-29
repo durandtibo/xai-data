@@ -286,8 +286,15 @@ in `xaidata.core`.
 Each dataset is a `BaseDataset` with the methods `download`, `is_downloaded`, `load` (from the
 disk only) and `fetch` (download if needed, then load), which return a `RawData`. If the Parquet
 file of a dataset cannot be read (damaged, without permission, ...), or does not pass the checks
-below, loading it raises a `RuntimeError` that names what failed: `download(force=True)` builds it
-again.
+below, loading it raises a `RuntimeError` that names what failed. `force=True`, in `download`,
+`fetch` or `fetch_dataset`, downloads the data and builds the file again. Nothing is built again
+without it, and it cannot be used with `download=False`:
+
+```pycon
+>>> from xaidata.datasets import fetch_dataset
+>>> raw = fetch_dataset("fico_heloc", force=True)  # doctest: +SKIP
+
+```
 
 Each dataset declares its columns and their types (`info.columns`), and the datasets of `xaidata`
 their number of rows (`info.num_rows`). `download` does not save data that does not match them, that
@@ -415,7 +422,7 @@ Not guaranteed:
 
 - **The correctness of the declarations.** Types and roles are a judgement.
 - **The values of a file on the disk.** `load` and `check` verify the shape, the columns, the types,
-  the targets and the levels. A changed value that keeps them is not seen; `download(force=True)`
+  the targets and the levels. A changed value that keeps them is not seen; `force=True`
   builds the file again from the pinned source. Anyone who can write in the data directory (or in a
   `.env` file that points to it) chooses what is loaded.
 - **That a second source is right.** Two sources that agree can both be copies of one wrong file.

@@ -302,7 +302,7 @@ def test_base_dataset_load_unreadable(dataset: FakeDataset, content: bytes) -> N
     dataset.cache_path.write_bytes(content)
     with pytest.raises(
         RuntimeError,
-        match=r"readable file: cannot read data-v1-c9744479\.parquet: .*: call download",
+        match=r"readable file: cannot read data-v1-c9744479\.parquet: .*: build it again with force=True",
     ):
         dataset.load()
 
@@ -315,7 +315,10 @@ def test_base_dataset_load_unreadable(dataset: FakeDataset, content: bytes) -> N
 def test_base_dataset_load_read_error(downloaded: FakeDataset, error: BaseException) -> None:
     with (
         patch("xaidata.core.base.pl.read_parquet", side_effect=error),
-        pytest.raises(RuntimeError, match=rf"parquet: {type(error).__name__}.*: call download"),
+        pytest.raises(
+            RuntimeError,
+            match=rf"parquet: {type(error).__name__}.*: build it again with force=True",
+        ),
     ):
         downloaded.load()
 
@@ -333,7 +336,7 @@ def test_base_dataset_load_stale_file(tmp_path: Path) -> None:
     dataset.path.mkdir()
     pl.DataFrame({"y": [1]}).write_parquet(dataset.cache_path)
     with pytest.raises(
-        RuntimeError, match=r"does not pass the checks .*: call download\(force=True\)"
+        RuntimeError, match=r"does not pass the checks .*: build it again with force=True"
     ):
         dataset.load()
 
@@ -351,7 +354,7 @@ def test_base_dataset_load_invalid_data(tmp_path: Path, frame: pl.DataFrame) -> 
     dataset.path.mkdir()
     frame.write_parquet(dataset.cache_path)
     with pytest.raises(
-        RuntimeError, match=r"does not pass the checks .*: call download\(force=True\)"
+        RuntimeError, match=r"does not pass the checks .*: build it again with force=True"
     ):
         dataset.load()
 
@@ -360,7 +363,7 @@ def test_base_dataset_load_missing_target(dataset: FakeDataset) -> None:
     dataset.path.mkdir()
     pl.DataFrame({"x": [1]}).write_parquet(dataset.cache_path)
     with pytest.raises(
-        RuntimeError, match=r"does not pass the checks .*: call download\(force=True\)"
+        RuntimeError, match=r"does not pass the checks .*: build it again with force=True"
     ):
         dataset.load()
 
@@ -372,7 +375,7 @@ def test_base_dataset_load_names_every_failed_check(tmp_path: Path) -> None:
         dataset.cache_path
     )
     with pytest.raises(
-        RuntimeError, match=r"\(rows: 1, expected 2; targets: y: 1 null values\): call"
+        RuntimeError, match=r"\(rows: 1, expected 2; targets: y: 1 null values\): build"
     ):
         dataset.load()
 
@@ -385,6 +388,35 @@ def test_base_dataset_fetch(dataset: FakeDataset, download: Any) -> None:
 def test_base_dataset_fetch_no_download(dataset: FakeDataset, download: Any) -> None:
     with pytest.raises(RuntimeError, match=r"call download first"):
         dataset.fetch(download=False)
+    download.assert_not_called()
+
+
+def test_base_dataset_fetch_force(downloaded: FakeDataset, download: Any) -> None:
+    raw = downloaded.fetch(force=True)
+    download.assert_called_once()
+    assert raw.frame["y"].to_list() == ["b"]
+
+
+def test_base_dataset_fetch_force_damaged_file(dataset: FakeDataset, download: Any) -> None:
+    dataset.path.mkdir()
+    dataset.cache_path.write_bytes(b"PAR1junk")
+    assert dataset.fetch(force=True).frame.height == 1
+    download.assert_called_once()
+
+
+def test_base_dataset_fetch_damaged_file_is_not_built_again(
+    dataset: FakeDataset, download: Any
+) -> None:
+    dataset.path.mkdir()
+    dataset.cache_path.write_bytes(b"PAR1junk")
+    with pytest.raises(RuntimeError, match=r"build it again with force=True"):
+        dataset.fetch()
+    download.assert_not_called()
+
+
+def test_base_dataset_fetch_force_without_download(downloaded: FakeDataset, download: Any) -> None:
+    with pytest.raises(ValueError, match=r"cannot be used with download=False"):
+        downloaded.fetch(download=False, force=True)
     download.assert_not_called()
 
 
