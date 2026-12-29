@@ -29,6 +29,13 @@ California Housing, COMPAS, Credit Card Fraud and FICO HELOC are available, see 
 
 ```
 
+[`examples/california_housing.py`](examples/california_housing.py) is a complete example, from the
+loading to the evaluation of a baseline:
+
+```shell
+python examples/california_housing.py
+```
+
 The `check` method of a dataset shows whether the downloaded data is the one that the dataset
 declares:
 
