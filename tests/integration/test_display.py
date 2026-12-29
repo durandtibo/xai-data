@@ -118,7 +118,7 @@ def test_print_overview_shows_the_values_of_format_overview(value: str) -> None:
 
 
 @rich_available
-@pytest.mark.parametrize("value", ["compas", "fico_heloc", "0 of 4"])
+@pytest.mark.parametrize("value", ["compas", "fico_heloc", "0 of 5"])
 def test_print_status_shows_the_values_of_format_status(value: str) -> None:
     assert value in format_status()
     assert value in capture(print_status)

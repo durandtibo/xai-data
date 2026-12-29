@@ -15,6 +15,7 @@ they allow your use case.
 from __future__ import annotations
 
 __all__ = [
+    "AdultDataset",
     "CaliforniaHousingDataset",
     "CompasDataset",
     "CreditCardFraudDataset",
@@ -27,6 +28,7 @@ __all__ = [
     "register_dataset",
 ]
 
+from xaidata.datasets.adult import AdultDataset
 from xaidata.datasets.california import CaliforniaHousingDataset
 from xaidata.datasets.compas import CompasDataset
 from xaidata.datasets.credit import CreditCardFraudDataset
