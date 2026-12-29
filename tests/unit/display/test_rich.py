@@ -145,9 +145,9 @@ def test_print_catalog() -> None:
     print_catalog([INFO], console=console)
     assert get_output(console) == (
         "╭─ dataset catalog ───────────────────────────────────────────────────────────────────────╮\n"
-        "│ name  rows  features  leaking  tasks                     license                        │\n"
-        "│ ────────────────────────────────────────────────────────────────                        │\n"
-        "│ toy      3         1        0  y: binary_classification  CC0                            │\n"
+        "│ name  rows  features  tasks                     license                                 │\n"
+        "│ ───────────────────────────────────────────────────────                                 │\n"
+        "│ toy      3         1  y: binary_classification  CC0                                     │\n"
         "│ The licenses and metadata may be inaccurate or out of date: check the original sources. │\n"
         "╰─────────────────────────────────────────────────────────────────────────────────────────╯\n"
     )
@@ -156,7 +156,13 @@ def test_print_catalog() -> None:
 def test_print_catalog_unknown_rows() -> None:
     console = make_console()
     print_catalog([replace(INFO, num_rows=None)], console=console)
-    assert "toy                1        0" in get_output(console)
+    assert "toy                1  y" in get_output(console)
+
+
+def test_print_catalog_has_no_leaking_column() -> None:
+    console = make_console()
+    print_catalog([INFO], console=console)
+    assert "leaking" not in get_output(console)
 
 
 def test_print_catalog_has_no_source() -> None:

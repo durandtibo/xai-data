@@ -173,7 +173,7 @@ and the range of the numbers and dates:
 ```
 
 `print_catalog` and `print_summary` show the same information with colors and tables (but
-`print_catalog` shows no source), and
+`print_catalog` shows no number of leaking columns and no source), and
 `print_overview` shows what one dataset declares, with the roles of its columns. They need
 [`rich`](https://github.com/Textualize/rich), which `pip install xaidata[rich]` installs, and write to
 the current console of `rich`, or to the one given by `console`:

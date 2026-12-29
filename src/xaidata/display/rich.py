@@ -189,11 +189,11 @@ def print_catalog(
 ) -> None:
     r"""Display the catalog of datasets with ``rich``.
 
-    It shows what ``format_catalog`` gives, without the sources, in a
-    panel with the table of the datasets, where the license of each one
-    is a column. The numbers of leaking columns that are not zero are
-    highlighted. ``print_overview`` gives the source of a dataset.
-    Nothing is downloaded or read.
+    It shows what ``format_catalog`` gives, without the numbers of
+    leaking columns and the sources, in a panel with the table of the
+    datasets, where the license of each one is a column.
+    ``print_overview`` gives the source of a dataset. Nothing is
+    downloaded or read.
 
     Args:
         infos: The declarations of the datasets. ``None`` means the
@@ -220,7 +220,7 @@ def print_catalog(
     table.show_lines = True
     # The names and the counts are short, so they are not wrapped: the other columns give the space.
     table.add_column("name", style="bold", overflow="fold", no_wrap=True)
-    for name in ("rows", "features", "leaking"):
+    for name in ("rows", "features"):
         table.add_column(name, justify="right", overflow="fold", no_wrap=True)
     table.add_column("tasks", style="magenta", overflow="fold")
     table.add_column("license", overflow="fold")
@@ -229,7 +229,6 @@ def print_catalog(
             Text(row.name),
             Text("" if row.num_rows is None else f"{row.num_rows:,}"),
             Text(str(row.num_features)),
-            _make_count(row.num_leaking),
             Text(", ".join(row.tasks)),
             Text(info.license),
         )
