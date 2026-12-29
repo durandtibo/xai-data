@@ -32,45 +32,45 @@ def test_fetch_california_housing_shape(frame: pl.DataFrame) -> None:
 @downloads_enabled
 def test_fetch_california_housing_columns(frame: pl.DataFrame) -> None:
     assert frame.columns == [
-        "MedInc",
-        "HouseAge",
-        "AveRooms",
         "AveBedrms",
-        "Population",
         "AveOccup",
+        "AveRooms",
+        "HouseAge",
         "Latitude",
         "Longitude",
         "MedHouseVal",
+        "MedInc",
+        "Population",
     ]
 
 
 @downloads_enabled
 def test_fetch_california_housing_first_row(frame: pl.DataFrame) -> None:
     assert frame.row(0) == (
-        0.4999,
-        10.0,
-        6.74,
-        2.04,
-        108.0,
-        2.16,
-        34.69,
-        -116.9,
-        0.55,
+        0.3333333333333333,
+        3.2222222222222223,
+        2.888888888888889,
+        28.0,
+        34.25,
+        -119.23,
+        2.75,
+        8.0,
+        29.0,
     )
 
 
 @downloads_enabled
 def test_fetch_california_housing_last_row(frame: pl.DataFrame) -> None:
     assert frame.row(-1) == (
-        15.0001,
-        52.0,
-        10.419354838709678,
-        1.136200716845878,
-        956.0,
-        3.4265232974910393,
-        34.12,
-        -118.12,
-        5.00001,
+        34.06666666666667,
+        2.4,
+        132.53333333333333,
+        34.0,
+        38.8,
+        -120.08,
+        1.625,
+        4.625,
+        36.0,
     )
 
 
@@ -96,9 +96,9 @@ def test_fetch_california_housing_sums(frame: pl.DataFrame) -> None:
 @downloads_enabled
 def test_fetch_california_housing_target_values(frame: pl.DataFrame) -> None:
     assert frame["MedHouseVal"].gather([0, 1, 2, 3, 10000]).to_list() == [
-        0.55,
-        0.567,
-        0.735,
-        1.0,
-        1.672,
+        2.75,
+        2.5,
+        0.8,
+        2.75,
+        2.208,
     ]

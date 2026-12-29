@@ -1,5 +1,7 @@
 # Utils
 
+::: xaidata.utils.columns
+
 ::: xaidata.utils.csv
 
 ::: xaidata.utils.download

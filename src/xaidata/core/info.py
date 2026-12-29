@@ -271,8 +271,9 @@ class DatasetInfo:
             digits and underscores, and not starting with an underscore.
             It is the name of its directory.
         targets: The names of the target columns, in a tuple.
-        columns: The declared columns by name, in the order of the
-            columns. They are copied in a read-only mapping.
+        columns: The declared columns by name, in any order. They are
+            copied in a read-only mapping, sorted by name, see
+            ``xaidata.utils.columns.sort_columns``.
         num_rows: The number of rows, at least 1.
         source: The page of the original source, where the license is
             checked, not the URL of a file. ``None`` means that it is
@@ -318,7 +319,7 @@ class DatasetInfo:
         if self.num_rows is not None:
             validate_ge(self.num_rows, 1, name="num_rows")
         validate_ge(self.version, 1, name="version")
-        object.__setattr__(self, "columns", FrozenDict(self.columns))
+        object.__setattr__(self, "columns", FrozenDict(dict(sorted(self.columns.items()))))
         if self.name is not None and not NAME_PATTERN.fullmatch(self.name):
             msg = f"Invalid dataset name {self.name!r}: it must match {NAME_PATTERN.pattern!r}"
             raise ValueError(msg)

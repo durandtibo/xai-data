@@ -63,7 +63,7 @@ def test_fetch_dataset_from_the_disk(tmp_path: Path) -> None:
     ).with_columns(pl.col("RiskPerformance").fill_null("Good"))
     frame.write_parquet(dataset.cache_path)
     raw = fetch_dataset("fico_heloc", data_dir=tmp_path, download=False)
-    assert raw.frame.equals(frame)
+    assert raw.frame.equals(frame.select(sorted(frame.columns)))
 
 
 @pytest.mark.usefixtures("local_dataset")

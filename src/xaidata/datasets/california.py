@@ -78,7 +78,7 @@ class CaliforniaHousingDataset(BaseDataset):
 
     info = DatasetInfo(
         name="california_housing",
-        version=2,
+        version=3,
         source="http://lib.stat.cmu.edu/datasets/",
         license=(
             "No license declared by StatLib, the original host. The licenses of mirrors are not "

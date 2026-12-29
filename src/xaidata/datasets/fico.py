@@ -90,9 +90,9 @@ class FicoHelocDataset(BaseDataset):
 
     The rows are sorted by all the columns, see ``RawData``, not in the
     order of the published file, and they are not shuffled, which would
-    need a hidden seed. The target is the first column, so the first 1000
-    rows are all ``Good``: shuffle the frame with ``shuffle_rows`` before
-    taking a split or a batch in order.
+    need a hidden seed. The first column is ``AverageMInFile``: shuffle
+    the frame with ``shuffle_rows`` before taking a split or a batch in
+    order.
 
     The features are numerical, except ``MaxDelq2PublicRecLast12M`` and
     ``MaxDelqEver``, which are ``mixed``. According to the data
@@ -122,7 +122,7 @@ class FicoHelocDataset(BaseDataset):
 
     info = DatasetInfo(
         name="fico_heloc",
-        version=3,
+        version=4,
         source="https://community.fico.com/s/explainable-machine-learning-challenge",
         license=(
             "No license declared by the authors. See the terms of FICO: "

@@ -48,7 +48,7 @@ def test_fico_heloc_dataset_read(path: Path) -> None:
 
 
 def test_fico_heloc_dataset_cache_path(tmp_path: Path) -> None:
-    assert FicoHelocDataset(data_dir=tmp_path).cache_path.name == "data-v3-9608bb73.parquet"
+    assert FicoHelocDataset(data_dir=tmp_path).cache_path.name == "data-v4-9608bb73.parquet"
 
 
 def test_fico_heloc_dataset_read_not_an_integer(path: Path) -> None:
@@ -65,35 +65,39 @@ def test_fico_heloc_dataset_read_unknown_class(path: Path) -> None:
 
 def test_fico_heloc_dataset_columns() -> None:
     assert list(FicoHelocDataset.info.columns) == [
-        "RiskPerformance",
-        "ExternalRiskEstimate",
-        "MSinceOldestTradeOpen",
-        "MSinceMostRecentTradeOpen",
         "AverageMInFile",
-        "NumSatisfactoryTrades",
-        "NumTrades60Ever2DerogPubRec",
-        "NumTrades90Ever2DerogPubRec",
-        "PercentTradesNeverDelq",
+        "ExternalRiskEstimate",
         "MSinceMostRecentDelq",
+        "MSinceMostRecentInqexcl7days",
+        "MSinceMostRecentTradeOpen",
+        "MSinceOldestTradeOpen",
         "MaxDelq2PublicRecLast12M",
         "MaxDelqEver",
-        "NumTotalTrades",
-        "NumTradesOpeninLast12M",
-        "PercentInstallTrades",
-        "MSinceMostRecentInqexcl7days",
+        "NetFractionInstallBurden",
+        "NetFractionRevolvingBurden",
+        "NumBank2NatlTradesWHighUtilization",
         "NumInqLast6M",
         "NumInqLast6Mexcl7days",
-        "NetFractionRevolvingBurden",
-        "NetFractionInstallBurden",
-        "NumRevolvingTradesWBalance",
         "NumInstallTradesWBalance",
-        "NumBank2NatlTradesWHighUtilization",
+        "NumRevolvingTradesWBalance",
+        "NumSatisfactoryTrades",
+        "NumTotalTrades",
+        "NumTrades60Ever2DerogPubRec",
+        "NumTrades90Ever2DerogPubRec",
+        "NumTradesOpeninLast12M",
+        "PercentInstallTrades",
+        "PercentTradesNeverDelq",
         "PercentTradesWBalance",
+        "RiskPerformance",
     ]
 
 
 def test_fico_heloc_dataset_missing_codes() -> None:
-    codes = {column.missing_codes for column in list(FicoHelocDataset.info.columns.values())[1:]}
+    codes = {
+        column.missing_codes
+        for name, column in FicoHelocDataset.info.columns.items()
+        if name != "RiskPerformance"
+    }
     assert codes == {(-9, -8, -7)}
 
 

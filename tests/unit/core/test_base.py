@@ -244,6 +244,17 @@ def test_base_dataset_download_writes_the_frame(dataset: FakeDataset) -> None:
 
 
 @pytest.mark.usefixtures("download")
+def test_base_dataset_download_sorts_the_columns(tmp_path: Path) -> None:
+    class UnsortedDataset(FakeDataset):
+        def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
+            return super().read(paths).select("y", "files")
+
+    dataset = UnsortedDataset(data_dir=tmp_path)
+    dataset.download()
+    assert pl.read_parquet(dataset.cache_path).columns == ["files", "y"]
+
+
+@pytest.mark.usefixtures("download")
 def test_base_dataset_download_keeps_only_the_parquet_file(dataset: FakeDataset) -> None:
     dataset.download()
     assert [path.name for path in dataset.path.iterdir()] == ["data-v1-c9744479.parquet"]

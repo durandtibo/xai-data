@@ -8,14 +8,19 @@ data a result used. `source` is the page of the original source, where to check 
 `raw.license` and `raw.target_names` are shortcuts. Two `RawData` are equal if their declarations
 and frames are equal, and the representation of a `RawData` shows no value of the data.
 
-The rows of a `RawData` are sorted by all its columns, the first column first, in ascending order
-with the nulls first; an enum sorts in the order of its categories. So the same rows in any order
-give equal objects. The order of the source is not kept, and this holds for a `RawData` that you
-build too: do not rely on the order of the frame that you give. `xaidata.utils.rows.sort_rows` sorts
-a frame in this order.
+The columns of a `RawData` are sorted by their name, compared by code points: uppercase letters come
+before lowercase ones, and `V10` before `V2`. Then the rows are sorted by all the columns, the first
+column first, in ascending order with the nulls first; an enum sorts in the order of its categories.
+So the same data in any order of columns and rows gives equal objects. The orders of the source are
+not kept, and this holds for a `RawData` that you build too: do not rely on the order of the frame
+that you give. `xaidata.utils.columns.sort_columns` and `xaidata.utils.rows.sort_rows` sort a frame
+in these orders. Select a column by its name, not by its position.
+
+`info.columns` is in the same order of names, and so are the columns of the Parquet file of a
+dataset.
 
 :warning: A sorted frame can be ordered by its target, so shuffle it before taking a split or a
-batch in order. For example, the first 1000 rows of FICO HELOC are all `Good`.
+batch in order. For example, the rows of California Housing are sorted by `AveBedrms`.
 
 `xaidata.utils.rows.shuffle_rows` shuffles the rows of a frame. The `seed` is required, and the same
 frame and seed give the same order. It returns a frame, not a `RawData`, which would sort it again:
@@ -301,7 +306,6 @@ applications and 23 features. The target `RiskPerformance` is `Bad` or `Good`.
 
 The data is downloaded from a
 [public copy of the challenge data](https://github.com/5teffen/FICO-xML-Challenge), not from FICO.
-The target is the first column, so the sorted rows start with all the `Good` applications.
 
 No license is declared by the authors, which does not mean that the data is free to use or to
 redistribute: check the terms of FICO.
@@ -452,7 +456,7 @@ False
 ## Properties
 
 `xaidata` downloads popular tabular datasets used in explainable AI (XAI) papers, and returns each
-one as its source gives it, in a canonical row order, with what is declared about its columns. These
+one as its source gives it, in a canonical column and row order, with what is declared about its columns. These
 are the properties that the package is designed to keep.
 
 ### Safe by default
@@ -467,7 +471,8 @@ It has three deliberate exceptions, where another property wins:
   explanation studies need them, and leaving them out does not remove their proxies.
   `exclude_roles=("sensitive",)` leaves them out.
 - **The rows are sorted, not shuffled,** so a split by slicing is biased (the first 1000 rows of
-  FICO HELOC are all `Good`). A default shuffle would need a hidden seed. `shuffle_rows` comes first.
+  California Housing have the lowest `AveBedrms`). A default shuffle would need a hidden seed.
+  `shuffle_rows` comes first.
 - **Codes of missing values stay in the frame** (-7, -8 and -9 of FICO HELOC look like numbers),
   because the values are the ones of the source. `replace_missing_values` replaces them.
 
@@ -479,7 +484,7 @@ is not covered by this property. It is kept wherever the logs go.
 | Property              | Statement                                                                                                        | Enforced by                   |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------- |
 | Raw                   | The values are the ones of the source. A derived column exists only if it is what the dataset is known as.       | `read`, the pinned fingerprints |
-| Canonical order       | The rows of a `RawData` are sorted by all its columns, so the same rows in any order give equal objects.         | `RawData`                     |
+| Canonical order       | The columns of a `RawData` are sorted by name and its rows by all the columns, so any order gives equal objects. | `RawData`                     |
 | Reproducible shuffle  | A random order comes from an explicit seed only: the same data and seed give the same order.                     | `shuffle_rows`                |
 | One name, one frame   | A dataset name and version give one frame. No option of a dataset changes it: a variant is another dataset.      | cache name, `BaseDataset`     |
 | Pinned                | Every downloaded file, of the package, of a user's dataset or of a test, is checked against a SHA-256 digest.    | `RemoteFile`, `download_file` |

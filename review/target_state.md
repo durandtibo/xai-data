@@ -37,7 +37,7 @@ in the docstrings of the datasets that it affects:
   explanation studies need them, and leaving them out does not remove their proxies.
   `exclude_roles=("sensitive",)` leaves them out.
 - **The rows are sorted, not shuffled,** so a split by slicing is biased (the first 1000 rows of
-  FICO HELOC are all `Good`). A default shuffle would need a hidden seed. `shuffle_rows` comes first.
+  California Housing have the lowest `AveBedrms`). A default shuffle would need a hidden seed. `shuffle_rows` comes first.
 - **Codes of missing values stay in the frame** (-7, -8 and -9 of FICO HELOC look like numbers),
   because the values are the ones of the source. `replace_missing_values` replaces them.
 
@@ -49,7 +49,7 @@ is not covered by this property.
 | Property              | Statement                                                                                                        | Enforced by                     | Today       |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------- | ----------- |
 | Raw                   | The values are the ones of the source. A derived column exists only if it is what the dataset is known as.       | `read`, the pinned fingerprints | yes         |
-| Canonical order       | The rows of a `RawData` are sorted by all its columns, so the same rows in any order give equal objects.         | `RawData`                       | yes         |
+| Canonical order       | The columns of a `RawData` are sorted by name and its rows by all the columns, so any order gives equal objects. | `RawData`                       | yes         |
 | Reproducible shuffle  | A random order comes from an explicit seed only: the same data and seed give the same order.                     | `shuffle_rows`                  | yes         |
 | One name, one frame   | A dataset name and version give one frame. No option of a dataset changes it: a variant is another dataset.      | cache name, `BaseDataset`       | partly (F8) |
 | Pinned                | Every downloaded file, of the package, of a user's dataset or of a test, is checked against a SHA-256 digest.    | `RemoteFile`, `download_file`   | yes         |

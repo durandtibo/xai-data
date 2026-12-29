@@ -330,7 +330,12 @@ def test_dataset_info_smallest_num_rows_and_version() -> None:
 
 def test_dataset_info_schema() -> None:
     info = DatasetInfo(license="CC0 1.0", columns={"b": Column(pl.Int64), "a": Column(pl.String)})
-    assert list(info.schema.items()) == [("b", pl.Int64), ("a", pl.String)]
+    assert list(info.schema.items()) == [("a", pl.String), ("b", pl.Int64)]
+
+
+def test_dataset_info_sorts_the_columns() -> None:
+    info = DatasetInfo(license="CC0 1.0", columns={"b": Column(), "C": Column(), "a": Column()})
+    assert list(info.columns) == ["C", "a", "b"]
 
 
 def test_dataset_info_schema_without_dtype() -> None:

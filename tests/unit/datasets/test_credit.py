@@ -34,7 +34,7 @@ def test_credit_card_fraud_dataset_read(tmp_path: Path) -> None:
 
 def test_credit_card_fraud_dataset_declaration() -> None:
     info = CreditCardFraudDataset.info
-    assert list(info.columns) == COLUMNS
+    assert list(info.columns) == sorted(COLUMNS)
     assert info.targets == ("Class",)
     assert info.columns["Class"].positive_class == 1
     assert info.num_rows == 284807
@@ -42,7 +42,7 @@ def test_credit_card_fraud_dataset_declaration() -> None:
 
 def test_credit_card_fraud_dataset_cache_path(tmp_path: Path) -> None:
     name = CreditCardFraudDataset(data_dir=tmp_path).cache_path.name
-    assert name == "data-v2-1bfe953b.parquet"
+    assert name == "data-v3-1bfe953b.parquet"
 
 
 def test_credit_card_fraud_dataset_read_not_a_number(tmp_path: Path) -> None:
