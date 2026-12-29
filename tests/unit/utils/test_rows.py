@@ -190,3 +190,8 @@ def test_split_frame_does_not_change_the_arguments() -> None:
     split_frame(frame, sizes, seed=42)
     assert frame["x"].to_list() == [1, 2, 3]
     assert sizes == [2, 1]
+
+
+def test_split_frame_sizes_generator() -> None:
+    parts = split_frame(pl.DataFrame({"x": [1, 2, 3, 4, 5]}), (size for size in (3, 2)), seed=42)
+    assert objects_are_equal(parts, [pl.DataFrame({"x": [2, 4, 3]}), pl.DataFrame({"x": [1, 5]})])

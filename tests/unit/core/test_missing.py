@@ -141,3 +141,9 @@ def test_replace_missing_values_nothing_declared() -> None:
 def test_replace_missing_values_integer_code_of_a_float_column() -> None:
     raw = make_raw(pl.DataFrame({"x": [-9.0, 1.0], "y": [0, 1]}), {"x": (-9,)})
     assert replace_missing_values(raw)["x"].to_list() == [None, 1.0]
+
+
+@pytest.mark.parametrize("value", [pl.DataFrame({"x": [-9]}), None, "compas"])
+def test_replace_missing_values_wrong_object(value: Any) -> None:
+    with pytest.raises(TypeError, match=r"raw must be an instance of .*RawData"):
+        replace_missing_values(value)

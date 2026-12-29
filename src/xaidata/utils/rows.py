@@ -11,7 +11,7 @@ import polars as pl
 from coola.validation import validate_ge, validate_int, validate_range
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable
 
 
 def sort_rows(frame: pl.DataFrame) -> pl.DataFrame:
@@ -87,7 +87,7 @@ def shuffle_rows(frame: pl.DataFrame, *, seed: int | None = None) -> pl.DataFram
 
 
 def split_frame(
-    frame: pl.DataFrame, sizes: Sequence[int], *, seed: int | None = None
+    frame: pl.DataFrame, sizes: Iterable[int], *, seed: int | None = None
 ) -> list[pl.DataFrame]:
     r"""Split a frame at random in parts of given sizes.
 
@@ -96,8 +96,9 @@ def split_frame(
 
     Args:
         frame: The frame to split, which is not changed.
-        sizes: The number of rows of each part. They must sum to the
-            number of rows of ``frame``.
+        sizes: The number of rows of each part, in any iterable, which
+            is read once. They must sum to the number of rows of
+            ``frame``.
         seed: The seed of the shuffle, see ``shuffle_rows``. ``None``
             gives a random split.
 
@@ -122,6 +123,8 @@ def split_frame(
 
         ```
     """
+    # A generator can be read only once.
+    sizes = tuple(sizes)
     for size in sizes:
         validate_int(size, name="size")
         validate_ge(size, 0, name="size")

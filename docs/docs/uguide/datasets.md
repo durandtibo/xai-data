@@ -196,7 +196,8 @@ descriptions, without downloading anything:
 ```
 
 Every `format_*` function has a `print_*` twin, which shows the same values and notes with colors
-and tables. They need [`rich`](https://github.com/Textualize/rich), which `pip install xaidata[rich]`
+and tables. A function that is given the wrong object, such as a name instead of a `DatasetInfo`,
+raises a `TypeError` that says what to give. They need [`rich`](https://github.com/Textualize/rich), which `pip install xaidata[rich]`
 installs, and write to the current console of `rich`, or to the one given by `console`:
 
 ```pycon

@@ -278,3 +278,9 @@ def test_download_datasets_stops_at_first_error(tmp_path: Path, download: Mock) 
     with pytest.raises(OSError, match=r"no network"):
         download_datasets(["compas", "fico_heloc"], data_dir=tmp_path)
     assert downloaded_names(download) == ["compas"]
+
+
+@pytest.mark.parametrize("names", [1, 1.5])
+def test_resolve_names_not_an_iterable(names: Any) -> None:
+    with pytest.raises(TypeError, match=r"names must be an instance of .*Iterable"):
+        resolve_names(names)
