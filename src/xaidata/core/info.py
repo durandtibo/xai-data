@@ -133,15 +133,18 @@ class Column:
         levels: The levels, at least two, in a tuple. The levels of a
             ``pl.Enum`` column are its categories, however many there
             are: they are filled from them, and other levels are
-            refused. The levels are values of ``dtype``.
+            refused. The levels are values of ``dtype``. ``NaN`` is not
+            a level, and a ``bool`` is a level of a ``pl.Boolean``
+            column only.
         positive_class: The positive level of a binary target. It is a
             ``bool`` for a ``pl.Boolean`` column only.
         missing_codes: The codes that the source uses for a missing
             value, in a tuple, each written once. The codes are values
             of ``dtype``. A code is not a level, so the codes of a
             ``pl.Enum`` column, whose values are all levels, are empty.
-            A null is not listed, in ``levels`` either, and ``NaN`` is
-            not a code.
+            A null is not listed, in ``levels`` either, ``NaN`` is not
+            a code, and a ``bool`` is a code of a ``pl.Boolean`` column
+            only.
         description: One short sentence that says what the column is, or
             ``None`` if it is not known. It is information only: no
             check, cached file or feature selection depends on it.
@@ -156,13 +159,14 @@ class Column:
             ``description`` is neither a ``str`` nor ``None``.
         ValueError: if the type or a role is unknown, if a role is
             written twice, if ``None`` is one of the levels or of the
-            codes, if a code is repeated or is one of the levels, if the
+            codes, if a code is repeated or is one of the levels, if
+            ``NaN`` is a level or a code, if a level, a code or the
             positive class is a ``bool`` and the column is not boolean,
             if the column has
             less than two levels or a repeated level (except a
             ``pl.Enum``), if the levels of a ``pl.Enum`` are not its
             categories, if a level or a code is
-            not a value of ``dtype``, if a code is ``NaN``, if the
+            not a value of ``dtype``, if the
             positive class is not one of the levels, or if ``description``
             is empty or made of blanks.
 
@@ -199,9 +203,8 @@ class Column:
         object.__setattr__(self, "type", None if self.type is None else ColumnType(self.type))
         object.__setattr__(self, "roles", tuple(ColumnRole(role) for role in self.roles))
         self._check_roles_and_nulls()
-        if any(isinstance(code, float) and math.isnan(code) for code in self.missing_codes):
-            msg = f"NaN cannot be a code of a missing value: {self.missing_codes}"
-            raise ValueError(msg)
+        # Before the other checks: two ``NaN`` are not repeated, and ``True == 1``.
+        self._check_nan_and_bool()
         if isinstance(self.dtype, pl.Enum):
             categories = tuple(self.dtype.categories)
             if self.levels is not None and self.levels != categories:
@@ -245,6 +248,31 @@ class Column:
                 except TypeError as error:
                     msg = f"{name} must be hashable, not {type(value).__name__}"
                     raise TypeError(msg) from error
+
+    def _check_nan_and_bool(self) -> None:
+        r"""Check that ``NaN`` is neither a level nor a code, and that a
+        ``bool`` is one in a boolean column only.
+
+        Raises:
+            ValueError: if ``NaN`` is one of the levels or of the codes
+                of missing values, or if one of them is a ``bool`` and
+                the column is not boolean.
+
+        Example:
+            ```pycon
+            >>> import polars as pl
+            >>> from xaidata.core import Column
+            >>> Column(pl.Int64, "categorical", levels=(0, 1))._check_nan_and_bool()
+
+            ```
+        """
+        for name, values in (("levels", self.levels or ()), ("missing_codes", self.missing_codes)):
+            if any(isinstance(value, float) and math.isnan(value) for value in values):
+                msg = f"NaN cannot be in {name}"
+                raise ValueError(msg)
+            if self.dtype != pl.Boolean and any(isinstance(value, bool) for value in values):
+                msg = f"{name} cannot have a bool in a column of {describe_dtype(self.dtype)}"
+                raise ValueError(msg)
 
     def _check_codes(self) -> None:
         r"""Check that no code is repeated and that no code is a level.
