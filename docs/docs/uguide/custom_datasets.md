@@ -20,7 +20,9 @@ Each dataset is a `BaseDataset` with these methods:
 To add a dataset, derive from `BaseDataset`, set `info` and `files` (at least one file), and implement `read`, which
 builds the frame from the downloaded files. `xaidata.utils.csv.read_csv` reads a CSV file with the
 types of a schema. `info` declares every column of the frame, with
-its [column type](raw_data.md#column-types-and-tasks). The name has lowercase letters, digits and underscores, the `filename` of a `RemoteFile`
+its [column type](raw_data.md#column-types-and-tasks). A `categorical` or `ordinal` column that is not `redundant` needs
+`levels` (a `pl.Enum` has them), and a binary target a `positive_class`. For a column with a large
+vocabulary, use a `pl.Enum` or the type `mixed`. The name has lowercase letters, digits and underscores, the `filename` of a `RemoteFile`
 is a file name without directory, the files of a dataset have different names and `sha256` is 64
 hexadecimal characters:
 
@@ -36,7 +38,7 @@ hexadecimal characters:
 ...         targets=("target",),
 ...         columns={
 ...             "x": Column(pl.Float64, "numerical"),
-...             "target": Column(pl.Int64, "categorical", levels=(0, 1)),
+...             "target": Column(pl.Int64, "categorical", levels=(0, 1), positive_class=1),
 ...         },
 ...     )
 ...     files = (RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64),)

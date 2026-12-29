@@ -449,6 +449,11 @@ class DatasetInfo:
     that gives its task, see ``Column.task``. A target is the value to
     predict, so ``sensitive`` is the only role that it can have.
 
+    A declaration is also enough to build a model: a ``categorical`` or
+    ``ordinal`` column has ``levels``, unless it has the role
+    ``redundant`` (a ``pl.Enum`` has them from its categories), and a
+    binary target has a ``positive_class``.
+
     Args:
         license: The license of the data, or what is known about it
             when none is declared. It is not empty nor made of blanks.
@@ -483,8 +488,11 @@ class DatasetInfo:
             ``sensitive``, if a column without the role
             ``identifier``, ``date`` or ``text`` has no type, if the type
             of a target gives no task (no type, ``mixed``, or
-            ``categorical`` with less than two levels), or if a target
-            with a positive class does not have two levels.
+            ``categorical`` with less than two levels), if a target
+            with a positive class does not have two levels, if a binary
+            target has no positive class, or if a ``categorical`` or
+            ``ordinal`` column without the role ``redundant`` has no
+            levels.
 
     Example:
         ```pycon
@@ -539,16 +547,18 @@ class DatasetInfo:
         self._check_columns_and_targets()
 
     def _check_columns_and_targets(self) -> None:
-        r"""Check that every column that needs a type has one, and that
-        every target is a column with no role but ``sensitive``, a task
-        and, with a positive class, two levels.
+        r"""Check that every column that needs a type or levels has
+        them, and that every target is a column with no role but
+        ``sensitive``, a task and, if it is binary, a positive class.
 
         Raises:
             ValueError: if a column without the role ``identifier``,
                 ``date`` or ``text`` has no type, if a target is not one
                 of the columns, has another role than ``sensitive`` or
-                has no task, or if a target with a
-                positive class does not have two levels.
+                has no task, if a target with a positive class does not
+                have two levels, if a binary target has no positive class,
+                or if a ``categorical`` or ``ordinal`` column without the
+                role ``redundant`` has no levels.
 
         Example:
             ```pycon
@@ -585,6 +595,22 @@ class DatasetInfo:
                 raise ValueError(msg)
             if column.positive_class is not None:
                 validate_range(len(column.levels or ()), 2, 2, name=f"number of levels of {name!r}")
+            elif column.task == TaskType.BINARY_CLASSIFICATION:
+                msg = f"The binary target {name!r} has no positive class: give positive_class"
+                raise ValueError(msg)
+        unlisted = tuple(
+            name
+            for name, column in self.columns.items()
+            if column.type in (ColumnType.CATEGORICAL, ColumnType.ORDINAL)
+            and column.levels is None
+            and ColumnRole.REDUNDANT not in column.roles
+        )
+        if unlisted:
+            msg = (
+                f"The categorical or ordinal columns {unlisted} have no levels: give levels, a "
+                "pl.Enum, the type mixed or the role redundant"
+            )
+            raise ValueError(msg)
 
     @property
     def schema(self) -> dict[str, pl.DataType | builtins.type[pl.DataType]]:

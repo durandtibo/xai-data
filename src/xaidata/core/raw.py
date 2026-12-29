@@ -183,7 +183,7 @@ class RawData:
             ...     name="toy",
             ...     columns={
             ...         "age": Column(pl.Int64, "numerical"),
-            ...         "sex": Column(pl.String, "categorical", roles=("sensitive",)),
+            ...         "sex": Column(pl.String, "categorical", levels=("F", "M"), roles=("sensitive",)),
             ...     },
             ... )
             >>> raw = RawData(pl.DataFrame({"sex": ["F"], "age": [20]}), info)

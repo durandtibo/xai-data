@@ -47,6 +47,9 @@ fetch_dataset(name) -> BaseDataset.fetch
   place only once it is complete and checked.
 - `load` and `check` read and check the file the same way, so `load` refuses exactly what `check`
   reports as failed.
+- A `DatasetInfo` is enough to build a model: every `categorical` or `ordinal` column that is not
+  `redundant` has `levels`, the ones that the source documents, else the observed ones, and every
+  binary target has a `positive_class`. It raises otherwise.
 - `RawData` sorts the columns and the rows, and refuses a frame whose columns or types are not the
   declared ones.
 

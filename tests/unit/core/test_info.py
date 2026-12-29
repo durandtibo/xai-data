@@ -549,9 +549,7 @@ def test_dataset_info_smallest_num_rows_and_version() -> None:
 
 
 def test_dataset_info_schema() -> None:
-    info = make_info(
-        columns={"b": Column(pl.Int64, "numerical"), "a": Column(pl.String, "categorical")}
-    )
+    info = make_info(columns={"b": Column(pl.Int64, "numerical"), "a": Column(pl.String, "mixed")})
     assert list(info.schema.items()) == [("a", pl.String), ("b", pl.Int64)]
 
 
@@ -580,7 +578,7 @@ def test_dataset_info_hash() -> None:
 def test_dataset_info_tasks() -> None:
     columns = {
         "a": Column(pl.Int64, type="numerical"),
-        "b": Column(pl.Enum(["x", "y"]), "categorical"),
+        "b": Column(pl.Enum(["x", "y"]), "categorical", positive_class="y"),
     }
     info = make_info(targets=("b", "a"), columns=columns)
     assert list(info.tasks.items()) == [("b", "binary_classification"), ("a", "regression")]
@@ -651,7 +649,7 @@ INFO = DatasetInfo(
     columns={
         "id": Column(pl.Int64, roles=("identifier",)),
         "a": Column(pl.Int64, type="numerical", roles=("leakage",)),
-        "b": Column(pl.Int64, type="categorical"),
+        "b": Column(pl.Int64, type="categorical", levels=(0, 1)),
         "copy": Column(pl.Int64, type="categorical", roles=("redundant",)),
         "y": Column(pl.Int64, type="numerical"),
     },
@@ -735,6 +733,56 @@ def test_dataset_info_feature_names_include_leakage_not_a_bool(value: Any) -> No
     info = make_info()
     with pytest.raises(TypeError, match=r"include_leakage must be an instance of bool"):
         info.feature_names(include_leakage=value)
+
+
+@pytest.mark.parametrize("column_type", ["categorical", "ordinal"])
+def test_dataset_info_column_without_levels(column_type: str) -> None:
+    with pytest.raises(ValueError, match=r"columns \('x',\) have no levels"):
+        make_info(columns={"x": Column(pl.Int64, column_type)})
+
+
+def test_dataset_info_names_every_column_without_levels() -> None:
+    columns = {"b": Column(pl.String, "categorical"), "a": Column(pl.Int64, "ordinal")}
+    with pytest.raises(ValueError, match=r"columns \('a', 'b'\) have no levels"):
+        make_info(columns=columns)
+
+
+def test_dataset_info_ordinal_target_without_levels() -> None:
+    with pytest.raises(ValueError, match=r"columns \('y',\) have no levels"):
+        make_info(columns={"y": Column(pl.Int64, "ordinal")}, targets=("y",))
+
+
+@pytest.mark.parametrize(
+    "column",
+    [
+        Column(pl.Int64, "categorical", roles=("redundant",)),
+        Column(pl.Int64, "ordinal", roles=("redundant",)),
+        Column(pl.Enum(["a"]), "categorical"),
+        Column(pl.Int64, "mixed"),
+        Column(pl.Int64, "numerical"),
+    ],
+)
+def test_dataset_info_column_without_levels_allowed(column: Column) -> None:
+    assert make_info(columns={"x": column}).columns["x"] == column
+
+
+@pytest.mark.parametrize(
+    "column",
+    [
+        Column(pl.Int64, "categorical", levels=(0, 1)),
+        Column(pl.Enum(["a", "b"]), "categorical"),
+        Column(pl.Boolean, "categorical", levels=(False, True)),
+    ],
+)
+def test_dataset_info_binary_target_without_positive_class(column: Column) -> None:
+    with pytest.raises(ValueError, match=r"binary target 'y' has no positive class"):
+        make_info(columns={"y": column}, targets=("y",))
+
+
+def test_dataset_info_multiclass_target_without_positive_class() -> None:
+    column = Column(pl.Int64, "categorical", levels=(0, 1, 2))
+    info = make_info(columns={"y": column}, targets=("y",))
+    assert info.tasks == {"y": "multiclass_classification"}
 
 
 ############################################################

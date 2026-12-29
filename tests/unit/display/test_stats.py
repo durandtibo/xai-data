@@ -55,7 +55,7 @@ INFO = DatasetInfo(
     columns={
         "x": Column(pl.Int64, "numerical", missing_codes=(-9,)),
         "leak": Column(pl.Int64, "numerical", roles=("leakage",)),
-        "y": Column(pl.Int64, type="categorical", levels=(0, 1)),
+        "y": Column(pl.Int64, type="categorical", levels=(0, 1), positive_class=1),
     },
     num_rows=1000,
 )
@@ -154,7 +154,7 @@ def test_make_overview_report() -> None:
         num_rows=1000,
         columns={
             "id": Column(pl.Int64, roles=("identifier",)),
-            "sex": Column(pl.String, "categorical", roles=("sensitive", "leakage")),
+            "sex": Column(pl.String, "mixed", roles=("sensitive", "leakage")),
             "y": Column(pl.Int64, "numerical"),
         },
     )
@@ -171,7 +171,7 @@ def test_make_overview_report() -> None:
                 ("column", "type", "column type", "roles"),
                 (
                     make_cells("id", "Int64", "", "identifier"),
-                    make_cells("sex", "String", "categorical", "sensitive, leakage"),
+                    make_cells("sex", "String", "mixed", "sensitive, leakage"),
                     make_cells("y", "Int64", "numerical", ""),
                 ),
             ),
