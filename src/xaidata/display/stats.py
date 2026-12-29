@@ -28,6 +28,7 @@ import polars as pl
 
 from xaidata.core.missing import find_missing_codes
 from xaidata.datasets import get_dataset_class, list_datasets
+from xaidata.datasets.registry import resolve_names
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -176,13 +177,14 @@ def compute_status(
 
     Args:
         names: The names of the datasets. ``None`` means the ones of
-            the registered datasets.
+            the registered datasets. A name given twice is listed once.
         data_dir: The directory of the datasets, see ``get_data_dir``.
 
     Returns:
         One status per name, in the order of ``names``.
 
     Raises:
+        TypeError: if ``names`` is a ``str`` instead of several names.
         ValueError: if a name is unknown, if ``data_dir`` is ``None``
             and ``XAI_DATA_DIR`` is not defined, or if ``data_dir`` is
             not a valid directory, see ``get_data_dir``.
@@ -199,7 +201,7 @@ def compute_status(
         ```
     """
     rows = []
-    for name in list_datasets() if names is None else names:
+    for name in resolve_names(names):
         dataset = get_dataset_class(name)(data_dir=data_dir)
         downloaded = dataset.is_downloaded()
         rows.append(

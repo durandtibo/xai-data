@@ -306,6 +306,16 @@ def test_compute_status_unknown_time(tmp_path: Path) -> None:
     assert compute_status(["compas"], data_dir=tmp_path)[0].downloaded_at == "unknown"
 
 
+def test_compute_status_repeated_name(tmp_path: Path) -> None:
+    rows = compute_status(["compas", "compas"], data_dir=tmp_path)
+    assert [row.name for row in rows] == ["compas"]
+
+
+def test_compute_status_str(tmp_path: Path) -> None:
+    with pytest.raises(TypeError, match=r"use \['compas'\]"):
+        compute_status("compas", data_dir=tmp_path)
+
+
 def test_compute_status_not_downloaded(tmp_path: Path) -> None:
     assert compute_status(["compas"], data_dir=tmp_path) == (
         DatasetStatus(
