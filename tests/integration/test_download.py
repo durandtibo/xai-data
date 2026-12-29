@@ -104,3 +104,9 @@ def test_download_file_progress_bar_after_a_retry(tmp_path: Path, url: str) -> N
     path = tmp_path / "data.csv"
     download_file(url, path, sha256=SHA256, delay=0, console=make_console(stream))
     assert "4/4 bytes" in stream.getvalue()
+
+
+def test_download_file_invalid_url(tmp_path: Path) -> None:
+    with pytest.raises(OSError, match=r"invalid URL .*nonnumeric port"):
+        download_file("http://localhost:abc/data.csv", tmp_path / "data.csv", sha256=SHA256)
+    assert list(tmp_path.iterdir()) == []
