@@ -178,7 +178,7 @@ This split is not stratified, which matters for a rare class: only 492 of the 28
 Credit Card Fraud are frauds.
 
 Some datasets have duplicated rows, which are values of their source: Credit Card Fraud has 1,081
-copies and FICO HELOC 587, and `show_summary` counts them. A random split can put copies of a row in
+copies and FICO HELOC 587, and `format_summary` counts them. A random split can put copies of a row in
 both the train and the test sets, so the test error is then measured partly on rows seen in
 training. Nothing is removed by default, because papers report results on all the rows. Drop the
 copies before the split if this matters for your experiment:

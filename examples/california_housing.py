@@ -30,6 +30,7 @@ from coola.display.colorlog import configure_colorlog_logging
 from dotenv import load_dotenv
 
 from xaidata.datasets import fetch_dataset
+from xaidata.display import format_check_report, format_summary
 from xaidata.utils.rows import split_frame
 from xaidata.utils.table import format_table
 
@@ -116,9 +117,9 @@ def main(
     """
     raw = fetch_dataset("california_housing", data_dir=data_dir, download=download)
     # What was verified in the data: each check, if it passed and what was found.
-    raw.check().show()
+    logger.info("\n%s", format_check_report(raw.check()))
     # What the dataset declares: its size, targets, license, source and columns.
-    raw.show_summary()
+    logger.info("\n%s", format_summary(raw))
 
     target = raw.target_names[0]
     features = raw.feature_names()

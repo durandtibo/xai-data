@@ -4,7 +4,6 @@ from __future__ import annotations
 
 __all__ = ["RawData"]
 
-import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -12,7 +11,6 @@ import polars as pl
 from coola.validation import validate_isinstance
 
 from xaidata.core.check import check_frame
-from xaidata.core.display import make_summary
 from xaidata.utils.columns import sort_columns
 from xaidata.utils.dtype import describe_schema_differences
 from xaidata.utils.rows import sort_rows
@@ -20,9 +18,6 @@ from xaidata.utils.rows import sort_rows
 if TYPE_CHECKING:
     from xaidata.core.check import CheckReport
     from xaidata.core.info import ColumnRole, ColumnType, DatasetInfo
-
-
-logger: logging.Logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -219,23 +214,3 @@ class RawData:
             ```
         """
         return check_frame(self.frame, self.info)
-
-    def show_summary(self) -> None:
-        r"""Log a summary of the dataset, see ``make_summary``.
-
-        The summary is logged at the ``INFO`` level, as one record, so
-        nothing is shown if ``logging`` is not configured.
-
-        Example:
-            ```pycon
-            >>> import polars as pl
-            >>> from xaidata.core import Column, DatasetInfo, RawData
-            >>> info = DatasetInfo(
-            ...     license="CC0 1.0", name="toy", columns={"age": Column(pl.Int64, "numerical")}
-            ... )
-            >>> raw = RawData(pl.DataFrame({"age": [20]}), info)
-            >>> raw.show_summary()
-
-            ```
-        """
-        logger.info("\n%s", make_summary(self))

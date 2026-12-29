@@ -8,20 +8,15 @@ from __future__ import annotations
 
 __all__ = ["CheckReport", "CheckResult", "check_frame"]
 
-import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import polars as pl
 
-from xaidata.core.display import make_check_report
 from xaidata.utils.dtype import describe_schema_differences
 
 if TYPE_CHECKING:
     from xaidata.core.info import Column, DatasetInfo
-
-
-logger: logging.Logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -124,22 +119,6 @@ class CheckReport:
         """
         if not self.passed:
             raise RuntimeError(self.describe_failures())
-
-    def show(self) -> None:
-        r"""Log the report, see ``make_check_report``.
-
-        The report is logged at the ``INFO`` level, as one record, so
-        nothing is shown if ``logging`` is not configured.
-
-        Example:
-            ```pycon
-            >>> from xaidata.core import CheckReport, CheckResult
-            >>> report = CheckReport("toy", (CheckResult("rows", passed=True, detail="1"),))
-            >>> report.show()
-
-            ```
-        """
-        logger.info("\n%s", make_check_report(self))
 
 
 def check_frame(frame: pl.DataFrame, info: DatasetInfo) -> CheckReport:

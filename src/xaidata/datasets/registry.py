@@ -1,5 +1,5 @@
-r"""Contain the registry of the datasets, the loading of a dataset by
-name and the overview of the datasets.
+r"""Contain the registry of the datasets and the loading of a dataset by
+name.
 
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
@@ -13,7 +13,6 @@ __all__ = [
     "get_dataset_class",
     "list_datasets",
     "register_dataset",
-    "show_overview",
 ]
 
 import inspect
@@ -24,7 +23,6 @@ from coola.registry import Registry
 from coola.validation import validate_in
 
 from xaidata.core.base import BaseDataset
-from xaidata.core.display import make_overview
 from xaidata.datasets.california import CaliforniaHousingDataset
 from xaidata.datasets.compas import CompasDataset
 from xaidata.datasets.credit import CreditCardFraudDataset
@@ -55,8 +53,8 @@ def register_dataset(cls: type[BaseDataset], *, exist_ok: bool = False) -> None:
     r"""Register a dataset, so it can be used by its name.
 
     The dataset is then listed by ``list_datasets``, loaded by
-    ``fetch_dataset`` and shown by ``show_overview``. The registration
-    lasts as long as the process.
+    ``fetch_dataset`` and part of the default catalog of
+    ``xaidata.display``. The registration lasts as long as the process.
 
     Args:
         cls: The class of the dataset. It is registered under its
@@ -192,24 +190,3 @@ def fetch_dataset(
     """
     dataset = get_dataset_class(name)(data_dir=data_dir)
     return dataset.fetch(download=download, force=force)
-
-
-def show_overview() -> None:
-    r"""Log the overview of the registered datasets, see
-    ``make_overview``.
-
-    The license and the other information given here may be inaccurate
-    or out of date: check the original source, and that its terms allow
-    your use case.
-
-    The overview is logged at the ``INFO`` level, as one record, so
-    nothing is shown if ``logging`` is not configured.
-
-    Example:
-        ```pycon
-        >>> from xaidata.datasets import show_overview
-        >>> show_overview()
-
-        ```
-    """
-    logger.info("\n%s", make_overview(get_dataset_class(name).info for name in list_datasets()))

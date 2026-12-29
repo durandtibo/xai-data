@@ -4,7 +4,6 @@ disk."""
 from __future__ import annotations
 
 import hashlib
-import logging
 from typing import TYPE_CHECKING
 
 import polars as pl
@@ -16,9 +15,9 @@ from xaidata.datasets import (
     fetch_dataset,
     list_datasets,
     register_dataset,
-    show_overview,
 )
 from xaidata.datasets.registry import _REGISTRY
+from xaidata.display import format_catalog
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
@@ -94,7 +93,5 @@ def test_register_dataset_is_listed() -> None:
 
 
 @pytest.mark.usefixtures("local_dataset")
-def test_register_dataset_is_in_the_overview(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO)
-    show_overview()
-    assert "\nlocal " in caplog.text
+def test_register_dataset_is_in_the_catalog() -> None:
+    assert "\nlocal " in format_catalog()

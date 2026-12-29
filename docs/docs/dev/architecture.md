@@ -1,10 +1,11 @@
 # Architecture
 
-`xaidata` has three subpackages. Each one uses only the ones below it, which `import-linter` checks
+`xaidata` has four subpackages. Each one uses only the ones below it, which `import-linter` checks
 (`lint-imports`):
 
 | Subpackage         | Role                                                        |
 | ------------------ | ----------------------------------------------------------- |
+| `xaidata.display`  | The displays of the datasets and of their checks            |
 | `xaidata.datasets` | The real-world datasets and the functions to load them by name |
 | `xaidata.core`     | What is needed to define, build and read a dataset. It knows no dataset |
 | `xaidata.utils`    | The shared helpers, which know nothing about datasets       |
@@ -19,7 +20,8 @@
 | `core.check`            | `check_frame` and its report                                          |
 | `core.data_dir`         | `get_data_dir`, the directory of the datasets                         |
 | `core.missing`          | `replace_missing_values`                                              |
-| `core.display`          | The summary, the overview and the report of the checks, in plain text |
+| `display.stats`         | The values that the displays show                                     |
+| `display.text`          | The summary, the catalog and the report of the checks, in plain text  |
 | `datasets.registry`     | The names of the datasets and `fetch_dataset`                         |
 | `datasets.<dataset>`    | One module per dataset: its declaration, its files and its `read`     |
 | `utils.columns`, `rows` | The canonical order, the shuffle and the split                        |

@@ -399,7 +399,7 @@ class BaseDataset(ABC):
             >>> report = get_dataset_class("fico_heloc")(
             ...     data_dir="~/data"
             ... ).check()  # doctest: +SKIP
-            >>> report.show()  # doctest: +SKIP
+            >>> report.passed  # doctest: +SKIP
             >>> report.passed  # doctest: +SKIP
             True
 

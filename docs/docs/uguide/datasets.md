@@ -27,8 +27,8 @@ It has three deliberate exceptions, where another property wins:
 - **Codes of missing values stay in the frame** (-7, -8 and -9 of FICO HELOC look like numbers),
   because the values are the ones of the source. `replace_missing_values` replaces them.
 
-`show_summary` is an explicit request to describe the data: it gives ranges and target counts, so it
-is not covered by this property. It is kept wherever the logs go.
+`format_summary` is an explicit request to describe the data: it gives ranges and target counts, so
+it is not covered by this property. It is kept wherever you send it.
 
 ### The data
 
@@ -76,7 +76,7 @@ is not covered by this property. It is kept wherever the logs go.
 | Configurable directory | The data directory is the argument, else `XAI_DATA_DIR`. There is no default.                       | `get_data_dir`                              |
 | Light                  | Importing the package imports no optional library, and a plain install loads every dataset.         | lazy imports, package checks                |
 | Extensible             | A new dataset is one class with `info`, `files` and `read`. It gets the checks for free.            | `BaseDataset`, the registry                 |
-| Layered                | `datasets` uses `core`, which uses `utils`, never the reverse.                                      | import-linter                               |
+| Layered                | `display` uses `datasets`, then `core`, then `utils`, never the reverse.                                      | import-linter                               |
 
 ### Not guaranteed
 
@@ -141,13 +141,13 @@ True
 
 ```
 
-`show_overview` logs what every dataset declares, without downloading anything: its number of
+`format_catalog` gives what every dataset declares, without downloading anything: its number of
 rows, of features (the ones of `feature_names`) and of columns that give the target away, its tasks,
 its license and its source:
 
 ```pycon
->>> from xaidata.datasets import show_overview
->>> show_overview()  # doctest: +SKIP
+>>> from xaidata.display import format_catalog
+>>> print(format_catalog())  # doctest: +SKIP
 
 ```
 
@@ -161,13 +161,14 @@ name:
 
 ```
 
-`show_summary` logs a summary of a dataset: its size, number of duplicated rows, targets, tasks, license and source and, for each
+`format_summary` gives a summary of a dataset: its size, number of duplicated rows, targets, tasks, license and source and, for each
 column, its types, its numbers of nulls, of missing values (nulls and codes) and of distinct values,
 and the range of the numbers and dates:
 
 ```pycon
+>>> from xaidata.display import format_summary
 >>> raw = fetch_dataset("compas")  # doctest: +SKIP
->>> raw.show_summary()  # doctest: +SKIP
+>>> print(format_summary(raw))  # doctest: +SKIP
 
 ```
 

@@ -18,7 +18,6 @@ from xaidata.datasets import (
     get_dataset_class,
     list_datasets,
     register_dataset,
-    show_overview,
 )
 
 if TYPE_CHECKING:
@@ -159,22 +158,3 @@ def test_fetch_dataset_force(tmp_path: Path) -> None:
 def test_fetch_dataset_unknown_name() -> None:
     with pytest.raises(ValueError, match=r"name"):
         fetch_dataset("iris")
-
-
-###################################
-#     Tests for show_overview     #
-###################################
-
-
-@pytest.mark.usefixtures("registry")
-def test_show_overview_registered_dataset(caplog: pytest.LogCaptureFixture) -> None:
-    register_dataset(ToyDataset)
-    caplog.set_level(logging.INFO)
-    show_overview()
-    assert "\ntoy " in caplog.text
-
-
-def test_show_overview(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO)
-    show_overview()
-    assert "\ncompas " in caplog.text

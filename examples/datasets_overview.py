@@ -25,7 +25,8 @@ from typing import TYPE_CHECKING
 from coola.display.colorlog import configure_colorlog_logging
 from dotenv import load_dotenv
 
-from xaidata.datasets import get_dataset_class, list_datasets, show_overview
+from xaidata.datasets import get_dataset_class, list_datasets
+from xaidata.display import format_catalog
 from xaidata.utils.table import format_table
 
 if TYPE_CHECKING:
@@ -100,7 +101,7 @@ def main() -> None:
     """
     names = list_datasets()
     logger.info("Datasets (%d): %s", len(names), ", ".join(names))
-    show_overview()
+    logger.info("\n%s", format_catalog())
     for name in names:
         logger.info("\n%s", make_dataset_overview(get_dataset_class(name).info))
 
