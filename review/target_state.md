@@ -232,7 +232,7 @@ the properties and the tests.
 | 2    | `bugfix/check-frame-arguments` | §4.2, arguments            | F2       | yes      |       | #177 |
 | 3    | `bugfix/check-column-levels`   | §4.2, declarations         | F3       | yes      |       | #176 |
 | 4    | `feat/compas-redundant-bins`   | §4.3                       | F4       | yes      |       | #178 |
-| 5    | `refactor/single-cache-file`   | §4.4                       | F5       | yes      |       |      |
+| 5    | `refactor/single-cache-file`   | §4.4                       | F5       | yes      |       | #179 |
 | 6    | `docs/split-properties`        | §4.5, properties and index | F6       | no       | 1     |      |
 | 7    | `docs/fix-fico-target`         | §4.5, FICO                 | F7       | no       |       |      |
 
