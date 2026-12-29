@@ -25,8 +25,8 @@ construction**, not by the discipline of each dataset. "Today" says if `main` ha
 
 ### 1.1 Safe by default
 
-| Property                  | Statement                                                                                                                                                              | Enforced by                   | Today       |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ----------- |
+| Property                    | Statement                                                                                                                                                                     | Enforced by                   | Today       |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ----------- |
 | Safe by default **(wider)** | A call without options uses only verified data, gives no leaking or redundant feature and shows no value in an error or a `repr`. Anything less safe is asked for explicitly. | the defaults of each function | partly (F6) |
 
 It has three deliberate exceptions, where another property wins:
@@ -55,14 +55,14 @@ is not covered by this property.
 
 ### 1.3 The declarations
 
-| Property                          | Statement                                                                                                        | Enforced by                        | Today          |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------- | -------------- |
-| Declared, not guessed **(wider)** | Names, types of `polars`, column types, roles, levels, positive classes and missing codes are written in the code. | `Column`, `DatasetInfo`            | partly (F1)    |
-| Declared once                     | Everything about a column is in its `Column`, and everything derived from it has one implementation.             | `Column`, `DatasetInfo`            | partly (F4)    |
-| Consistent declarations           | A declaration that is contradictory or of the wrong type raises when it is created.                              | `Column`, `DatasetInfo`, `RawData` | no (F2)        |
-| Safe features                     | The default features have no column declared as leaking, constant or a copy of another feature.                  | `DatasetInfo.feature_names`        | partly (F6)    |
-| Honest about licenses             | `license` states only what the source declares, and the user is given the page of the original source.           | `DatasetInfo`, integration tests   | yes            |
-| Immutable declarations            | `DatasetInfo`, `Column` and the check reports are frozen and hashable.                                           | dataclasses, `FrozenDict`          | yes            |
+| Property                          | Statement                                                                                                          | Enforced by                        | Today       |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------- | ----------- |
+| Declared, not guessed **(wider)** | Names, types of `polars`, column types, roles, levels, positive classes and missing codes are written in the code. | `Column`, `DatasetInfo`            | partly (F1) |
+| Declared once                     | Everything about a column is in its `Column`, and everything derived from it has one implementation.               | `Column`, `DatasetInfo`            | partly (F4) |
+| Consistent declarations           | A declaration that is contradictory or of the wrong type raises when it is created.                                | `Column`, `DatasetInfo`, `RawData` | no (F2)     |
+| Safe features                     | The default features have no column declared as leaking, constant or a copy of another feature.                    | `DatasetInfo.feature_names`        | partly (F6) |
+| Honest about licenses             | `license` states only what the source declares, and the user is given the page of the original source.             | `DatasetInfo`, integration tests   | yes         |
+| Immutable declarations            | `DatasetInfo`, `Column` and the check reports are frozen and hashable.                                             | dataclasses, `FrozenDict`          | yes         |
 
 ### 1.4 Verification and errors
 
@@ -76,17 +76,17 @@ is not covered by this property.
 
 ### 1.5 The disk, the network and the installation
 
-| Property               | Statement                                                                                        | Enforced by                    | Today |
-| ---------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------ | ----- |
-| Contained              | Nothing is written outside the data directory.                                                   | `DatasetInfo`, `RemoteFile`    | yes   |
-| Offline after download | A downloaded dataset is loaded and checked without the network, and `download=False` never uses it. | `BaseDataset`               | yes   |
-| No partial file        | The Parquet file is moved in place once complete and checked.                                    | `BaseDataset`                  | yes   |
-| Parquet only           | After a download, the directory holds no file of the source.                                     | `BaseDataset`                  | yes   |
-| Logged steps           | Downloads, the cache and loading are logged, without data values or secrets of a URL.            | `download_file`, `BaseDataset` | yes   |
-| Configurable directory | The data directory is the argument, else `XAI_DATA_DIR`. There is no default.                    | `get_data_dir`                 | yes   |
-| Light                  | Importing the package imports no optional library, and a plain install loads every dataset.      | lazy imports, package checks   | yes   |
-| Extensible             | A new dataset is one class with `info`, `files` and `read`.                                      | `BaseDataset`, the registry    | yes   |
-| Layered                | `datasets` uses `core`, which uses `utils`, never the reverse.                                   | import-linter                  | yes   |
+| Property               | Statement                                                                                           | Enforced by                    | Today |
+| ---------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------ | ----- |
+| Contained              | Nothing is written outside the data directory.                                                      | `DatasetInfo`, `RemoteFile`    | yes   |
+| Offline after download | A downloaded dataset is loaded and checked without the network, and `download=False` never uses it. | `BaseDataset`                  | yes   |
+| No partial file        | The Parquet file is moved in place once complete and checked.                                       | `BaseDataset`                  | yes   |
+| Parquet only           | After a download, the directory holds no file of the source.                                        | `BaseDataset`                  | yes   |
+| Logged steps           | Downloads, the cache and loading are logged, without data values or secrets of a URL.               | `download_file`, `BaseDataset` | yes   |
+| Configurable directory | The data directory is the argument, else `XAI_DATA_DIR`. There is no default.                       | `get_data_dir`                 | yes   |
+| Light                  | Importing the package imports no optional library, and a plain install loads every dataset.         | lazy imports, package checks   | yes   |
+| Extensible             | A new dataset is one class with `info`, `files` and `read`.                                         | `BaseDataset`, the registry    | yes   |
+| Layered                | `datasets` uses `core`, which uses `utils`, never the reverse.                                      | import-linter                  | yes   |
 
 ### 1.6 Not guaranteed, and documented as such
 
@@ -118,17 +118,17 @@ is not covered by this property.
 
 ## 3. What differs today
 
-| #   | Finding | Status |
-| --- | ------- | ------ |
-| F1  | **Two kinds of declaration.** A dataset needs `name`, `columns` and every `dtype`; a `RawData` needs none of them. The optional fields cost `BaseDataset.validate_info` (checks them again), `RawData._complete_column` (fills them), a `dtype is None` case in `Column`, `DatasetInfo.schema` and two checks, and an empty `columns` case in `DatasetInfo`. | **[reading]** |
-| F2  | **Wrong declarations are accepted.** `DatasetInfo(columns={"a": pl.Int64})` is created, and `RawData` then fails with `AttributeError: type object 'Int64' has no attribute 'dtype'`. `Column("Int64")` and `Column(int)` are accepted. | **[verified]** |
-| F3  | **`load` is convoluted.** It catches the error of `raise_if_failed` to wrap it in another `RuntimeError`, then tests `failure is not None or frame is None`. | **[reading]** |
-| F4  | **Three checks say one thing.** `number of columns`, `column names and order` and `column types` compare the schema of the frame with the declared one. A missing column fails all three. | **[reading]** |
-| F5  | **`RawData` repeats `DatasetInfo`.** `license`, `columns` and `tasks` only return `info.<name>`, each with a docstring, an example and tests. | **[reading]** |
-| F6  | **COMPAS has four useless default features.** `decile_score_duplicated_0` and `priors_count_duplicated_0` equal `decile_score` and `priors_count` in every row, so an explanation splits the effect between the copies. `type_of_assessment` and `v_type_of_assessment` are constant. | **[verified]** |
-| F7  | **The overview contradicts `feature_names`.** `show_overview` says that COMPAS has 28 features and 9 leaking ones; `feature_names` gives 19. | **[verified]** |
-| F8  | **Duplicated rows are silent.** Credit Card Fraud has 1,081 and FICO HELOC 587. In FICO HELOC, 588 rows have -9 in every feature. They are values of the source, but a random split puts copies in the train and test sets. | **[verified]** |
-| F9  | **The guide does not show `split_frame`.** "Splitting a dataset" slices by hand, while the package and its example have a function for it. | **[reading]** |
+| #   | Finding                                                                                                                                                                                                                                                                                                                                                      | Status         |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| F1  | **Two kinds of declaration.** A dataset needs `name`, `columns` and every `dtype`; a `RawData` needs none of them. The optional fields cost `BaseDataset.validate_info` (checks them again), `RawData._complete_column` (fills them), a `dtype is None` case in `Column`, `DatasetInfo.schema` and two checks, and an empty `columns` case in `DatasetInfo`. | **[reading]**  |
+| F2  | **Wrong declarations are accepted.** `DatasetInfo(columns={"a": pl.Int64})` is created, and `RawData` then fails with `AttributeError: type object 'Int64' has no attribute 'dtype'`. `Column("Int64")` and `Column(int)` are accepted.                                                                                                                      | **[verified]** |
+| F3  | **`load` is convoluted.** It catches the error of `raise_if_failed` to wrap it in another `RuntimeError`, then tests `failure is not None or frame is None`.                                                                                                                                                                                                 | **[reading]**  |
+| F4  | **Three checks say one thing.** `number of columns`, `column names and order` and `column types` compare the schema of the frame with the declared one. A missing column fails all three.                                                                                                                                                                    | **[reading]**  |
+| F5  | **`RawData` repeats `DatasetInfo`.** `license`, `columns` and `tasks` only return `info.<name>`, each with a docstring, an example and tests.                                                                                                                                                                                                                | **[reading]**  |
+| F6  | **COMPAS has four useless default features.** `decile_score_duplicated_0` and `priors_count_duplicated_0` equal `decile_score` and `priors_count` in every row, so an explanation splits the effect between the copies. `type_of_assessment` and `v_type_of_assessment` are constant.                                                                        | **[verified]** |
+| F7  | **The overview contradicts `feature_names`.** `show_overview` says that COMPAS has 28 features and 9 leaking ones; `feature_names` gives 19.                                                                                                                                                                                                                 | **[verified]** |
+| F8  | **Duplicated rows are silent.** Credit Card Fraud has 1,081 and FICO HELOC 587. In FICO HELOC, 588 rows have -9 in every feature. They are values of the source, but a random split puts copies in the train and test sets.                                                                                                                                  | **[verified]** |
+| F9  | **The guide does not show `split_frame`.** "Splitting a dataset" slices by hand, while the package and its example have a function for it.                                                                                                                                                                                                                   | **[reading]**  |
 
 ## 4. Target design
 
@@ -194,15 +194,15 @@ duplicates do to a split, with `frame.unique(maintain_order=True)` to drop them.
 
 ## 5. Public API after the change
 
-| Today                                                   | Target                                |
-| ------------------------------------------------------- | ------------------------------------- |
-| `DatasetInfo(license=...)`                              | `license`, `name`, `columns` required |
-| `Column()`                                              | `dtype` required                      |
-| `RawData` completes `info`                              | `RawData` requires a matching `info`  |
-| `raw.license`, `raw.columns`, `raw.tasks`               | `raw.info.license`, `.columns`, `.tasks` |
-| checks `number of columns`, `column names and order`, `column types` | one check, `columns`      |
-| no role for a column without information                | `ColumnRole.REDUNDANT`                |
-| COMPAS: 19 default features                             | 15                                    |
+| Today                                                                | Target                                   |
+| -------------------------------------------------------------------- | ---------------------------------------- |
+| `DatasetInfo(license=...)`                                           | `license`, `name`, `columns` required    |
+| `Column()`                                                           | `dtype` required                         |
+| `RawData` completes `info`                                           | `RawData` requires a matching `info`     |
+| `raw.license`, `raw.columns`, `raw.tasks`                            | `raw.info.license`, `.columns`, `.tasks` |
+| checks `number of columns`, `column names and order`, `column types` | one check, `columns`                     |
+| no role for a column without information                             | `ColumnRole.REDUNDANT`                   |
+| COMPAS: 19 default features                                          | 15                                       |
 
 Unchanged: the functions of `xaidata.datasets`, the methods of `BaseDataset`, `feature_names`,
 `target_names`, `replace_missing_values`, the modules of `xaidata.utils` and the Parquet files.
@@ -212,13 +212,13 @@ Unchanged: the functions of `xaidata.datasets`, the methods of `BaseDataset`, `f
 One branch and one pull request per step, stacked where a step needs the previous one (`CLAUDE.md`).
 Each step updates the docstrings, the guide (with its Properties tables) and the tests.
 
-| Step | Branch                            | Change                                  | Findings | Breaking | After |
-| ---- | --------------------------------- | --------------------------------------- | -------- | -------- | ----- |
-| 1    | `refactor/complete-declarations`  | §4.1                                    | F1, F2   | yes      |       |
-| 2    | `refactor/one-columns-check`      | §4.2                                    | F3, F4   | yes      | 1     |
-| 3    | `refactor/remove-info-shortcuts`  | §4.3                                    | F5       | yes      | 1     |
-| 4    | `feat/redundant-role`             | §4.4, the COMPAS docstring              | F6, F7   | yes      |       |
-| 5    | `feat/report-duplicated-rows`     | §4.5                                    | F8, F9   | no       |       |
+| Step | Branch                           | Change                     | Findings | Breaking | After |
+| ---- | -------------------------------- | -------------------------- | -------- | -------- | ----- |
+| 1    | `refactor/complete-declarations` | §4.1                       | F1, F2   | yes      |       |
+| 2    | `refactor/one-columns-check`     | §4.2                       | F3, F4   | yes      | 1     |
+| 3    | `refactor/remove-info-shortcuts` | §4.3                       | F5       | yes      | 1     |
+| 4    | `feat/redundant-role`            | §4.4, the COMPAS docstring | F6, F7   | yes      |       |
+| 5    | `feat/report-duplicated-rows`    | §4.5                       | F8, F9   | no       |       |
 
 Step 1 comes first: it is the largest, and steps 2 and 3 are smaller once it is done. Steps 4 and 5
 are independent.
