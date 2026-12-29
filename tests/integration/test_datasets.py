@@ -29,6 +29,25 @@ if TYPE_CHECKING:
 
 CONTENT = b"x,y\n1,0\n"
 
+# A Parquet file of one row with one changed byte, which makes ``polars`` panic. If a release of
+# ``polars`` stops panicking on it, replace it or remove the tests that use it.
+PANIC_PARQUET = bytes.fromhex(
+    "504152311504151015104c15021500000001000000000000001500151015102c1516151015061506000002000000"
+    "02010003150419350006101918017815001602165c165c26322608001504151015104c1502150000000000000000"
+    "0000001500151015102c150215101506150600000200000002010003150419350006101918017915001602165c16"
+    "5c26be0126940100191c1632153216000000191c16be011532160000001502193c4804726f6f7415040015042502"
+    "1801780015042502180179001602191c192c268e011c150419350006101918017815001602165c165c2632260800"
+    "16a402151400269a021c150419350006101918017915001602165c165c26be012694010016b80215160016b80116"
+    "02260816b801140000191c180c4152524f573a736368656d6118e8012f2f2f2f2f36594141414145414141413876"
+    "2f2f2f78514141414145414145414141414b414173414341414b414151412b502f2f2f7777414141414941416741"
+    "4141414541414941414141304141414142414141414d442f2f2f3867414141414541414141416741414141424167"
+    "414141414141414c6a2f2f2f3941414141414151414141414541414142354141414137502f2f2f7a674141414167"
+    "414141414741414141414543414141514142494142414151414245414341414141417741414141414150542f2f2f"
+    "39414141414141514141414167414351414541416741415141414148674100184e506f6c6172732028707974686f"
+    "6e292076657273696f6e20322e322e3020286275696c642030386232383134636536333836633065666530666561"
+    "35313239313233353366343261386237623629192c1c00001c000000cb01000050415231"
+)
+
 NOTICE = (
     "The license and the other information given here may be inaccurate or out of date: "
     "check the original source, and that its terms allow your use case."
@@ -240,14 +259,58 @@ def test_check_damaged_file(tmp_path: Path) -> None:
     assert [result.name for result in dataset.check().results] == ["readable file"]
 
 
-@pytest.mark.skipif(
+needs_permissions = pytest.mark.skipif(
     not hasattr(os, "geteuid") or os.geteuid() == 0, reason="needs file permissions"
 )
+
+
+@needs_permissions
 def test_check_file_without_permission(tmp_path: Path) -> None:
     dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
     dataset.download()
     dataset.cache_path.chmod(0)
     assert not dataset.check().passed
+
+
+@needs_permissions
+def test_load_file_without_permission(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
+    dataset.download()
+    dataset.cache_path.chmod(0)
+    with pytest.raises(RuntimeError, match=r"parquet: PermissionError.*call download"):
+        dataset.load()
+
+
+def test_panic_parquet_file_panics(tmp_path: Path) -> None:
+    path = tmp_path / "data.parquet"
+    path.write_bytes(PANIC_PARQUET)
+    with pytest.raises(pl.exceptions.PanicException, match=r".+"):
+        pl.read_parquet(path)
+
+
+def test_check_file_that_makes_polars_panic(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
+    dataset.path.mkdir(parents=True)
+    dataset.cache_path.write_bytes(PANIC_PARQUET)
+    assert [result.detail for result in dataset.check().results] == [
+        "cannot read data-v1-31b1ab2d.parquet: PanicException"
+    ]
+
+
+def test_load_file_that_makes_polars_panic(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
+    dataset.path.mkdir(parents=True)
+    dataset.cache_path.write_bytes(PANIC_PARQUET)
+    with pytest.raises(RuntimeError, match=r"parquet: PanicException.*call download"):
+        dataset.load()
+
+
+def test_load_truncated_file(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
+    dataset.download()
+    dataset.cache_path.write_bytes(dataset.cache_path.read_bytes()[:-10])
+    with pytest.raises(RuntimeError, match=r"readable file: cannot read .*call download"):
+        dataset.load()
 
 
 def test_load_sorts_the_rows_of_the_file(tmp_path: Path) -> None:

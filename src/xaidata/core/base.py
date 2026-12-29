@@ -93,6 +93,9 @@ class BaseDataset(ABC):
     by an old Parquet file. A child class increments ``info.version``
     when the frame it builds from the same files changes.
 
+    ``load`` also rejects a file that cannot be read, and ``check``
+    reports it.
+
     ``download`` does not save, and ``load`` rejects, a frame that does
     not pass ``xaidata.core.check.check_frame``: it does not have the
     columns and types of ``info.columns``, has no row, has a null or a
@@ -271,22 +274,21 @@ class BaseDataset(ABC):
 
         Raises:
             RuntimeError: if the dataset is not on the disk, or if its
-                Parquet file cannot be read or does not pass the checks of
-                ``download``, which the message names.
+                Parquet file does not pass ``check``: it cannot be read
+                (damaged, without permission, ...) or its data does not pass
+                the checks of ``download``. The message names every failed
+                check.
         """
-        if not self.is_downloaded():
-            msg = f"The dataset {self.info.name!r} is not in {self.path}: call download first"
-            raise RuntimeError(msg)
+        report, frame = self._read_cache()
+        failure = None
         try:
-            frame = pl.read_parquet(self.cache_path)
-        except pl.exceptions.PolarsError as error:
-            msg = f"Cannot read {self.cache_path}: call download(force=True) to build it again"
-            raise RuntimeError(msg) from error
-        try:
-            check_frame(frame, self.info).raise_if_failed()
+            report.raise_if_failed()
         except RuntimeError as error:
-            msg = f"{self.cache_path}: {error}: call download(force=True) to build it again"
-            raise RuntimeError(msg) from error
+            failure = error
+        # There is no frame only if the check "readable file" failed.
+        if failure is not None or frame is None:
+            msg = f"{self.cache_path}: {failure}: call download(force=True) to build it again"
+            raise RuntimeError(msg) from failure
         return RawData(frame, self.info)
 
     def check(self) -> CheckReport:
@@ -295,9 +297,9 @@ class BaseDataset(ABC):
 
         The first result, ``readable file``, says if the file can be
         read. The others are the ones of
-        ``xaidata.core.check.check_frame``, which ``download`` and
-        ``load`` run too. A file that cannot be read gives a report with
-        the first result only.
+        ``xaidata.core.check.check_frame``, which ``download`` runs too.
+        A file that cannot be read gives a report with the first result
+        only. ``load`` refuses exactly what this report says failed.
 
         Returns:
             The report. Nothing is raised for data that does not pass.
@@ -316,18 +318,7 @@ class BaseDataset(ABC):
 
             ```
         """
-        if not self.is_downloaded():
-            msg = f"The dataset {self.info.name!r} is not in {self.path}: call download first"
-            raise RuntimeError(msg)
-        try:
-            frame = pl.read_parquet(self.cache_path)
-        except (OSError, pl.exceptions.PolarsError) as error:
-            # The message of the error is not used: it can show a value of the data.
-            detail = f"cannot read {self.cache_path.name}: {type(error).__name__}"
-            result = CheckResult("readable file", passed=False, detail=detail)
-            return CheckReport(self.info.name, (result,))
-        report = check_frame(frame, self.info)
-        return replace(report, results=(CheckResult("readable file", passed=True), *report.results))
+        return self._read_cache()[0]
 
     def fetch(self, *, download: bool = True, progress: bool = True) -> RawData:
         r"""Load the dataset, after downloading it if it is not
@@ -354,6 +345,41 @@ class BaseDataset(ABC):
         if download:
             self.download(progress=progress)
         return self.load()
+
+    def _read_cache(self) -> tuple[CheckReport, pl.DataFrame | None]:
+        r"""Read the Parquet file and check its data.
+
+        It is the only way the file is read, so ``load`` refuses exactly
+        what ``check`` reports as failed.
+
+        Returns:
+            The report, whose first result is ``readable file``, and the
+                frame, ``None`` if the file cannot be read.
+
+        Raises:
+            RuntimeError: if the dataset is not on the disk.
+
+        Example:
+            ```pycon
+            >>> from xaidata.datasets import get_dataset_class
+            >>> report, frame = get_dataset_class("fico_heloc")()._read_cache()  # doctest: +SKIP
+
+            ```
+        """
+        if not self.is_downloaded():
+            msg = f"The dataset {self.info.name!r} is not in {self.path}: call download first"
+            raise RuntimeError(msg)
+        try:
+            frame = pl.read_parquet(self.cache_path)
+        # A damaged file can make ``polars`` panic, which is not an ``Exception``.
+        except (OSError, pl.exceptions.PolarsError, pl.exceptions.PanicException) as error:
+            # The message of the error is not used: it can show a value of the data.
+            detail = f"cannot read {self.cache_path.name}: {type(error).__name__}"
+            result = CheckResult("readable file", passed=False, detail=detail)
+            return CheckReport(self.info.name, (result,)), None
+        report = check_frame(frame, self.info)
+        results = (CheckResult("readable file", passed=True), *report.results)
+        return replace(report, results=results), frame
 
     @abstractmethod
     def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
