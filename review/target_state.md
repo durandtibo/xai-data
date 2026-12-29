@@ -1,400 +1,347 @@
 # `xaidata`: target state and the changes to reach it
 
 This document describes the design that `xaidata` should have, then the changes to make to the
-current implementation (`main`, `9598bca`) to get there. It replaces the previous version, whose plan
-(#51 to #62) is merged. The aim is a small package that is easy to maintain: **one kind of dataset,
-one place for what is declared, one implementation of the checks that both enforces and reports
-them**. Breaking changes are accepted, and the future state is more important than the past one.
+current implementation (`main`, `cee79fb`) to get there. It replaces the previous version, whose plan
+(#66 to #72) is merged. The aim is a small package that is easy to maintain: **one kind of dataset,
+one place for what is declared, one path that reads and checks the data**. Breaking changes are
+accepted, and the future state is more important than the past one.
 
-It adds three features: a `check` method that shows with `rich` whether the data is the one that the
-dataset declares, a canonical order of the rows with a seeded shuffle, and weekly tests that compare
-the sources of a dataset that has several of them.
+The overall design is sound and is kept. What remains is to make its properties hold in the cases
+where they do not today: a damaged file, an error that shows values, a declaration that is silently
+misread, and a default that gives leaking features to a model.
 
-Evidence comes from probes and a throw-away prototype run on 2026-12-28 on `main` and on the real
-downloads (scripts kept outside the repository). Items marked **[verified]** were reproduced;
-**[reading]** comes from the code. This document changes nothing in `src`, `tests` or `docs`. On
-`9598bca`, the 574 unit and integration tests pass with 100% coverage, the 27 download tests pass,
-and `ruff`, `ty` and `lint-imports` report nothing.
+Evidence comes from probes run on 2026-12-28 on `main` (scripts kept outside the repository). Items
+marked **[verified]** were reproduced; **[reading]** comes from the code. This document changes
+nothing in `src`, `tests` or `docs`. On `cee79fb`, the 654 unit and integration tests pass with 100%
+coverage, the 30 download tests pass, and `ruff`, `ty` and `lint-imports` report nothing.
 
 ## 1. Properties of the package
 
-`xaidata` downloads popular tabular datasets used in explainable AI papers, and returns each one as
-its source gives it, in a canonical row order, with what is declared about its columns. Every design choice below exists to
-make one of these properties true **by construction**, not by the discipline of each dataset.
+`xaidata` downloads popular tabular datasets used in explainable AI (XAI) papers, and returns each
+one as its source gives it, in a canonical row order, with what is declared about its columns. Every
+design choice below exists to make one of these properties true **by construction**, not by the
+discipline of each dataset.
 
-| Property                 | Statement                                                                                                                                                             | Enforced by                        | Today       |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ----------- |
-| Raw                      | The values are the ones of the source. A derived column exists only if it is what the dataset is known as.                                                            | `read`, the pinned fingerprints    | yes         |
-| Canonical order          | The rows of a `RawData` are sorted by all its columns, so the same rows in any order give equal objects.                                                              | `RawData`                          | no (F7)     |
-| Reproducible shuffle     | A random order comes from an explicit seed only: the same data and seed give the same order.                                                                          | `shuffle_rows`                     | no (F8)     |
-| One name, one frame      | A dataset name and version give one frame. Sources that give different rows are different datasets.                                                                   | cache name, `RawData`              | yes         |
-| Pinned                   | Every downloaded file, of the package or of its tests, is checked against a SHA-256 digest.                                                                           | `RemoteFile`, `download_file`      | yes         |
-| Contained                | Nothing is written outside the data directory, whatever the name of a dataset or of a file.                                                                           | `DatasetInfo`, `RemoteFile`        | yes         |
-| Declared, not guessed    | Types, roles, levels, positive classes and missing codes are written in the code. A column that declares nothing is `unknown`.                                        | `Column`                           | yes         |
-| Declared once            | Everything about a column is in its `Column`, and everything derived from it is computed by one implementation.                                                       | `Column`, `DatasetInfo`            | yes         |
-| Consistent declarations  | A declaration that contradicts itself or its frame raises when it is created.                                                                                         | `Column`, `DatasetInfo`, `RawData` | yes         |
-| One set of checks        | What `download` and `load` refuse is exactly what `check` reports as failed.                                                                                          | `check_frame`                      | no (F1)     |
-| Verifiable               | A user can ask at any time whether the data passes the checks, and gets one line per check, passed or failed. Asking changes nothing and raises nothing for bad data. | `check`                            | no (F1)     |
-| Complete report          | A failure does not hide another one: every check runs, and a check that cannot run fails.                                                                             | `check_frame`                      | no (F2)     |
-| No value shown           | A check report, its error and a `repr` give names, types and counts, never a value of the data.                                                                       | review, tests                      | yes         |
-| Cross-checked sources    | When a dataset has several independent sources, a weekly test says if they still give the same data.                                                                  | `tests/downloads/`                 | no (F4)     |
-| Offline after download   | A downloaded dataset is loaded and checked without the network, and `download=False` never uses it.                                                                   | `BaseDataset`                      | yes         |
-| No partial file          | The Parquet file is moved in place once complete and checked.                                                                                                         | `BaseDataset`                      | yes         |
-| Parquet only             | The data directory holds Parquet files. The files of the source are deleted once converted.                                                                           | `BaseDataset`                      | yes         |
-| Visible downloads        | An interactive session shows the progress on the standard error, and `progress=False` turns it off.                                                                   | `download_file`                    | yes         |
-| Immutable declarations   | `DatasetInfo`, `Column` and the check reports are frozen, and the columns are a read-only mapping.                                                                    | dataclasses, `FrozenDict`          | yes         |
-| Light                    | Importing the package imports no optional library, and a plain install loads every dataset.                                                                           | lazy imports, package checks       | yes         |
-| Extensible               | A new dataset is one class with `info`, `files` and `read`. It gets `check` for free.                                                                                 | `BaseDataset`, the registry        | yes         |
-| Separated                | What builds a dataset is in `core`, the datasets are in `datasets`, and `core` never imports `datasets`.                                                              | import-linter                      | yes         |
-| Early, clear errors      | A wrong class or object fails before any download. An error names the dataset, the column and what to do.                                                             | constructors                       | partly (F3) |
-| Documented configuration | The data directory comes from the argument, else `XAI_DATA_DIR`, else the `.env` file, else the default.                                                              | `get_data_dir`                     | yes         |
-| Honest about licenses    | `license` states only what the source declares, and the user is given the page of the original source.                                                                | `DatasetInfo`, integration tests   | yes         |
+### 1.1 Safe by default
 
-Not guaranteed, and documented as such:
+This property is the one that the others serve when a user passes no option.
 
-- **The correctness of the declarations.** Types and roles are a judgement.
-- **The values of a file on the disk.** `check` verifies the shape, the columns, the types, the
-  targets and the levels. A changed value that keeps them is not seen; `download(force=True)` builds
-  the file again from the pinned source.
-- **That a second source is right.** Two sources that agree can both be copies of one wrong file.
-- **The availability of a source.** A file that moves or changes makes the download fail.
+| Property        | Statement                                                                                                                                                  | Enforced by                 | Today           |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | --------------- |
+| Safe by default | A call without options uses only verified data, gives no leaking feature and shows no value in an error or a `repr`. Anything less safe is asked for explicitly. | the defaults of each function | partly (F3, F4, F7) |
+
+It has three deliberate exceptions, where another property wins. Each one is stated in the guide and
+in the docstrings of the datasets that it affects:
+
+- **Sensitive columns are features** (`sex`, `race`, `age` and `age_cat` of COMPAS). Fairness and
+  explanation studies need them, and leaving them out does not remove their proxies.
+  `exclude_roles=("sensitive",)` leaves them out.
+- **The rows are sorted, not shuffled,** so a split by slicing is biased (the first 1000 rows of
+  FICO HELOC are all `Good`). A default shuffle would need a hidden seed. `shuffle_rows` comes first.
+- **Codes of missing values stay in the frame** (-7, -8 and -9 of FICO HELOC look like numbers),
+  because the values are the ones of the source. `replace_missing_values` replaces them.
+
+`show_summary` is an explicit request to describe the data: it gives ranges and target counts, so it
+is not covered by this property.
+
+### 1.2 The data
+
+| Property              | Statement                                                                                                        | Enforced by                     | Today       |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------- | ----------- |
+| Raw                   | The values are the ones of the source. A derived column exists only if it is what the dataset is known as.       | `read`, the pinned fingerprints | yes         |
+| Canonical order       | The rows of a `RawData` are sorted by all its columns, so the same rows in any order give equal objects.         | `RawData`                       | yes         |
+| Reproducible shuffle  | A random order comes from an explicit seed only: the same data and seed give the same order.                     | `shuffle_rows`                  | yes         |
+| One name, one frame   | A dataset name and version give one frame. No option of a dataset changes it: a variant is another dataset.      | cache name, `BaseDataset`       | partly (F8) |
+| Pinned                | Every downloaded file, of the package, of a user's dataset or of a test, is checked against a SHA-256 digest.    | `RemoteFile`, `download_file`   | yes         |
+| Cross-checked sources | When a dataset has a second independent source, a weekly test says if both still give the same data.             | `tests/downloads/`              | yes         |
+
+### 1.3 The declarations
+
+| Property                | Statement                                                                                                              | Enforced by                        | Today       |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ----------- |
+| Declared, not guessed   | Types, roles, levels, positive classes and missing codes are written in the code. An undeclared column is `unknown`.   | `Column`                           | yes         |
+| Declared once           | Everything about a column is in its `Column`, and everything derived from it is computed by one implementation.        | `Column`, `DatasetInfo`            | yes         |
+| Consistent declarations | A declaration that is contradictory or of the wrong type raises when it is created. It is never silently reinterpreted. | `Column`, `DatasetInfo`, `RawData` | partly (F6) |
+| Safe features           | The features that a user gets by default do not contain a column declared as leaking the target.                        | `DatasetInfo.feature_names`        | no (F7)     |
+| Honest about licenses   | `license` states only what the source declares, and the user is given the page of the original source.                  | `DatasetInfo`, integration tests   | yes         |
+| Immutable declarations  | `DatasetInfo`, `Column` and the check reports are frozen and hashable.                                                  | dataclasses, `FrozenDict`          | partly (F10) |
+
+### 1.4 Verification and errors
+
+| Property                | Statement                                                                                                      | Enforced by                     | Today       |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------- | ----------- |
+| One set of checks       | What `load` refuses is exactly what `check` reports as failed.                                                 | one method that reads and checks | partly (F2) |
+| Failures are not crashes | A file that cannot be read gives a `RuntimeError` from `load` and a failed report from `check`.               | the same method                 | no (F1, F2) |
+| Complete report         | A failure does not hide another one: every check runs, and a check that cannot run fails.                      | `check_frame`                   | yes         |
+| No value shown          | A report, a `repr` and an error raised by `xaidata` give names, types and counts, never a value of the data.   | `describe_dtype`, `download`    | no (F3, F4) |
+| Actionable errors       | An error names the dataset and what to do, and what it says to do is possible from the function that was called. | `BaseDataset`, the registry     | partly (F5, F11) |
+
+### 1.5 The disk, the network and the installation
+
+| Property                 | Statement                                                                                        | Enforced by                 | Today |
+| ------------------------ | ------------------------------------------------------------------------------------------------ | --------------------------- | ----- |
+| Contained                | Nothing is written outside the data directory, whatever the name of a dataset or of a file.      | `DatasetInfo`, `RemoteFile` | yes   |
+| Offline after download   | A downloaded dataset is loaded and checked without the network, and `download=False` never uses it. | `BaseDataset`            | yes   |
+| No partial file          | The Parquet file is moved in place once complete and checked.                                    | `BaseDataset`               | yes   |
+| Parquet only             | After a download, its directory holds no file of the source.                                     | `BaseDataset`               | yes   |
+| Visible downloads        | An interactive session shows the progress on the standard error, and `progress=False` turns it off. | `download_file`          | yes   |
+| Configurable directory   | The data directory is the argument, else `XAI_DATA_DIR`, else the `.env` file, else the default. | `get_data_dir`              | yes   |
+| Light                    | Importing the package imports no optional library, and a plain install loads every dataset.      | lazy imports, package checks | yes  |
+| Extensible               | A new dataset is one class with `info`, `files` and `read`. It gets the checks for free.         | `BaseDataset`, the registry | yes   |
+| Layered                  | `datasets` uses `core`, which uses `utils`, never the reverse.                                   | import-linter               | yes   |
+
+### 1.6 Not guaranteed, and documented as such
+
+- **The correctness of the declarations.** Types and roles, including `leakage`, are a judgement.
+- **The values of a file on the disk.** A changed value that keeps the shape, types, targets and
+  levels is not seen. `force=True` builds the file again from the pinned source.
+- **That every damaged file is reported.** The Parquet reader of `polars` can abort the process on a
+  corrupted file, and Python cannot catch it (**[verified]**, decision D4).
+- **That a second source is right.** Two sources can be copies of one wrong file.
+- **The availability of a source.**
+- **The messages of the code of a dataset.** `read` of a user's dataset raises what it raises, apart
+  from the errors of `polars`, which `download` replaces.
+- **That a default is fair or fit for a model.** See the exceptions of §1.1.
 - **The immutability of the frame.** `RawData` does not copy it.
-- **The order of the source.** It is not kept. A sorted frame can be ordered by its target, so shuffle
-  it before taking a split or a batch in order.
+- **The order of the source.** It is not kept.
 - **Splits, encodings and tensors.** They depend on the model and the experiment.
 
 ## 2. Constraints
 
-1. **Simple and easy to maintain.** The checks stay one function in one module. No check framework,
-   no plugin, no severity level.
+1. **Simple and easy to maintain.** No new layer, class hierarchy, check framework or plugin. A step
+   that adds a concept must remove more than it adds, or fix a property of §1.
 2. **Breaking changes are fine.** The package is not published on PyPI: no alias, no deprecation.
 3. **No new dependency.** `coola`, `polars` and `rich`, plus the `dotenv` extra.
-4. **A second source costs the user nothing.** It is test data: the package does not download it.
-5. **Adding a dataset stays cheap.** It needs no code for its checks.
+4. **Adding a dataset stays cheap.** It needs no code for its checks, errors or download.
 
 ## 3. What differs today
 
-| #   | Finding                                                                                                                                                                                                        | Status         |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| F1  | **No way to verify the data.** `check_frame` runs inside `download` and `load` only. It returns nothing, so a user cannot see what was verified.                                                               | **[reading]**  |
-| F2  | **The first failure hides the others.** A frame with a wrong row count, a wrong type and a null target reports the row count only.                                                                             | **[verified]** |
-| F3  | **`load` hides the reason.** Every failed check becomes "... is out of date: call download(force=True)". The check that failed is only in `__cause__`.                                                         | **[verified]** |
-| F4  | **One source per dataset, never compared.** The download tests compare each dataset with literals recorded from its own source. Three of the four datasets have a second copy that gives the same data (§5.1). | **[verified]** |
-| F5  | **Outdated statement.** `datasets/credit.py` says that the OpenML copy (dataset 1597) hides the `Time` column. Its Parquet file has it, with the same 284807 rows and values in the same order.                | **[verified]** |
-| F6  | **`check_info` will be ambiguous.** `BaseDataset.check_info` validates the class declaration. Next to a `check` of the data, the two names are easy to confuse.                                                | **[reading]**  |
-| F7  | **The order of the rows changes the result of a comparison.** Two `RawData` with the same rows in another order are not equal, and the frame of a dataset depends on the order of the file of its source.      | **[reading]**  |
-| F8  | **No reproducible shuffle.** A user writes their own, with or without a seed.                                                                                                                                  | **[reading]**  |
+| #   | Finding                                                                                                                                                                                                                                                                                                                   | Status        |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| F1  | **A damaged file can crash `load` and `check`.** Some corrupted Parquet files make `polars` raise a `PanicException`, which is not a subclass of `Exception` nor of `PolarsError` (2 of 400 random damages of a small file). Neither method catches it, although `check` promises to raise nothing for bad data.          | **[verified]** |
+| F2  | **`load` and `check` read the file in two ways.** `check` catches `OSError` and `PolarsError`; `load` catches `PolarsError` only, so a file without permission raises a `PermissionError` from `load` and a failed report from `check`. The "is it downloaded" test is also written twice.                                 | **[verified]** |
+| F3  | **A failed `download` can show values.** The errors of `read` are the ones of `polars`, which quote the values: `conversion from str to i64 failed ... ["secret-value"]`. For COMPAS these can be dates of birth.                                                                                                          | **[verified]** |
+| F4  | **`RawData` errors show the categories of an enum**, which can be values of the data: `has the type Enum(categories=['secret']), but String is declared`. `check` counts them instead, for this reason.                                                                                                                    | **[verified]** |
+| F5  | **`fetch` cannot do what its error says.** A stale or damaged file raises "call `download(force=True)`", but `fetch` and `fetch_dataset`, the main entry point, have no `force`: the user has to find the class.                                                                                                           | **[reading]**  |
+| F6  | **A string is read as a collection.** `Column(missing_codes="-9")` silently declares the codes `'-'` and `'9'`. `feature_names(types="numerical")` raises `'n' is not a valid ColumnType`.                                                                                                                                 | **[verified]** |
+| F7  | **Leaking columns are features by default.** `feature_names()` of COMPAS returns 28 columns, 9 of which are declared `leakage` (`is_recid`, `r_charge_degree`, ...). A model trained on the default features is meaningless, and its explanation too.                                                                        | **[verified]** |
+| F8  | **The class docstring invites a cache collision.** It says that "the options specific to a dataset are arguments of its constructor", but the name of the Parquet file does not depend on them. No dataset of the package has an option.                                                                                   | **[reading]**  |
+| F9  | **`download_file` compares digests with their case.** An upper-case digest of the right file is refused. `RemoteFile` lowers it, a direct caller does not.                                                                                                                                                                 | **[verified]** |
+| F10 | **`DatasetInfo` is frozen but not hashable:** `unhashable type: 'FrozenDict'`.                                                                                                                                                                                                                                             | **[verified]** |
+| F11 | **`register_dataset` accepts a class that cannot be built** (one without `read`): the error comes at the first use. A class that is not a dataset raises an `AttributeError`.                                                                                                                                               | **[verified]** |
+| F12 | **No loading example at the entrance.** Neither `README.md` nor `get_started.md` shows how to load a dataset.                                                                                                                                                                                                              | **[reading]**  |
 
-What is already right and must not regress: raw values; one Parquet file per dataset; SHA-256
-checks, retries and atomic writes of `download_file`; checks before saving and after loading; the
-fingerprints of the download tests; the frozen declarations; the registry; lazy imports.
+What is already right and must not regress: raw values; one Parquet file per dataset; SHA-256 checks,
+retries and atomic writes of `download_file`; the six checks and their report; the canonical order
+and `shuffle_rows`; the frozen declarations; the registry; the comparison with second sources; lazy
+imports.
 
-The rest of the package (`info.py`, `missing.py`, the other modules of `utils/`, the registry, the
-layout) was reviewed and needs no design change.
+`core/display.py`, `core/missing.py`, `core/data_dir.py`, `utils/csv.py`, `utils/rows.py`, the four
+declarations of datasets and the layout need no design change. The workflows other than
+`ci-downloads.yaml`, `.make/` and `dev/` were not reviewed.
 
 ## 4. Target design
 
 ```text
-                      check_frame(frame, info) -> CheckReport
-                          |                |              |
-          download, load  |                |              |  RawData.check()
-          report.raise_if_failed()         |              |
-                                BaseDataset.check()       |
-                                           |              |
-                                           v              v
-                                      report.show()   ->  rich table, ✓ / ✗
+fetch_dataset(name, force=...) -> get_dataset_class(name)(data_dir).fetch(force=...)
+                                       |
+                    download(force) ---+--- load()                      check()
+                          |                   |                            |
+                    read(paths)               +------ _read_cache() ------+
+                          |                              |
+                    check_frame(frame, info)     readable file + check_frame
+                          |                              |
+                    Parquet file                 (CheckReport, frame or None)
+                                              load: raise or RawData    check: report
 ```
 
-One function produces the results. `download` and `load` raise on them, and `check` shows them.
+The architecture does not change. `BaseDataset` gets one private method that is the only way to read
+the Parquet file.
 
-### 4.1 The report
+### 4.1 One path to read the data (F1, F2)
 
-In `core/check.py`:
+In `core/base.py`:
 
 ```python
-@dataclass(frozen=True)
-class CheckResult:
-    name: str  # "rows", "column types", ...
-    passed: bool
-    detail: str = ""  # what was found, and what was expected if it failed
+def _read_cache(self) -> tuple[CheckReport, pl.DataFrame | None]:
+    if not self.is_downloaded():
+        msg = f"The dataset {self.info.name!r} is not in {self.path}: call download first"
+        raise RuntimeError(msg)
+    try:
+        frame = pl.read_parquet(self.cache_path)
+    except (OSError, pl.exceptions.PolarsError, pl.exceptions.PanicException) as error:
+        ...  # a report with the failed result "readable file", and no frame
+    ...  # "readable file" passed, followed by the results of check_frame
 
 
-@dataclass(frozen=True)
-class CheckReport:
-    dataset: str | None
-    results: tuple[CheckResult, ...]
-
-    @property
-    def passed(self) -> bool: ...
-    def raise_if_failed(self) -> None: ...  # RuntimeError with every failed result
-    def show(self, *, console: Console | None = None) -> None: ...
+def check(self) -> CheckReport:
+    return self._read_cache()[0]
 
 
-def check_frame(frame: pl.DataFrame, info: DatasetInfo) -> CheckReport: ...
+def load(self) -> RawData:
+    report, frame = self._read_cache()
+    if frame is None or not report.passed:
+        ...  # RuntimeError with the path, the failed results and "use force=True"
+    return RawData(frame, self.info)
 ```
 
-`check_frame` always returns these results, in this order:
+The error of `load` is the same for an unreadable and a stale file. `pl.exceptions.PanicException`
+is the class that is raised (**[verified]**). The reader still prints its own panic message on the
+standard error.
 
-| Check                  | Passes if                                                                              |
-| ---------------------- | -------------------------------------------------------------------------------------- |
-| rows                   | there is at least one row, and `info.num_rows` rows if it is declared                  |
-| number of columns      | the frame has as many columns as `info.columns`                                        |
-| column names and order | the names are the ones of `info.columns`, in their order                               |
-| column types           | each declared column is present with its `dtype`                                       |
-| targets                | each target is present, without null and without `NaN`                                 |
-| levels                 | each column with `levels` is present, with no value outside them and the missing codes |
+### 4.2 Errors without values (F3, F4)
 
-- The checks are independent: each one runs on its own, whatever the others gave. A column that is
-  missing or of another type fails the checks that need it, instead of raising.
-- A detail has names, types and counts, never a value of the data.
-- A new check is one private function and one line of `check_frame`.
+- `download` replaces a `polars.exceptions.PolarsError` of `read` by a `RuntimeError` that names the
+  dataset and the class of the error, raised `from None`. A dataset author who needs the values calls
+  `read` on the files (decision D3).
+- `utils/dtype.py` gets `describe_dtype(dtype) -> str`, which writes an enum as
+  `Enum of 2 categories`. `check_frame` and the errors of `RawData` use it.
+- The error of `Column` for the levels of a `pl.Enum` gives the refused levels, not the categories.
 
-### 4.2 `check`
+### 4.3 Strict declarations (F6, F9, F10, F11)
+
+- `levels`, `missing_codes`, `roles`, `types` and `exclude_roles` must be tuples, checked with
+  `coola.validation.validate_isinstance`, as `DatasetInfo.targets` is today. One rule for every
+  collection of a declaration.
+- `download_file` lowers `sha256` before it compares it.
+- `FrozenDict` has a `__hash__`, so `DatasetInfo` is hashable.
+- `register_dataset` raises a `TypeError` for an object that is not a subclass of `BaseDataset` or
+  that is abstract.
+
+### 4.4 `force` (F5)
 
 ```python
->>> report = get_dataset_class("fico_heloc")().check()  # doctest: +SKIP
->>> report.show()  # doctest: +SKIP
->>> report.passed  # doctest: +SKIP
-True
+fetch_dataset(name, *, data_dir=None, download=True, force=False, progress=True)
+BaseDataset.fetch(*, download=True, force=False, progress=True)
 ```
 
-- `BaseDataset.check()` reads the Parquet file and checks it against `cls.info`. It downloads and
-  writes nothing. It adds a first result, **readable file**: a damaged file gives a failed report
-  with this result only. A dataset that is not downloaded raises `RuntimeError`, as `load` does,
-  because there is nothing to check.
-- `RawData.check()` is `check_frame(self.frame, self.info)`, for a frame that is already in memory,
-  for example after a change in place. For a `RawData` built by hand, `info` is completed from the
-  frame, so only what the caller declared is really verified.
-- `load` raises with the failed results in its message, for example
-  `... does not pass the checks (rows: 100, expected 10,459): call download(force=True)` (F3).
+`force=True` downloads and builds the Parquet file again, as `download` does. With `download=False`
+it is a `ValueError`. Nothing is rebuilt without being asked: a silent repair would hide that a file
+was damaged and could download 150 MB.
 
-### 4.3 Display
-
-`display.py` gets `make_check_report(report) -> Group`, used by `CheckReport.show`, like
-`make_summary`. A passed check has a green `✓` and a failed one a red `✗`, so the result does not
-depend on the colors. The title gives the number of passed checks. The prototype, on a FICO frame cut
-to 100 rows without `MaxDelqEver` (**[verified]**; the title is left out and
-the names are the ones of §4.1):
-
-```text
-┏━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃   ┃ check                  ┃ detail                                 ┃
-┡━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
-│ ✗ │ rows                   │ 100, expected 10,459                   │
-│ ✗ │ number of columns      │ 23, expected 24                        │
-│ ✗ │ column names and order │ missing ['MaxDelqEver'], unexpected [] │
-│ ✗ │ column types           │ MaxDelqEver: None, expected Int64      │
-│ ✓ │ targets                │                                        │
-│ ✓ │ levels                 │                                        │
-└───┴────────────────────────┴────────────────────────────────────────┘
-```
-
-The details are written as `Text`, so brackets are not read as markup.
-
-### 4.4 Row order
-
-A new module, `utils/rows.py`:
+### 4.5 Features without leakage (F7)
 
 ```python
-def sort_rows(frame: pl.DataFrame) -> pl.DataFrame:
-    return frame.sort(frame.columns)
-
-
-def shuffle_rows(frame: pl.DataFrame, *, seed: int) -> pl.DataFrame:
-    rng = random.Random(seed)
-    return frame[
-        pl.Series([rng.random() for _ in range(frame.height)], dtype=pl.Float64).arg_sort()
-    ]
+def feature_names(
+    self,
+    *,
+    types: tuple[ColumnType | str, ...] | None = None,
+    exclude_roles: tuple[ColumnRole | str, ...] = (),
+    include_leakage: bool = False,
+) -> tuple[str, ...]: ...
 ```
 
-- **The order** is ascending on every column, the first column first, with the nulls first. An enum
-  sorts in the order of its categories. It needs no declaration per dataset. Rows that tie on every
-  column are identical, so the result does not depend on the order of the input.
-- **One place sorts:** `RawData.__post_init__`. It covers `load`, `fetch`, `fetch_dataset` and a
-  `RawData` built by hand, so two objects with the same rows are equal. The Parquet file keeps the
-  order of `read`. A caller who builds a `RawData` must not rely on the order of the frame that they
-  gave.
-- **Shuffling** returns a frame, not a `RawData`, which would sort it again:
+- The same on `DatasetInfo` and `RawData`. `exclude_roles` adds to what is left out, so
+  `exclude_roles=("sensitive",)` cannot bring the leaking columns back.
+- `include_leakage=True` gives today's result. The overview counts the leaking columns with it.
+- COMPAS gives 19 features instead of 28. The scores of the COMPAS tool have no role and stay.
+- The frame is unchanged: it still has every column of the source.
 
-```python
+### 4.6 Documentation (F8, F12)
+
+- The `BaseDataset` docstring replaces the sentence on constructor options by the rule "One name, one
+  frame": a variant is another class with another `name`.
+- `README.md` and `get_started.md` show the three lines that a user needs:
+
+```pycon
+>>> from xaidata.datasets import fetch_dataset
 >>> raw = fetch_dataset("fico_heloc")  # doctest: +SKIP
->>> frame = shuffle_rows(raw.frame, seed=42)  # doctest: +SKIP
+>>> features = raw.frame.select(raw.feature_names())  # doctest: +SKIP
+
 ```
 
-- `seed` is required and keyword-only. The order comes from `random.Random(seed).random()`, whose
-  sequence Python guarantees to keep, not from `DataFrame.sample`, whose generator can change with
-  `polars`.
-- The order of the columns is part of the data: the same values with other columns are not equal.
-- `replace_missing_values` keeps the order of `raw.frame`, so its rows stay aligned with it.
-- `info.version` is incremented for the four datasets, since the frame that a user gets changes.
+- The Properties section of the guide becomes the tables of §1, without the last column.
+- The three exceptions of §1.1 are stated in the guide, and in the docstrings of COMPAS (sensitive
+  columns) and FICO HELOC (sorted rows, missing codes).
 
-Effect on the real datasets (**[verified]**):
+## 5. Public API after the change
 
-| Dataset            | Rows at their position of today | Sort  | Shuffle | Identical rows |
-| ------------------ | ------------------------------- | ----- | ------- | -------------- |
-| California Housing | 1 of 20640                      | 3 ms  | 3 ms    | 0              |
-| COMPAS             | 7214 of 7214 (sorted by `id`)   | 2 ms  | 1 ms    | 0              |
-| Credit Card Fraud  | 125233 of 284807                | 32 ms | 27 ms   | 1081           |
-| FICO HELOC         | 15 of 10459                     | 1 ms  | 1 ms    | 587            |
+| Today                                                   | Target                                                    |
+| ------------------------------------------------------- | --------------------------------------------------------- |
+| `fetch_dataset(...)`, `fetch(...)` without `force`      | keyword `force`                                           |
+| `feature_names()` includes the leaking columns          | left out; `include_leakage=True` keeps them               |
+| lists accepted for `levels`, `roles`, `types`, ...      | tuples only                                               |
+| `load`: `PermissionError` or panic for a bad file       | `RuntimeError`                                            |
+| `download`: the errors of `polars` for a bad source     | `RuntimeError` without values                             |
+| `register_dataset` accepts an abstract class            | `TypeError`                                               |
+| `hash(info)` raises                                     | works                                                     |
+| none                                                    | `xaidata.utils.dtype.describe_dtype`                      |
 
-The first 1000 rows of FICO HELOC are all `Good` once sorted, against 490 `Bad` in the published file
-and 518 after `shuffle_rows(frame, seed=0)`. The guide and the docstrings say so.
+Unchanged: `list_datasets`, `get_dataset_class`, `show_overview`, `download`, `is_downloaded`,
+`check`, `RawData` and its other members, `replace_missing_values`, `sort_rows`, `shuffle_rows`, the
+content and names of the Parquet files (no new dataset version, so nothing is downloaded again).
 
-## 5. Consistency between sources
-
-### 5.1 The sources (**[verified]** on 2026-12-28)
-
-| Dataset            | Source of the package | Second source                                                                                | Compared with the package                                                                 |
-| ------------------ | --------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| California Housing | figshare archive      | [OpenML 537](https://www.openml.org/d/537), census values, derived with the same expressions | equal, same order                                                                         |
-| Credit Card Fraud  | TensorFlow bucket     | [OpenML 1597](https://www.openml.org/d/1597)                                                 | equal, same order, once `Class` is cast from text to integer                              |
-| FICO HELOC         | GitHub copy           | [OpenML 46932](https://www.openml.org/d/46932), from a Kaggle copy                           | same columns and rows, **in another order**                                               |
-| COMPAS             | ProPublica repository | none found                                                                                   | OpenML 42193 is a processed subset (5278 rows, 14 columns): another dataset, not a source |
-
-The files of the second sources, with the digests of the versions that were compared:
-
-| URL                                                            | SHA-256                                                            | Size   |
-| -------------------------------------------------------------- | ------------------------------------------------------------------ | ------ |
-| `https://data.openml.org/datasets/0000/0537/dataset_537.pq`    | `f00c21ea1819899b50b8aa79363f2df0bd1db237eeab341bb5a8d06b574989fb` | 0.4 MB |
-| `https://data.openml.org/datasets/0000/1597/dataset_1597.pq`   | `b7efcb35a428bbe22347a05d2437d9177bab07ce61e51214a17bec584ad9496d` | 73 MB  |
-| `https://data.openml.org/datasets/0004/46932/dataset_46932.pq` | `65cec2870c8bebfcd83c3923a3486155955faf5d64e3fc5b8e0ff6630eb85531` | 0.2 MB |
-
-`fetch_california_housing` of scikit-learn is not a second source: it downloads the same figshare
-file. StatLib, the original host of California Housing, did not answer (`houses.zip`, HTTP and HTTPS),
-so it was not compared. OpenML 45554 (FICO, "cleaned") has 9871 rows and is another dataset.
-
-### 5.2 The tests
-
-One module, `tests/downloads/test_consistency.py`:
-
-```python
-# name of the dataset: the file of the second source and how to read it
-SECOND_SOURCES = {
-    "california_housing": (RemoteFile(...), read_openml_houses),
-    "credit_card_fraud": (RemoteFile(...), read_openml_creditcard),
-    "fico_heloc": (RemoteFile(...), read_openml_heloc),
-}
-```
-
-- For each entry, the test fetches the dataset, downloads the second file with `download_file` and
-  its digest, converts it to the columns and types of the dataset, then asserts that
-  `RawData(second, info)` equals the dataset. The values are exact, with no tolerance, and the order
-  of the rows of a source does not matter.
-- A new dataset with a second source adds one entry and one reader.
-- **The weekly run exists:** `ci-downloads.yaml` runs `tests/downloads/` every Monday, so it picks
-  the module up. Only its header comment and `.github/GUIDELINES.md` change.
-- A failure has two causes to tell apart: a digest mismatch says that a source changed its file, an
-  assertion says that the data differs. In both cases a maintainer looks at it; the package is not
-  affected.
-
-## 6. Public API after the change
-
-| Today                                                             | Target                                                   |
-| ----------------------------------------------------------------- | -------------------------------------------------------- |
-| no way to verify                                                  | `BaseDataset.check()`, `RawData.check()`                 |
-| `check_frame` raises the first failure                            | `check_frame` returns a `CheckReport`                    |
-| none                                                              | `CheckReport`, `CheckResult`, exported by `xaidata.core` |
-| `BaseDataset.check_info()`                                        | `BaseDataset.validate_info()`                            |
-| rows in the order of the source                                   | rows sorted by all the columns                           |
-| none                                                              | `sort_rows`, `shuffle_rows` in `xaidata.utils.rows`      |
-| California Housing 1, COMPAS 3, Credit Card Fraud 1, FICO HELOC 2 | versions 2, 4, 2, 3                                      |
-| `load`: "... is out of date"                                      | the message names every failed check                     |
-
-Unchanged: `fetch_dataset`, `list_datasets`, `get_dataset_class`, `register_dataset`,
-`show_overview`, `download`, `load`, `fetch`, `is_downloaded`, `RawData` and its other members,
-`replace_missing_values` and the content of the Parquet files. The new versions change the names of
-the files, so each dataset is downloaded once more.
-
-## 7. Evidence: prototype
-
-| Check                                                                   | Result                  |
-| ----------------------------------------------------------------------- | ----------------------- |
-| The six checks of §4.1 on the four real datasets                        | all pass                |
-| Time of the six checks, per dataset                                     | 0.1 to 2.3 ms           |
-| The same on a damaged FICO frame                                        | four failures, no error |
-| The comparisons of §5.1 for California Housing, Credit Card Fraud, FICO | equal                   |
-| Sort of the four datasets after three random reorders                   | same frame              |
-| `shuffle_rows` twice with one seed, on the four datasets                | same frame              |
-
-The prototype does not cover the `CheckReport` class, the two `check` methods, or a column of another
-type in the level check.
-
-## 8. Changes to reach the target state
+## 6. Changes to reach the target state
 
 One branch and one pull request per step, stacked where a step needs the previous one (`CLAUDE.md`).
 
-| Step | Change                                                                                                                                            | Findings | Breaking | PR  |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------- | --- |
-| 1    | **Rename** `check_info` to `validate_info`.                                                                                                       | F6       | yes      | #66 |
-| 2    | **Report:** `CheckResult`, `CheckReport`; `check_frame` returns it; `download` and `load` raise from it.                                          | F2, F3   | yes      | #67 |
-| 3    | **`check`:** `BaseDataset.check`, `RawData.check`, `make_check_report`, the guide, the properties of §1 (without the last column) and the README. | F1       | no       | #68 |
-| 4    | **Canonical order:** `utils/rows.py` with `sort_rows`, the sort in `RawData`, the new versions, the fingerprints, the docstrings and the guide.   | F7       | yes      | #69 |
-| 5    | **Shuffle:** `shuffle_rows` and its documentation.                                                                                                | F8       | no       | #70 |
-| 6    | **Second sources:** `tests/downloads/test_consistency.py`, the header of `ci-downloads.yaml`, `GUIDELINES.md`.                                    | F4       | no       | #71 |
-| 7    | **Docstring** of `datasets/credit.py`.                                                                                                            | F5       | no       | #72 |
+| Step | Change                                                                                   | Findings    | Breaking | After |
+| ---- | ---------------------------------------------------------------------------------------- | ----------- | -------- | ----- |
+| 1    | **One read path:** `_read_cache`, `PanicException`, the docstrings and the guide.        | F1, F2      | yes      |       |
+| 2    | **`force`** in `fetch` and `fetch_dataset`, and the error messages that name it.         | F5          | no       | 1     |
+| 3    | **No value in errors:** `describe_dtype`, the errors of `read`, `RawData` and `Column`.  | F3, F4      | yes      | 2     |
+| 4    | **Strict declarations:** tuples, the digest, the hash, the registration.                 | F6, F9-F11  | yes      |       |
+| 5    | **Features without leakage,** the COMPAS docstring and the guide.                        | F7          | yes      | 4     |
+| 6    | **Documentation:** variant rule, loading example, properties, exceptions of §1.1.        | F8, F12     | no       | 1-5   |
 
-Steps 1 to 3 are a stack, and so are steps 4 to 6. Step 7 is independent.
-
-## 9. Tests and gates
+## 7. Tests and gates
 
 The conventions of `CLAUDE.md` apply (unit tests mirroring the source tree, one behaviour per test,
-literal expected values, 100% coverage).
+literal expected values, 100% coverage, a regression test that fails without the fix).
 
-- **Each check:** one test that passes and one per way to fail (no row, wrong count; missing,
-  extra, reordered column; wrong type; null, `NaN` and missing target; value outside the levels,
-  missing column with levels). One test asserts a whole report as a literal.
-- **Independence:** a frame with several defects gives every failure.
-- **No value shown:** a value outside the levels does not appear in the detail or the error.
-- **`check`:** not downloaded raises; a damaged file and a stale file give a failed report; the file
-  is not changed; no network is used.
-- **Display:** `✓` for a passed check and `✗` for a failed one, on a recording console; brackets in
-  a name are shown as is.
-- **Integration:** `check` on a `file://` dataset, without patching.
-- **Order:** the same rows in two orders give equal `RawData`; nulls, `NaN`, enums and identical
-  rows; the given frame is not changed. The first and last rows of the fingerprints are recorded
-  again, and the float sums are compared with `objects_are_allclose`.
-- **Shuffle:** the literal order for one seed, the same result twice, another order for another
-  seed, an empty frame, and the input unchanged.
-- **Sources:** `test_consistency.py`, run by hand with `inv test.downloads` in the pull request of
-  step 6, and weekly after that.
+- **Read path:** `load` and `check` on a missing, unreadable, truncated and stale file. A patched
+  `pl.read_parquet` raises a `PanicException` in the unit tests; an integration test uses a real file
+  that makes `polars` panic, stored as bytes in the test. If a `polars` release stops panicking on
+  it, the test says so and the file is replaced or the case removed.
+- **No value shown:** one test per error of §4.2, with a value that must not appear in the message
+  or in the formatted traceback.
+- **`force`:** builds again, and `download=False, force=True` raises.
+- **Declarations:** a string and a list are refused for each of the five arguments; the hash of two
+  equal declarations is equal.
+- **Features:** the literal COMPAS names by default, and with `include_leakage=True`.
+- **Downloads:** `inv test.downloads` by hand in the pull request of step 5, and weekly after that.
 
-## 10. Decisions for the maintainers
+## 8. Decisions for the maintainers
 
-**D1. `check` or `validate`?** _Recommended: `check`,_ with `check_frame` as it is named today.
-`validate` is kept for arguments and declarations, as in `coola.validation`.
+**D1. Leave leaking features out by default?** _Recommended: yes._ The default should be the safe
+one, and reproducing a leaky experiment stays one argument. Cost: `feature_names` acts on a
+judgement. Alternative: keep the default and repeat the warning.
 
-**D2. A `check` on `RawData` too?** _Recommended: yes._ It is one line, and "the raw data" is the
-object that a user holds. Cost: on a `RawData` returned by `load` it passes by construction, unless
-the frame was changed. Alternative: `BaseDataset.check` only.
+**D2. Dataset splits (issue #50)?** _Recommended: no split in the package._ Papers use different
+protocols (holdout, k-fold, stratified, by time), and supporting them is the job of other libraries.
+Document the recipe in the guide, and close the issue:
 
-**D3. Store a digest of the content, to verify the values?** _Recommended: no._ The hashes of
-`polars` are not stable across versions, and a digest of the Parquet bytes depends on the writer. The
-pinned source and the fingerprints of the download tests cover the values.
+```python
+frame = shuffle_rows(raw.frame, seed=42)
+size = int(0.8 * frame.height)
+train, test = frame[:size], frame[size:]
+```
 
-**D4. Second sources in the package, as fallbacks of the download?** _Recommended: no, tests only._ A
-fallback needs a second reader in `src` for each dataset. Revisit if a source disappears.
+The recipe is not stratified, which matters for Credit Card Fraud; the guide says so. Alternative: a
+`split_rows(frame, *, fraction, seed)` next to `shuffle_rows`. An official split of a source (for
+example two files) should instead be kept as a column of the dataset.
 
-**D5. Pin the digests of the second sources?** _Recommended: yes._ It is what "Pinned" says and what
-`download_file` requires. Cost: OpenML can write its Parquet files again with the same data, and the
-digest is then updated by hand.
+**D3. Hide the message of `polars` when `read` fails?** _Recommended: yes._ It is the only way to
+keep "No value shown" without parsing messages. Cost: a harder diagnosis of a changed source, which
+a pinned digest makes rare. Alternative: keep the message and limit the property to reports.
 
-**D6. Download the 73 MB second copy of Credit Card Fraud every week?** _Recommended: yes._ The
-workflow already downloads 150 MB for this dataset.
+**D4. Verify a digest of the Parquet file before reading it,** to avoid the abort on a corrupted
+file? _Recommended: no._ It needs a second file per dataset and a hash at every load, for a case
+that needs a damaged disk. Removing the file and fetching again repairs it.
 
-**D7. Which order?** _Recommended: all the columns, in their order._ It needs nothing per dataset.
-Alternative: a sort key declared in `DatasetInfo`, which would have to be unique to be deterministic,
-and no dataset but COMPAS has such a column.
+**D5. `force` on `fetch`, or an automatic rebuild of a bad file?** _Recommended: `force`,_ see §4.4.
 
-**D8. New versions for the sorted frames?** _Recommended: yes._ A result then says which order it
-used. Cost: one new download per dataset.
+**D6. Keep the three exceptions to "Safe by default"?** _Recommended: yes,_ see §1.1. Alternatives:
+leave the sensitive columns out unless asked for, or replace the missing codes in `load`, which would
+give up "Raw".
 
-## 11. Not covered
+## 9. Not covered
 
-- **Checks of ranges, distributions or null counts.** They need values declared per column. Add one
-  when a real defect passes the six checks.
-- **A check of all the datasets at once,** and a command line: `list_datasets` and
-  `get_dataset_class` give a loop of a few lines.
-- **A second source for COMPAS.** Only OpenML was searched.
-- **New datasets** (Adult, Bike Sharing, ...): each adds its second source when it has one.
-- **The licenses of the second sources.** `xaidata` downloads them in its tests only and states
-  nothing about them.
+- **New datasets.** The package has 4 of the 10 core benchmarks of
+  [the catalog](../knowledge/nam_dataset_catalog.md) (§4.1). Bike Sharing, Adult, Wine Quality and
+  Telco Customer Churn are the next candidates, one pull request each, after checking the source,
+  the terms and a second source. MIMIC needs credentialed access, which a pinned URL cannot provide.
+  They need no change of the design.
+- **Removing old Parquet files.** They are kept when a version changes and can be removed by hand.
+- **Temporary directories left by a killed process** in the directory of a dataset (**[reading]**).
+- **Checks of ranges or distributions,** a command line, and a check of all the datasets at once.
