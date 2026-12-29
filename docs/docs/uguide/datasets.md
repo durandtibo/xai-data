@@ -4,24 +4,6 @@
 time, saves it in a Parquet file, then reads that file. It returns a `RawData`: the source values in
 a [`polars`](https://pola.rs) DataFrame (`frame`) and what is declared about the data (`info`).
 
-| Dataset                                   | Name                 |   Rows | Features | Task                  | Declared license    |
-| ----------------------------------------- | -------------------- | -----: | -------: | --------------------- | ------------------- |
-| [California Housing](#california-housing) | `california_housing` |  20640 |        8 | regression            | none                |
-| [COMPAS](#compas)                         | `compas`             |   7214 |       15 | binary classification | none                |
-| [Credit Card Fraud](#credit-card-fraud)   | `credit_card_fraud`  | 284807 |       30 | binary classification | ODbL 1.0 / DbCL 1.0 |
-| [FICO HELOC](#fico-heloc)                 | `fico_heloc`         |  10459 |       23 | binary classification | none                |
-
-The number of features is the one of `feature_names` without options. The licenses may be
-inaccurate or out of date, see [Licenses and terms of use](#licenses-and-terms-of-use).
-
-The other pages of the guide describe:
-
-- [the data that is loaded](raw_data.md): `RawData`, column types and roles, missing values and
-  splits,
-- [the files and the logs](storage.md): where the files are stored, the downloads and what is logged,
-- [the checks](checking.md) of the data of a dataset,
-- [how to add a dataset](custom_datasets.md).
-
 ## Properties
 
 `xaidata` downloads popular tabular datasets used in explainable AI (XAI) papers, and returns each
@@ -115,6 +97,26 @@ is not covered by this property. It is kept wherever the logs go.
 - **The order of the source.** It is not kept.
 - **Splits, encodings and tensors.** `split_frame` is a random holdout: the protocol of a paper
   belongs to the experiment.
+
+## Available datasets
+
+| Dataset                                   | Name                 |   Rows | Features | Task                  | Declared license    |
+| ----------------------------------------- | -------------------- | -----: | -------: | --------------------- | ------------------- |
+| [California Housing](#california-housing) | `california_housing` |  20640 |        8 | regression            | none                |
+| [COMPAS](#compas)                         | `compas`             |   7214 |       15 | binary classification | none                |
+| [Credit Card Fraud](#credit-card-fraud)   | `credit_card_fraud`  | 284807 |       30 | binary classification | ODbL 1.0 / DbCL 1.0 |
+| [FICO HELOC](#fico-heloc)                 | `fico_heloc`         |  10459 |       23 | binary classification | none                |
+
+The number of features is the one of `feature_names` without options. The licenses may be
+inaccurate or out of date, see [Licenses and terms of use](#licenses-and-terms-of-use).
+
+The other pages of the guide describe:
+
+- [the data that is loaded](raw_data.md): `RawData`, column types and roles, missing values and
+  splits,
+- [the files and the logs](storage.md): where the files are stored, the downloads and what is logged,
+- [the checks](checking.md) of the data of a dataset,
+- [how to add a dataset](custom_datasets.md).
 
 ## Licenses and terms of use
 

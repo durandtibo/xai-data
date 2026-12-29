@@ -19,7 +19,8 @@ Each dataset is a `BaseDataset` with these methods:
 
 To add a dataset, derive from `BaseDataset`, set `info` and `files` (at least one file), and implement `read`, which
 builds the frame from the downloaded files. `xaidata.utils.csv.read_csv` reads a CSV file with the
-types of a schema. `info` declares every column of the frame. The name has lowercase letters, digits and underscores, the `filename` of a `RemoteFile`
+types of a schema. `info` declares every column of the frame, with
+its [column type](raw_data.md#column-types-and-tasks). The name has lowercase letters, digits and underscores, the `filename` of a `RemoteFile`
 is a file name without directory, the files of a dataset have different names and `sha256` is 64
 hexadecimal characters:
 
@@ -55,3 +56,18 @@ use dataset classes from a source that you trust, see the
 [security policy](https://github.com/durandtibo/xai-tabular-data/blob/main/SECURITY.md). To add a
 dataset to `xaidata` itself, see the
 [contributing guidelines](https://github.com/durandtibo/xai-tabular-data/blob/main/CONTRIBUTING.md).
+
+## Rules for the datasets
+
+A dataset of `xaidata` follows these rules, and a custom one can follow them too. Some of these
+choices cannot be changed later without breaking the frame:
+
+| Case                                                     | Rule                                                                                                                                                                                                                     |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A marker of missing value that the `dtype` can hold      | It stays a value and is declared in `missing_codes` (`-9`, or `"?"` in a string column).                                                                                                                                 |
+| A marker that the `dtype` cannot hold, or an empty field | `read` makes it a null (for example a blank in a numeric column), and the docstring says so.                                                                                                                             |
+| A source split in several files                          | The files are concatenated and the split is not kept. If a paper to reproduce needs it, the dataset gets a column `split` with the role `identifier`, decided when it is added, since adding it later changes the frame. |
+| Variants in one source (such as hourly and daily files)  | One dataset per variant, each with its `name`. They share `files` and a private reader.                                                                                                                                  |
+| Columns that add up to the target                        | The role `leakage`.                                                                                                                                                                                                      |
+| A file that `read_csv` cannot read (no header, ...)      | `read` calls `polars` directly, as California Housing does. An option enters `xaidata.utils` when a second dataset needs it.                                                                                             |
+| A source that needs an account or credentials            | Not supported: a pinned URL cannot provide it.                                                                                                                                                                           |
