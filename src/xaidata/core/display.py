@@ -33,9 +33,10 @@ if TYPE_CHECKING:
 def make_summary(raw: RawData) -> str:
     r"""Make the summary of a dataset.
 
-    It gives the number of rows and columns, the targets, the license,
-    the source if it is declared
-    and, for each column, its type in ``polars`` and its column type
+    It gives the number of rows and columns, the number of duplicated
+    rows (the copies of a row beyond the first one, which a random split
+    can put in both parts), the targets, the license, the source if it is
+    declared and, for each column, its type in ``polars`` and its column type
     (``categorical``, ...), its numbers of nulls, of missing values
     (nulls and codes of ``missing_codes``) and of distinct values
     and, for numbers and dates, its minimum and maximum. For each target
@@ -81,6 +82,7 @@ def make_summary(raw: RawData) -> str:
     return "\n".join(
         [
             f"{raw.frame.height:,} rows, {raw.frame.width} columns",
+            f"duplicated rows: {raw.frame.height - raw.frame.unique().height:,}",
             f"targets: {', '.join(raw.target_names)}",
             *(_format_task(raw.frame[name], task) for name, task in raw.info.tasks.items()),
             f"license: {raw.info.license}",

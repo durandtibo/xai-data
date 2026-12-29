@@ -72,6 +72,31 @@ def test_make_summary_header() -> None:
     assert "may be inaccurate or out of date" in output
 
 
+@pytest.mark.parametrize(
+    ("values", "count"),
+    [
+        ([], "0"),
+        ([1, 2, 3], "0"),
+        ([1, 2, 1], "1"),
+        ([1, 1, 1, 2, 2], "3"),
+        ([1] * 1002, "1,001"),
+    ],
+)
+def test_make_summary_duplicated_rows(values: list[int], count: str) -> None:
+    output = summarize(pl.DataFrame({"x": values}, schema={"x": pl.Int64}))
+    assert f"\nduplicated rows: {count}\n" in output
+
+
+def test_make_summary_duplicated_rows_compares_every_column() -> None:
+    output = summarize(pl.DataFrame({"x": [1, 1, 1], "y": [1, 2, 2]}))
+    assert "\nduplicated rows: 1\n" in output
+
+
+def test_make_summary_duplicated_rows_with_nulls_and_nans() -> None:
+    frame = pl.DataFrame({"x": [None, None, float("nan"), float("nan")]})
+    assert "\nduplicated rows: 2\n" in summarize(frame)
+
+
 def test_make_summary_column() -> None:
     output = summarize(pl.DataFrame({"age": [30, None, 20, 30]}))
     assert get_row(output, "age") == ["age", "Int64", "unknown", "1", "1", "2", "20", "30"]
@@ -136,6 +161,7 @@ def test_make_summary() -> None:
     )
     assert make_summary(RawData(frame, info)) == (
         "3 rows, 2 columns\n"
+        "duplicated rows: 0\n"
         "targets: y\n"
         "task of y: binary_classification (0: 1, 1: 2)\n"
         "license: CC0\n"
