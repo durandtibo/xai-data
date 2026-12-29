@@ -221,17 +221,17 @@ seeded shuffle and the Parquet files (no file has to be built again).
 One branch and one pull request per step, stacked where a step needs the previous one (`CLAUDE.md`).
 Each step updates the docstrings, the guides, the properties of the user guide and the tests.
 
-| Step | Branch                          | Change  | Findings | Breaking | After | PR  |
-| ---- | ------------------------------- | ------- | -------- | -------- | ----- | --- |
-| 1    | `bugfix/check-column-codes`     | §4.1    | F1       | yes      |       |     |
-| 2    | `bugfix/check-dataset-contract` | §4.2    | F2       | yes      |       |     |
-| 3    | `bugfix/check-object-arguments` | §4.3    | F3       | yes      |       |     |
-| 4    | `bugfix/order-target-tasks`     | §4.5    | F5       | yes      |       |     |
-| 5    | `feat/complete-overview`        | §4.4    | F4       | yes      | 4     |     |
-| 6    | `refactor/move-split-functions` | §4.6, 1 | F6       | yes      |       |     |
-| 7    | `feat/get-dataset-info`         | §4.6, 2 | F6       | no       |       |     |
-| 8    | `feat/compas-levels`            | §4.7    | F7       | no       |       |     |
-| 9    | `docs/fix-display-docstrings`   | §4.8    | F8       | no       | 3     |     |
+| Step | Branch                          | Change  | Findings | Breaking | After | PR   |
+| ---- | ------------------------------- | ------- | -------- | -------- | ----- | ---- |
+| 1    | `bugfix/check-column-codes`     | §4.1    | F1       | yes      |       | #164 |
+| 2    | `bugfix/check-dataset-contract` | §4.2    | F2       | yes      |       |      |
+| 3    | `bugfix/check-object-arguments` | §4.3    | F3       | yes      |       |      |
+| 4    | `bugfix/order-target-tasks`     | §4.5    | F5       | yes      |       |      |
+| 5    | `feat/complete-overview`        | §4.4    | F4       | yes      | 4     |      |
+| 6    | `refactor/move-split-functions` | §4.6, 1 | F6       | yes      |       |      |
+| 7    | `feat/get-dataset-info`         | §4.6, 2 | F6       | no       |       |      |
+| 8    | `feat/compas-levels`            | §4.7    | F7       | no       |       |      |
+| 9    | `docs/fix-display-docstrings`   | §4.8    | F8       | no       | 3     |      |
 
 Step 1 comes first: it is the only finding that can silently change data.
 
