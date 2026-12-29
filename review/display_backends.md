@@ -150,9 +150,9 @@ They follow the style of
 [`print_document` of docculus](https://github.com/durandtibo/docculus/blob/main/src/docculus/display/document.py):
 a panel with a title, tables and styles, a `console` argument and `check_rich()` first.
 
-`rich` is managed as in `coola` (`coola.display.rich`): it is imported at the top of
-`display/rich.py`, behind a guard, with stand-ins when it is not installed. There is no import
-inside a function.
+`rich` is managed as in `print_document`: it is imported at the top of `display/rich.py`, behind a
+guard. There is no import inside a function and no stand-in: without `rich`, `check_rich()` raises
+before one of its names is used.
 
 ```python
 from typing import TYPE_CHECKING
@@ -168,8 +168,6 @@ if TYPE_CHECKING or is_rich_available():  # pragma: no cover
     from rich.panel import Panel
     from rich.table import Table
     from rich.text import Text
-else:  # pragma: no cover
-    from xaidata.utils.fallback.rich import SIMPLE_HEAD, Panel, Table, Text, get_console
 
 
 def print_check_report(report: CheckReport, *, console: Console | None = None) -> None:
@@ -194,27 +192,7 @@ def print_check_report(report: CheckReport, *, console: Console | None = None) -
     )
 ```
 
-The stand-ins are in a new module, `xaidata.utils.fallback.rich`, built like the one of `coola`. It
-is needed because `coola` has none for `Table`, `Text` and the box of a table. It takes `Panel` and
-`get_console` from `coola`, so `display/rich.py` has one place to import from:
-
-```python
-from coola.utils.fallback.factory import make_fake_class
-from coola.utils.fallback.rich import Panel, get_console
-
-__all__ = ["SIMPLE_HEAD", "Panel", "Table", "Text", "get_console"]
-
-FakeClass: type = make_fake_class("rich")  # raises when it is instantiated
-
-Table = FakeClass
-Text = FakeClass
-
-# The box is not called, it is passed to ``Table``, which raises the error.
-SIMPLE_HEAD: Any = None
-```
-
-A prototype with this guard, and the stand-ins written in the same file, was run outside the
-repository: it printed the panel with `rich`, it
+A prototype with this guard was run outside the repository: it printed the panel with `rich`, it
 could be loaded without `rich` and then raised `MissingPackageError` when called, and `ty` passed
 on it. The two other functions were not prototyped. They would look like this:
 
@@ -274,8 +252,6 @@ The plain text does not change.
 | `display/stats.py` (new)   | The dataclasses, `compute_summary`, `compute_catalog`                     |
 | `display/text.py` (new)    | `format_*`, from `core/display.py`                                        |
 | `display/rich.py` (new)    | `print_*`                                                                 |
-| `utils/fallback/__init__.py` (new) | The docstring of the subpackage                       |
-| `utils/fallback/rich.py` (new) | The stand-ins of `rich`                                   |
 | `core/display.py`          | Removed                                                                   |
 | `core/check.py`            | Remove `show`, the import of `make_check_report` and the `logger`         |
 | `core/raw.py`              | Remove `show_summary`, the import of `make_summary` and the `logger`      |
@@ -292,7 +268,6 @@ doctests without output.
 | ----------------------------------------------- | ------------------------------------------------------------------- |
 | `tests/unit/core/test_display.py`               | Split into `tests/unit/display/test_stats.py` and `test_text.py`; the exact outputs stay |
 | `tests/unit/display/test_rich.py` (new)         | `print_*` with a console of fixed width, and `rich` missing (`check_rich` patched) |
-| `tests/unit/utils/fallback/test_rich.py` (new)  | The stand-ins raise an error that names `rich`                      |
 | `tests/integration/test_display.py` (new)       | Real objects, without patch: `print_*` shows the names and numbers of `format_*` |
 | `tests/unit/core/test_check.py`, `test_raw.py`  | Remove the tests of `show` and `show_summary`                       |
 | `tests/unit/datasets/test_registry.py`          | Remove the tests of `show_overview`                                 |
@@ -311,7 +286,6 @@ doctests without output.
 | `docs/docs/uguide/storage.md`                                 | The displays are no longer logged             |
 | `docs/docs/uguide/raw_data.md`, `custom_datasets.md`          | The names of the functions                    |
 | `docs/docs/refs/display.md` (new), `refs/core.md`, `docs/mkdocs.yml` | The new API reference page             |
-| `docs/docs/refs/utils.md`                                     | Add `xaidata.utils.fallback.rich`             |
 | `docs/docs/dev/architecture.md`                               | The `display` layer                           |
 | `examples/california_housing.py`, `datasets_overview.py`      | Log the `str` of `format_*`, so they run without `rich` |
 | `pyproject.toml`, `uv.lock`                                   | The layer and the extras                      |
@@ -324,7 +298,7 @@ Two stacked pull requests:
 
 1. **Replace the methods by `format_*`** (breaking): `xaidata.display` with `stats.py` and
    `text.py`. No new dependency, same text.
-2. **Add `print_*`:** `rich.py`, `utils/fallback`, the extras and their tests. It can be reverted alone.
+2. **Add `print_*`:** `rich.py`, the extras and their tests. It can be reverted alone.
 
 Each passes `ruff`, `ty`, `lint-imports`, the unit and integration tests, `inv test.doctest` and
 `inv doc.build`.
