@@ -8,7 +8,15 @@ import polars as pl
 import pytest
 from rich.console import Console
 
-from xaidata.core import Column, ColumnRole, ColumnType, DatasetInfo, RawData
+from xaidata.core import (
+    CheckReport,
+    CheckResult,
+    Column,
+    ColumnRole,
+    ColumnType,
+    DatasetInfo,
+    RawData,
+)
 
 #############################
 #     Tests for RawData     #
@@ -252,3 +260,29 @@ def test_complete_column_not_declared() -> None:
 def test_complete_column_wrong_dtype() -> None:
     with pytest.raises(ValueError, match=r"has the type String, but Int64 is declared"):
         make_raw()._complete_column("y", pl.String())
+
+
+###################################
+#     Tests for RawData.check     #
+###################################
+
+
+def test_raw_data_check_passed() -> None:
+    raw = RawData(pl.DataFrame({"age": [20]}), DatasetInfo(license="CC0 1.0", name="toy"))
+    assert raw.check() == CheckReport(
+        "toy",
+        (
+            CheckResult("rows", passed=True, detail="1"),
+            CheckResult("number of columns", passed=True, detail="1"),
+            CheckResult("column names and order", passed=True),
+            CheckResult("column types", passed=True),
+            CheckResult("targets", passed=True),
+            CheckResult("levels", passed=True),
+        ),
+    )
+
+
+def test_raw_data_check_after_a_change_in_place() -> None:
+    raw = RawData(pl.DataFrame({"age": [20]}), DatasetInfo(license="CC0 1.0"))
+    raw.frame.drop_in_place("age")
+    assert not raw.check().passed

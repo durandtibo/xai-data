@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import inspect
+import os
 import pickle
 from typing import TYPE_CHECKING
 
@@ -216,3 +217,34 @@ def test_dataset_class_has_the_license_notice(cls: type[BaseDataset]) -> None:
 @pytest.mark.parametrize("cls", DATASET_CLASSES)
 def test_dataset_module_has_the_license_notice(cls: type[BaseDataset]) -> None:
     assert NOTICE in get_docstring(inspect.getmodule(cls))
+
+
+def test_check_downloaded_dataset(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
+    dataset.download()
+    assert dataset.check().passed
+
+
+def test_check_stale_file(tmp_path: Path) -> None:
+    dataset = make_checked_dataset(tmp_path, CONTENT)
+    dataset.path.mkdir(parents=True)
+    pl.DataFrame({"x": [1], "y": [2.0]}).write_parquet(dataset.cache_path)
+    failed = [result.name for result in dataset.check().results if not result.passed]
+    assert failed == ["levels"]
+
+
+def test_check_damaged_file(tmp_path: Path) -> None:
+    dataset = make_checked_dataset(tmp_path, CONTENT)
+    dataset.path.mkdir(parents=True)
+    dataset.cache_path.write_bytes(b"PAR1junk")
+    assert [result.name for result in dataset.check().results] == ["readable file"]
+
+
+@pytest.mark.skipif(
+    not hasattr(os, "geteuid") or os.geteuid() == 0, reason="needs file permissions"
+)
+def test_check_file_without_permission(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
+    dataset.download()
+    dataset.cache_path.chmod(0)
+    assert not dataset.check().passed

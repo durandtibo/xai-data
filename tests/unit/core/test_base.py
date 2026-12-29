@@ -8,7 +8,14 @@ from unittest.mock import patch
 import polars as pl
 import pytest
 
-from xaidata.core import BaseDataset, Column, DatasetInfo, RemoteFile
+from xaidata.core import (
+    BaseDataset,
+    CheckReport,
+    CheckResult,
+    Column,
+    DatasetInfo,
+    RemoteFile,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
@@ -363,4 +370,73 @@ def test_base_dataset_fetch(dataset: FakeDataset, download: Any) -> None:
 def test_base_dataset_fetch_no_download(dataset: FakeDataset, download: Any) -> None:
     with pytest.raises(RuntimeError, match=r"call download first"):
         dataset.fetch(download=False)
+    download.assert_not_called()
+
+
+#######################################
+#     Tests for BaseDataset.check     #
+#######################################
+
+
+@pytest.mark.usefixtures("download")
+def test_base_dataset_check_passed(dataset: FakeDataset) -> None:
+    dataset.download()
+    assert dataset.check() == CheckReport(
+        "fake",
+        (
+            CheckResult("readable file", passed=True),
+            CheckResult("rows", passed=True, detail="1"),
+            CheckResult("number of columns", passed=True, detail="2"),
+            CheckResult("column names and order", passed=True),
+            CheckResult("column types", passed=True),
+            CheckResult("targets", passed=True),
+            CheckResult("levels", passed=True),
+        ),
+    )
+
+
+def test_base_dataset_check_not_downloaded(dataset: FakeDataset) -> None:
+    with pytest.raises(RuntimeError, match=r"'fake' is not in .*: call download first"):
+        dataset.check()
+    assert not dataset.path.exists()
+
+
+@pytest.mark.parametrize("content", [b"", b"PAR1junk"])
+def test_base_dataset_check_damaged_file(dataset: FakeDataset, content: bytes) -> None:
+    dataset.path.mkdir()
+    dataset.cache_path.write_bytes(content)
+    report = dataset.check()
+    assert report.dataset == "fake"
+    assert [(result.name, result.passed) for result in report.results] == [("readable file", False)]
+
+
+def test_base_dataset_check_os_error(downloaded: FakeDataset) -> None:
+    with patch("xaidata.core.base.pl.read_parquet", side_effect=PermissionError("denied")):
+        report = downloaded.check()
+    assert report.results == (
+        CheckResult(
+            "readable file",
+            passed=False,
+            detail="cannot read data-v1-c9744479.parquet: PermissionError",
+        ),
+    )
+
+
+def test_base_dataset_check_stale_file(tmp_path: Path) -> None:
+    dataset = SchemaDataset(data_dir=tmp_path)
+    dataset.path.mkdir()
+    pl.DataFrame({"y": [1]}).write_parquet(dataset.cache_path)
+    report = dataset.check()
+    assert report.results[0] == CheckResult("readable file", passed=True)
+    assert not report.passed
+
+
+def test_base_dataset_check_does_not_change_the_file(downloaded: FakeDataset) -> None:
+    content = downloaded.cache_path.read_bytes()
+    downloaded.check()
+    assert downloaded.cache_path.read_bytes() == content
+
+
+def test_base_dataset_check_does_not_download(downloaded: FakeDataset, download: Any) -> None:
+    downloaded.check()
     download.assert_not_called()

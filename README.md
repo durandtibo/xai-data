@@ -20,6 +20,15 @@ uv sync
 California Housing, COMPAS, Credit Card Fraud and FICO HELOC are available, see the
 [datasets guide](docs/docs/uguide/datasets.md).
 
+The `check` method of a dataset shows whether the downloaded data is the one that the dataset
+declares:
+
+```pycon
+>>> from xaidata.datasets import get_dataset_class
+>>> get_dataset_class("fico_heloc")().check().show()  # doctest: +SKIP
+
+```
+
 [`knowledge/nam_dataset_catalog.md`](knowledge/nam_dataset_catalog.md) catalogs the datasets used to
 evaluate Neural Additive Models and similar interpretable models.
 
