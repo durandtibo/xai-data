@@ -1,28 +1,28 @@
 # `xaidata`: target state and the changes to reach it
 
 This document defines the properties of `xaidata`, then the design that it should have and the
-changes that take `main` (`0eaac59`) there. It replaces the previous version, whose steps are all
-merged (#164 to #172). The aim is a small package that is easy to maintain: **the values as their
-source gives them, one declaration per dataset, one path that reads and checks it, one file on the
-disk, one description per display**. Breaking changes are accepted, and the future state is more
-important than the past one.
+changes that take `main` (`ef8be70`) there. It replaces the previous version, whose seven steps are
+merged (#175 to #181) and which was written for 4 datasets: there are now 12. The aim is a small
+package that is easy to maintain, **where a model can be built from what a dataset declares, without
+looking at its values**. Breaking changes are accepted, and the future state is more important than
+the past one.
 
-Items marked **[verified]** were reproduced on `main` with `polars` 2.2.0, `coola` 2.0.1 and `rich`
-15.0.0, with the four datasets on the disk and small scripts kept outside the repository. Items
-marked **[reading]** come from the code. This document changes nothing in `src`, `tests` or `docs`.
+Items marked **[verified]** were reproduced on `main` with the 12 datasets on the disk and small
+scripts kept outside the repository. Items marked **[reading]** come from the code. This document
+changes nothing in `src`, `tests` or `docs`.
 
 ## 1. Properties of the package
 
 `xaidata` downloads popular tabular datasets used in explainable AI (XAI) papers, and returns each
 one as its source gives it, in a canonical column and row order, with what is declared about its
 columns. These are the properties of the target state. A property that `main` does not fully keep
-names its finding (section 3). Each step of section 7 updates the version for users.
+names its finding (section 3).
 
 ### Safe by default
 
-| Property        | Statement                                                                                                                                                                          | Enforced by                   |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| Safe by default | A call without options uses only verified data, gives no leaking or redundant feature and shows no value in an error or a `repr`. Anything less safe is asked for explicitly. (F4) | the defaults of each function |
+| Property        | Statement                                                                                                                                                                                                          | Enforced by                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
+| Safe by default | A call without options uses only verified data, gives no leaking or redundant feature and shows no value in an error or a `repr`. Anything less safe is asked for explicitly, with a `bool` that is a `bool`. (F4) | the defaults of each function |
 
 Three exceptions are deliberate: sensitive columns are features, the rows are sorted and not
 shuffled, and the codes of missing values stay in the frame.
@@ -40,86 +40,91 @@ shuffled, and the codes of missing values stay in the frame.
 
 ### The declarations
 
-| Property                | Statement                                                                                                                  | Enforced by                 |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| Declared, not guessed   | Types, roles, levels, positive classes and missing codes are written in the code.                                          | `Column`, `DatasetInfo`     |
-| Exact types             | A declared `dtype` matches one type of `polars`, with all its parameters.                                                  | `Column`                    |
-| Typed columns           | Every column has a type, unless it is an `identifier`, a `date` or a `text`, and every target has a task.                  | `DatasetInfo`               |
-| Declared once           | Everything about a column is in its `Column`, and everything derived from it is computed by one implementation.            | `Column`, `DatasetInfo`     |
-| Consistent declarations | A contradictory or wrongly typed declaration raises when it is created. It is never silently reinterpreted. (F3)           | `Column`, `DatasetInfo`     |
-| Immutable declarations  | `DatasetInfo`, `Column` and the check reports are frozen and hashable.                                                     | dataclasses, `FrozenDict`   |
-| Safe features           | The default features have no column that leaks the target, is constant, or is a copy or a function of another column. (F4) | `DatasetInfo.feature_names` |
-| Honest about licenses   | `license` states only what the source declares, and every display of it gives the page of the source when it is declared.  | `DatasetInfo`, the displays |
-| Described when known    | A column has the description that a cited source gives. It is never guessed, and it agrees with the rest of the text. (F7) | `Column`, the dataset rules |
+| Property                | Statement                                                                                                                  | Enforced by                      |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Declared, not guessed   | Types, roles, levels, positive classes and missing codes are written in the code.                                          | `Column`, `DatasetInfo`          |
+| Exact types             | A declared `dtype` matches one type of `polars`, with all its parameters.                                                  | `Column`                         |
+| Typed columns           | Every column has a type, unless it is an `identifier`, a `date` or a `text`, and every target has a task.                  | `DatasetInfo`                    |
+| Closed vocabularies     | Every `categorical` or `ordinal` column that is not `redundant` has its levels, so an encoding needs no data. (F1)         | `DatasetInfo`                    |
+| Stated positive class   | Every binary target has a positive class, so the sign of an explanation is known. (F2)                                     | `DatasetInfo`                    |
+| Consistent declarations | A contradictory or wrongly typed declaration raises when it is created. It is never silently reinterpreted.                | `Column`, `DatasetInfo`          |
+| Immutable declarations  | `DatasetInfo`, `Column` and the check reports are frozen and hashable.                                                     | dataclasses, `FrozenDict`        |
+| Safe features           | No default feature leaks the target, is constant, or is a copy or a function of one other default feature. (F3)            | `feature_names`, a download test |
+| Honest about licenses   | `license` states only what the source declares, and every display of it gives the page of the source when it is declared.  | `DatasetInfo`, the displays      |
+| Described when known    | A column has the description that a cited source gives. It is never guessed, and it agrees with the rest of the text. (F8) | `Column`, the dataset rules      |
 
 ### Verification and errors
 
-| Property                 | Statement                                                                                                                                | Enforced by                      |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| One set of checks        | What `load` refuses is exactly what `check` reports as failed.                                                                           | one method that reads and checks |
-| Failures are not crashes | A file that cannot be read gives a `RuntimeError` from `load` and a failed report from `check`.                                          | the same method                  |
-| Complete report          | A failure does not hide another one: every check runs, and a check that cannot run fails.                                                | `check_frame`                    |
-| No value shown           | A report, a `repr` and an error of `xaidata` give names, types and counts, never a value of the data.                                    | `describe_dtype`, `download`     |
-| Actionable errors        | A wrong argument raises a `TypeError` or a `ValueError` that names it and says what to give, never an `AttributeError` from inside. (F2) | all public functions             |
+| Property                 | Statement                                                                                                                         | Enforced by                      |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| One set of checks        | What `load` refuses is exactly what `check` reports as failed.                                                                    | one method that reads and checks |
+| Failures are not crashes | A file that cannot be read gives a `RuntimeError` from `load` and a failed report from `check`.                                   | the same method                  |
+| Complete report          | A failure does not hide another one: every check runs, and a check that cannot run fails.                                         | `check_frame`                    |
+| No value shown           | A report, a `repr` and an error of `xaidata` give names, types and counts, never a value of the data.                             | `describe_dtype`, `download`     |
+| Actionable errors        | A wrong argument raises a `TypeError` or a `ValueError` that names it and says what to give, never an error from inside. (F4, F5) | all public functions             |
 
 ### The displays
 
-| Property          | Statement                                                                            | Enforced by            |
-| ----------------- | ------------------------------------------------------------------------------------ | ---------------------- |
-| Two forms         | Every display has a `format_*` (plain text) and a `print_*` (`rich`).                | `xaidata.display`      |
-| Same content      | Both forms show the same values and notes. Only the layout and colors differ.        | one `Report`           |
-| Complete overview | The overview shows everything that is declared about each column.                    | `make_overview_report` |
-| No side effect    | `format_*` returns a `str` and writes and logs nothing. A display downloads nothing. | `xaidata.display`      |
+| Property          | Statement                                                                                              | Enforced by            |
+| ----------------- | ------------------------------------------------------------------------------------------------------ | ---------------------- |
+| Two forms         | Every display has a `format_*` (plain text) and a `print_*` (`rich`).                                  | `xaidata.display`      |
+| Same content      | Both forms show the same values and notes. Only the layout and colors differ.                          | one `Report`           |
+| One way to select | A display of several datasets takes their names. A display of one takes the object that it shows. (F5) | `xaidata.display`      |
+| Complete overview | The overview shows everything that is declared about each column.                                      | `make_overview_report` |
+| Readable          | A long text does not widen a table of plain text. (F6)                                                 | `Table.below`          |
+| No side effect    | `format_*` returns a `str` and writes and logs nothing. A display downloads nothing.                   | `xaidata.display`      |
 
-### The disk, the network and the installation
+### The disk, the network, the installation and the maintenance
 
-| Property               | Statement                                                                                                    | Enforced by                                 |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
-| Contained              | Nothing is written outside the data directory, and it is never the current directory by accident.            | `get_data_dir`, `DatasetInfo`, `RemoteFile` |
-| Offline after download | A downloaded dataset is loaded and checked without the network, and `download=False` never uses it.          | `BaseDataset`                               |
-| No partial file        | The Parquet file is moved in place once complete and checked.                                                | `BaseDataset`                               |
-| One file               | After a download, the directory of a dataset has gained one Parquet file and nothing else. (F5)              | `BaseDataset`                               |
-| Logged steps           | Downloads, the cache and loading are logged, without data values or secrets of a URL.                        | `download_file`, `BaseDataset`              |
-| Configurable directory | The data directory is the argument, else `XAI_DATA_DIR`. There is no default.                                | `get_data_dir`                              |
-| Light                  | Only `xaidata.display` imports an optional library, and a plain install loads every dataset.                 | lazy imports, package checks                |
-| Discoverable           | What is needed to load, describe and split a dataset is in `xaidata.datasets`, `core` and `display`.         | the exports                                 |
-| Extensible             | A new dataset is one class with `info`, `files` and `read`. It gets the checks and displays for free.        | `BaseDataset`, the registry                 |
-| Documented once        | A fact of the documentation is written in one place, and the tables of datasets give what they declare. (F6) | the guides, an integration test             |
-| Layered                | `display` uses `datasets`, then `core`, then `utils`, never the reverse.                                     | `import-linter`                             |
+| Property               | Statement                                                                                                  | Enforced by                                 |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Contained              | Nothing is written outside the data directory, and it is never the current directory by accident.          | `get_data_dir`, `DatasetInfo`, `RemoteFile` |
+| Offline after download | A downloaded dataset is loaded and checked without the network, and `download=False` never uses it.        | `BaseDataset`                               |
+| No partial file        | The Parquet file is moved in place once complete and checked.                                              | `BaseDataset`                               |
+| One file               | After a download, the directory of a dataset has gained one Parquet file and nothing else.                 | `BaseDataset`                               |
+| Logged steps           | Downloads, the cache and loading are logged, without data values or secrets of a URL.                      | `download_file`, `BaseDataset`              |
+| Configurable directory | The data directory is the argument, else `XAI_DATA_DIR`. There is no default.                              | `get_data_dir`                              |
+| Light                  | Only `xaidata.display` imports an optional library, and a plain install loads every dataset.               | lazy imports, package checks                |
+| Cheap datasets         | A new dataset is one class with `info`, `files` and `read`. It gets the checks and displays for free.      | `BaseDataset`, the registry                 |
+| Shared reading         | A delimited file is read by one function. A `read` has only what is particular to its source. (F7)         | `xaidata.utils.csv.read_csv`                |
+| Documented once        | A fact of the documentation is written in one place, and a table of datasets gives what they declare. (F9) | the guides, an integration test             |
+| Layered                | `display` uses `datasets`, then `core`, then `utils`, never the reverse.                                   | `import-linter`                             |
 
 Not guaranteed: the correctness of the declarations, the values of a cached file changed by hand, the
-availability of a source, the order of the source, unique rows, the immutability
-of the frame, and splits other than a random holdout. The
-[user guide](../docs/docs/uguide/properties.md#not-guaranteed) gives the details.
+availability of a source, the order of the source, unique rows, the immutability of the frame,
+functions of several columns (`workingday` of Bike Sharing), and splits other than a random holdout.
 
 ## 2. Constraints
 
-1. **Simple and easy to maintain.** No framework and no class hierarchy. A change fixes a property
-   of section 1 or removes code.
+1. **Simple and easy to maintain.** No framework and no new layer. A change fixes a property of
+   section 1 or removes code.
 2. **Breaking changes are fine.** The package is not published on PyPI: no alias, no deprecation.
 3. **No new dependency.** `coola` and `polars`, and `rich` as an option.
 4. **Adding a dataset stays cheap.** It needs no code for its checks, errors, download or displays.
-5. **Versions stay at 1 until the first release.** A cached file that no longer passes is built again
-   with `force=True`.
+5. **Versions stay at 1 until the first release.** No change below alters a value, a type or the
+   columns of a frame, so the cached files stay valid.
 6. **`format_*` stays plain text and `rich` stays optional.**
 7. **The layering of `import-linter` is kept.**
 
 ## 3. What differs today
 
-`main` passes its unit and integration tests (1334 passed, 5 skipped) with 100% coverage, `ruff`,
-`ty`, `lint-imports`, `inv test.doctest` and `inv doc.build` **[verified]**. The download tests were
-not run. The architecture is sound: the loading path, the one set of checks and the one description
-per display are kept.
+`main` passes its unit and integration tests (1552 passed, 5 skipped) with 100% coverage, `ruff`,
+`ty` and `lint-imports` **[verified]**. The doctests, the documentation build and the download tests
+were not run. The architecture is sound: one class per dataset, one path that reads and checks, one
+`Report` per display. It stays. What did not keep up with 8 new datasets is the content of the
+declarations, and the code that each dataset repeats.
 
-| #   | Finding                                                                                                                                                                                                                                                                                                                                                                     | Status         |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| F1  | **The guide claims too much about scikit-learn.** It says that the frame of California Housing "is the one of `fetch_california_housing`". The values are, but the columns and the rows are sorted, so neither is in that order.                                                                                                                                            | **[reading]**  |
-| F2  | **Some wrong objects still fail from inside.** `shuffle_rows(raw)` and `split_frame(raw, sizes)`, the likely mistake, raise `AttributeError: 'RawData' object has no attribute 'height'`, as do both with a `LazyFrame`. `RawData(frame, {})` and `check_frame(frame.lazy(), info)` raise an `AttributeError` too. An unhashable target name raises the raw error of `set`. | **[verified]** |
-| F3  | **Two contradictory declarations are accepted.** `levels=(nan, nan)` passes the rules "at least two" and "not repeated". `levels=(0, True)` and `missing_codes=(True,)` are accepted for `pl.Int64`, while a `bool` positive class is refused because `True == 1`.                                                                                                          | **[verified]** |
-| F4  | **Default features of COMPAS contain the same information twice.** `age_cat` is a function of `age`, `score_text` of `decile_score`, and `v_score_text` of `v_decile_score`, on all 7214 rows. An additive model splits the effect of one quantity between two shape functions, which makes its explanation arbitrary.                                                      | **[verified]** |
-| F5  | **A second file and its code record one timestamp.** `data-v1-*.json` holds `downloaded_at`, only for `download_time` and the status display. It costs `metadata_path`, the JSON parsing with its error cases, an unlink before the move and a second move. The modification time of the Parquet file gives the same information.                                           | **[reading]**  |
-| F6  | **The documentation repeats itself.** `README.md` and `docs/index.md` are two copies of the same text and table, and the dataset table is written a third time in the datasets guide. That guide opens with about 100 lines of property tables before the list of datasets. Every new dataset edits three tables.                                                           | **[reading]**  |
-| F7  | **The target of FICO HELOC is described twice, differently.** The column says "paid as agreed over 12 to 36 months", which is what the cited data dictionary says ("12-36 Months"). The class docstring says "90 days past due once in the 24 months", with no source cited for it.                                                                                         | **[verified]** |
+| #   | Finding                                                                                                                                                                                                                                                                                                                                                                                                  | Status         |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| F1  | **14 categorical or ordinal columns have no levels:** `education-num` (Adult), `day` (Bank Marketing), `yr`, `mnth`, `hr`, `weekday`, `weathersit` (Bike Sharing), `decile_score`, `v_decile_score` (COMPAS), `dzclass`, `dzgroup`, `dnr`, `sfdm2` (SUPPORT2) and the target `quality` (Wine Quality). A model cannot size an encoding without the data, and `check` accepts any value of these columns. | **[verified]** |
+| F2  | **A binary target may have no positive class.** `DatasetInfo` accepts it. All the registered ones declare it.                                                                                                                                                                                                                                                                                            | **[verified]** |
+| F3  | **Two default features of SUPPORT2 carry the same information.** `dzclass` is a function of `dzgroup` on all 9105 rows, which makes the two shape functions of an additive model arbitrary. No test looks for this.                                                                                                                                                                                      | **[verified]** |
+| F4  | **A non-`bool` option is read by its truth value.** `feature_names(include_leakage="no")` of COMPAS returns the 20 features with the leaking ones, not the 12 safe ones. `download`, `force`, `exist_ok` and `include_targets` are not checked either. `split_frame(frame, 1)` raises `'int' object is not iterable`.                                                                                    | **[verified]** |
+| F5  | **The catalog takes objects and the status takes names.** `format_status(["compas"])` works and `format_catalog(["compas"])` raises `TypeError`. `resolve_infos` exists only for this.                                                                                                                                                                                                                   | **[verified]** |
+| F6  | **The overview in plain text is very wide.** Its longest line has 528 characters for Adult, 233 for Bank Marketing, 206 for COMPAS and Communities and Crime, because `levels` and `description` are cells of the table.                                                                                                                                                                                 | **[verified]** |
+| F7  | **The reading of a delimited file is written again in most datasets.** `utils.csv.read_csv` reads only a file on the disk, with a header and commas. Five datasets have no header, two another separator and two a marker of null, so nine `read` methods call `pl.read_csv` by themselves. The rule of `custom_datasets.md` says that such an option enters `utils` when a second dataset needs it.     | **[reading]**  |
+| F8  | **Covertype has no description of its 54 features,** while its docstring says that `covtype.info` describes the columns.                                                                                                                                                                                                                                                                                 | **[reading]**  |
+| F9  | **The documentation drifted.** The table of datasets is written in `README.md` and in the datasets guide. In the guide, "Loading a dataset" sits between the sections of two datasets, which are in no order. The docstring of `xaidata.utils` says that it shuffles and splits, which `core` does. `storage.md` describes a JSON file of an earlier version that no user has.                           | **[reading]**  |
 
 ## 4. Target design
 
@@ -129,6 +134,7 @@ The shape does not change:
 xaidata.datasets   fetch_dataset(name)    get_dataset_info(name)
 xaidata.core       BaseDataset -> RawData -> replace_missing_values, shuffle_rows, split_frame
 xaidata.display    make_x_report(obj) -> format_x / print_x
+xaidata.utils      read_csv, download_file, read_zip_member, ...
 ```
 
 ```text
@@ -136,108 +142,168 @@ download:  download_file -> read -> check_frame -> data-v{version}-{key}.parquet
 load:      Parquet file  -> check_frame -> RawData
 ```
 
-### 4.1 The canonical order stays (F1)
+### 4.1 A declaration is enough to build a model (F1, F2)
 
-`RawData` keeps sorting the columns and the rows: the order of the source is deliberately not kept.
-The same data in any order gives equal objects, whatever the source. Only the text changes:
+`DatasetInfo` gains two rules, next to the ones that require a type and a task:
 
-- The California Housing section of the guide says that the values are the ones of scikit-learn, in
-  the canonical order.
-- A dataset whose order has a meaning, such as a time series or a train and test concatenation,
-  needs a column that holds it. The rules of `custom_datasets.md` say so, next to the one for a
-  `split` column.
+1. A `categorical` or `ordinal` column without the role `redundant` has `levels` (a `pl.Enum` gets
+   them from its categories). Redundant columns are exempt: they are never features, and a constant
+   one cannot have the two levels that `Column` requires.
+2. A target whose task is `binary_classification` has a `positive_class`.
 
-### 4.2 Arguments and declarations (F2, F3)
+The levels are the ones that the source documents, else the observed ones:
 
-One `coola.validation.validate_isinstance` at the entry of each function that lacks it:
+| Column                               | Levels               |
+| ------------------------------------ | -------------------- |
+| `education-num`                      | 1 to 16              |
+| `day`                                | 1 to 31              |
+| `yr`, `mnth`, `hr`, `weekday`        | 0-1, 1-12, 0-23, 0-6 |
+| `weathersit`                         | 1 to 4               |
+| `decile_score`, `v_decile_score`     | 1 to 10              |
+| `quality`                            | 0 to 10              |
+| `dzclass`, `dzgroup`, `dnr`, `sfdm2` | the observed strings |
 
-| Function                      | Checked                     |
-| ----------------------------- | --------------------------- |
-| `shuffle_rows`, `split_frame` | `frame` is a `pl.DataFrame` |
-| `check_frame`                 | `frame` and `info`          |
-| `RawData`                     | `info`                      |
-| `DatasetInfo`                 | each target name is a `str` |
+No `dtype` changes. The four columns of SUPPORT2 stay strings: a `pl.Enum` would change the frame.
+`check_frame` then accepts all the files on the disk **[verified]** (section 6).
 
-`split_frame(raw, sizes)` raises a `TypeError` that asks for a `DataFrame`; it does not accept a
-`RawData`, which would add a second case to both functions.
+### 4.2 No feature twice (F3)
 
-`Column` applies the two rules of the codes and of the positive class to the levels too: `NaN` is
-neither a level nor a code, and a `bool` is a level, a code or a positive class of a boolean column
-only.
+`dzclass` takes the role `redundant`, which gives 35 default features of SUPPORT2 instead of 36. The
+finer column stays, as the quantity stays and not its binning for COMPAS.
 
-### 4.3 No feature twice (F4)
+The property becomes testable, so it is tested: one test in `tests/downloads/`, over
+`list_datasets()`, fails if a default feature is a function of one other default feature. A pair of
+near-unique columns is skipped, since any column is then a function of the other. A new dataset gets
+this check without writing it.
 
-`ColumnRole.REDUNDANT` means "constant, a copy, or a function of another column". `age_cat`,
-`score_text` and `v_score_text` take it, which gives 12 default features instead of 15. The frame
-keeps them, and `raw.frame.select` gets them by name. The quantity stays, not its binning.
-`tests/downloads/test_compas.py` verifies each of the three functions on the source.
+The property is about **one** other column. `workingday` of Bike Sharing is a function of `weekday`
+and `holiday` together **[verified]**. It stays a feature, as in the papers that use this dataset.
 
-### 4.4 One file per dataset (F5)
+### 4.3 Arguments (F4)
 
-`download_time` returns the modification time of the Parquet file, in UTC, or `None` if there is no
-file. `metadata_path` and the JSON file are removed. A copy that does not preserve times changes the
-value: it is information for the status display only. Old JSON files are left, like old Parquet
-files.
+One `coola.validation.validate_isinstance` per option, no new validator:
 
-### 4.5 Documentation (F6, F7)
+| Argument                 | Functions                                               |
+| ------------------------ | ------------------------------------------------------- |
+| `include_leakage`        | `DatasetInfo.feature_names`                             |
+| `include_targets`        | `replace_missing_values`                                |
+| `download`, `force`      | `BaseDataset.fetch` and `download`, `download_datasets` |
+| `exist_ok`               | `register_dataset`                                      |
+| `sizes` is an `Iterable` | `split_frame`                                           |
 
-- The properties move to `uguide/properties.md`. The datasets guide starts with the datasets.
-- `docs/index.md` becomes short: what the package is, a first example and links. It keeps no table,
-  and `tests/integration/test_documented_datasets.py` checks the two tables that stay.
-- The class docstring and the description of `RiskPerformance` say the same thing: what the data
-  dictionary says, and what the challenge says only with a link to it.
+`fetch_dataset` and `RawData.feature_names` call these, so they need nothing.
 
-### 4.6 Kept on purpose
+### 4.4 Displays (F5, F6)
 
-- **One class per dataset**, with an abstract `read`. Three of the four `read` are the same line. A
-  default for it would save that line and give a confusing error to a dataset that needs its own.
-- **`Report`, `Table`, `Cell` and the five pairs of displays.** One description keeps the two forms
-  equal, and the pairs are what a user looks for.
+```python
+format_catalog(names=None)  # was: format_catalog(infos=None)
+print_catalog(names=None, *, console=None)
+format_status(names=None, *, data_dir=None)  # unchanged
+```
+
+`make_catalog_report` uses `resolve_names`, as the status does, and `resolve_infos` is removed. A
+custom dataset is shown once it is registered. `format_overview` and `format_summary` keep taking an
+object, so an unregistered `DatasetInfo` can still be shown.
+
+The overview lists `levels` and `description` in `Table.below`, which plain text writes under the
+table and `rich` ignores. `to_text` skips an empty cell. The table of Adult then has 61 characters
+**[verified]**. A list of levels stays one long line, under the table.
+
+### 4.5 One reader (F7)
+
+```python
+def read_csv(
+    source: Path | bytes,  # bytes: a member of an archive
+    schema: Mapping[str, pl.DataType],  # without header: the columns, in the order of the file
+    *,
+    has_header: bool = True,
+    separator: str = ",",
+    null_values: str | None = None,
+) -> pl.DataFrame: ...
+```
+
+The `read` of a dataset becomes what is particular to it:
+
+```python
+def read(self, paths):
+    schema = {name: self.info.schema[name] for name in COLUMNS}
+    content = read_zip_member(paths[FILENAME], MEMBER)
+    return read_csv(content, schema, has_header=False)
+```
+
+Abalone, Bank Marketing, Bike Sharing, California Housing, Communities and Crime, Covertype, SUPPORT2
+and Wine Quality use it. Adult keeps its own reading, because it strips spaces and a dot before the
+cast. Nothing is added for one dataset. The frames must not change, which the download tests verify.
+The class of the error of `polars` for an unreadable number can change, so the `Raises:` sections
+are updated.
+
+### 4.6 Declarations and documentation (F8, F9)
+
+- Covertype takes the descriptions and units of `covtype.info`.
+- The datasets guide holds the only table. `README.md` links to it, and
+  `tests/integration/test_documented_datasets.py` checks one document.
+- The guide lists "Loading a dataset" first, then the datasets by name.
+- The docstring of `xaidata.utils` and the last sentence of `storage.md` are corrected.
+- `docs/dev/architecture.md` and `custom_datasets.md` give the rules of §4.1 and the reader.
+
+### 4.7 Kept on purpose
+
+- **One class per dataset**, with an abstract `read` and a module of constants. A declaration in a
+  data file would need a loader, a schema and its errors, and would lose the type check.
+- **The explicit registry and exports.** A new dataset is named in two lists. Discovery by import
+  would save two lines and hide what exists.
+- **The canonical order**, so equality does not depend on a source.
 - **`download_file`**, with its retries and redaction: custom datasets can use signed URLs.
-- **`RawData.feature_names` and `target_names`**, which repeat `info`, because they select columns of
-  `frame`.
-- **`replace_missing_values` returns a frame**, not a `RawData`, which would no longer be raw.
+- **`RawData.feature_names` and `target_names`**, which select columns of `frame`.
+- **`Report`, `Table`, `Cell`** and the five pairs of displays.
 
 ## 5. Public API after the change
 
-| Today                                            | Target                                    |
-| ------------------------------------------------ | ----------------------------------------- |
-| `BaseDataset.metadata_path`                      | removed                                   |
-| `download_time()` read from a JSON file          | the modification time of the Parquet file |
-| 15 default features of COMPAS                    | 12                                        |
-| `AttributeError` for some wrong objects          | `TypeError` that says what to give        |
-| `NaN` levels and `bool` levels or codes accepted | `ValueError`                              |
+| Today                                                        | Target                                          |
+| ------------------------------------------------------------ | ----------------------------------------------- |
+| `DatasetInfo` accepts a categorical without levels           | `ValueError`                                    |
+| `DatasetInfo` accepts a binary target without positive class | `ValueError`                                    |
+| a truthy string or number is a `True` option                 | `TypeError`                                     |
+| `format_catalog(infos)`, `print_catalog(infos)`              | `format_catalog(names)`, `print_catalog(names)` |
+| `display.stats.resolve_infos`                                | removed                                         |
+| `read_csv(path, schema)`                                     | also `bytes`, no header, separator, nulls       |
+| 36 default features of SUPPORT2                              | 35                                              |
 
 Unchanged: `fetch_dataset`, `download_datasets`, `get_dataset_class`, `get_dataset_info`,
-`list_datasets`, `register_dataset`, `BaseDataset.info`, `files` and `read`, `DatasetInfo`,
-`Column`, `CheckReport`, `replace_missing_values`, the signatures of `shuffle_rows` and
-`split_frame`, and every `format_*` and `print_*`.
+`list_datasets`, `register_dataset`, `BaseDataset`, `RawData`, `Column`, `CheckReport`,
+`shuffle_rows`, `split_frame`, the frames and the cached files.
 
-## 6. Dependents
+## 6. Evidence
 
-| Part                               | Change                                                                                                               |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `display.stats.make_status_report` | No change: it calls `download_time`.                                                                                 |
-| `README.md`, guides                | The COMPAS feature counts in their examples and tables (step 4).                                                     |
-| guides                             | `storage.md` (one file), `datasets.md` (properties, COMPAS roles, California Housing), `custom_datasets.md` (order). |
+Probes on the files of the 12 datasets:
+
+| Probe                                                    | Result                                                         |
+| -------------------------------------------------------- | -------------------------------------------------------------- |
+| `check_frame` with the levels of §4.1 added              | passes for the 6 datasets concerned                            |
+| Function of one other default feature, all datasets      | one pair, near-unique columns apart: `dzgroup` gives `dzclass` |
+| Constant default features                                | none                                                           |
+| Overview with `levels` and `description` under the table | table of Adult 61, Bank Marketing 56, COMPAS 71 characters     |
+| The same, with the current `to_text`                     | 85 empty lines for COMPAS, hence the skip of §4.4              |
+| `load` time                                              | at most 267 ms (Covertype), no change needed for performance   |
 
 ## 7. Changes to reach the target state
 
 One branch and one pull request per step (`CLAUDE.md`). Each step updates the docstrings, the guides,
-the properties and the tests.
+`uguide/properties.md` (section 1) and the tests.
 
-| Step | Branch                         | Change                     | Findings | Breaking | After | PR   |
-| ---- | ------------------------------ | -------------------------- | -------- | -------- | ----- | ---- |
-| 1    | `docs/clarify-row-order`       | §4.1                       | F1       | no       |       | #175 |
-| 2    | `bugfix/check-frame-arguments` | §4.2, arguments            | F2       | yes      |       | #177 |
-| 3    | `bugfix/check-column-levels`   | §4.2, declarations         | F3       | yes      |       | #176 |
-| 4    | `feat/compas-redundant-bins`   | §4.3                       | F4       | yes      |       | #178 |
-| 5    | `refactor/single-cache-file`   | §4.4                       | F5       | yes      |       | #179 |
-| 6    | `docs/split-properties`        | §4.5, properties and index | F6       | no       | 1     | #180 |
-| 7    | `docs/fix-fico-target`         | §4.5, FICO                 | F7       | no       |       | #181 |
+| Step | Branch                            | Change                | Findings | Breaking | After | PR  |
+| ---- | --------------------------------- | --------------------- | -------- | -------- | ----- | --- |
+| 1    | `bugfix/check-boolean-options`    | §4.3                  | F4       | yes      |       |     |
+| 2    | `bugfix/make-dzclass-redundant`   | §4.2, role and test   | F3       | yes      |       |     |
+| 3    | `feat/declare-all-levels`         | §4.1, levels          | F1       | no       |       |     |
+| 4    | `feat/require-levels`             | §4.1, the two rules   | F1, F2   | yes      | 3     |     |
+| 5    | `refactor/share-csv-reader`       | §4.5                  | F7       | no       |       |     |
+| 6    | `feat/catalog-by-names`           | §4.4, catalog         | F5       | yes      |       |     |
+| 7    | `feat/readable-overview`          | §4.4, overview        | F6       | no       |       |     |
+| 8    | `docs/describe-covertype-columns` | §4.6, descriptions    | F8       | no       |       |     |
+| 9    | `docs/simplify-dataset-guide`     | §4.6, the other items | F9       | no       |       |     |
 
-Steps 2 to 5 are independent. Step 3 comes first: it is about a declaration that is silently
-accepted.
+Steps 1 and 2 come first: they fix results that can be wrong without any message.
 
 ## 8. Tests and gates
 
@@ -245,36 +311,44 @@ The conventions of `CLAUDE.md` apply. Every step keeps 100% coverage and passes 
 `lint-imports`, `inv test.doctest` and `inv doc.build`. A regression test of each defect fails
 without its fix.
 
-- **Arguments and declarations:** one test per refused value of §4.2, with a `match`; the registered
-  declarations are still accepted.
-- **COMPAS:** the 12 feature names as a literal; the three functions on the real file.
-- **One file:** after a download the directory contains the Parquet file only; `download_time` is its
-  modification time, set with `os.utime` in the test.
-- **Downloads:** `inv test.downloads` is run for step 4. No frame changes.
+- **Declarations:** one test per new rule, with a `match`; a redundant column without levels and a
+  multiclass target without positive class are accepted; every registered declaration is accepted.
+- **Levels:** the levels of each column of §4.1 as a literal.
+- **Features:** the download test of §4.2 fails on `main` for SUPPORT2.
+- **Arguments:** one test per function and argument of §4.3, and a check that nothing is downloaded
+  for `download="no"`.
+- **Reader:** one unit test per option, for a path and for bytes; `inv test.downloads` for step 5.
+- **Displays:** the whole text of a small overview as a literal, with an empty description.
 
 ## 9. Decisions for the maintainers
 
-**D1. Keep the order of the source?** _Decided: no._ The canonical order stays, so equality does not
-depend on the order of a source. An order that matters is held by a column (§4.1).
+**D1. Require levels, or only declare them?** _Recommended: require,_ so a new dataset cannot forget
+them. The cost is for a custom dataset with a large vocabulary, which can use `pl.Enum`, or `mixed`.
 
-**D2. Are binned columns redundant?** _Recommended: yes,_ for features that are safe for an
-interpretable model. Alternative: keep them as features, which is closer to the source, and say in
-the guide that `age` and `age_cat` describe the same quantity. A user can then not leave them out by
-role.
+**D2. Require a positive class?** _Recommended: yes,_ it is one argument. Alternative: keep it
+optional and drop the property.
 
-**D3. Remove the download time altogether?** _Recommended: no,_ read it from the file system. It
-costs a few lines once the JSON file is gone.
+**D3. Is `workingday` redundant?** _Recommended: no,_ see §4.2. A test of functions of several
+columns would be slow and would flag chance relations on small datasets.
 
-**D4. Accept a `RawData` in `split_frame`?** _Recommended: no,_ see §4.2.
+**D4. Remove the table of `README.md`?** _Recommended: yes._ Alternative: keep both, since the test
+checks them, and weaken "Documented once".
+
+**D5. Add `features` and `target` accessors to `RawData`?** _Recommended: no._
+`raw.frame.select(raw.feature_names())` is one line and shows which features are used.
+
+**D6. Stratified or fractional splits?** _Recommended: no._ The protocol of a paper belongs to the
+experiment.
 
 ## 10. Not covered
 
-- **New datasets.** The package has 4 of the 10 core benchmarks of
-  [the catalog](../knowledge/nam_dataset_catalog.md). This is the largest gain in usefulness, one
-  pull request each: Bike Sharing, Wine Quality, Adult and Telco Customer Churn.
-  MIMIC-II and MIMIC-III need credentials, which the package does not support.
-- **Variants that papers use.** The COMPAS filter of ProPublica keeps 6172 of the 7214 rows
-  **[verified]**. It would be another dataset, when an experiment to reproduce needs it.
+- **New datasets.** The package has 7 of the 10 core benchmarks of
+  [the catalog](../knowledge/nam_dataset_catalog.md). MIMIC-II and MIMIC-III need credentials, which
+  are not supported. Telco Customer Churn is the one left, and its license is unclear.
+- **Variants that papers use,** such as the white wines alone or the COMPAS filter of ProPublica:
+  another dataset, when an experiment needs it.
+- **Judgements on single columns,** such as whether `fnlwgt` of Adult or the COMPAS scores should be
+  features.
 - **Preprocessing:** encodings, tensors, other splits.
 - **A command line, and removing old cache files.**
-- The workflows, `.make/`, `dev/` and `tasks.py` were not reviewed.
+- The workflows, `.make/`, `dev/`, `tasks.py` and the other documents of `review/` were not reviewed.
