@@ -16,4 +16,6 @@
 
 ::: xaidata.datasets.bank_marketing
 
+::: xaidata.datasets.wine_quality
+
 ::: xaidata.datasets.registry

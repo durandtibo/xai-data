@@ -110,6 +110,7 @@ data directory: give `data_dir` or set the environment variable `XAI_DATA_DIR`.
 | COMPAS             | `compas`             |   7214 |       12 | binary classification | none                |
 | Credit Card Fraud  | `credit_card_fraud`  | 284807 |       30 | binary classification | ODbL 1.0 / DbCL 1.0 |
 | FICO HELOC         | `fico_heloc`         |  10459 |       23 | binary classification | none                |
+| Wine Quality       | `wine_quality`       |   6497 |       12 | ordinal regression    | CC BY 4.0           |
 
 :warning: The information about a dataset (license, source, terms of use, description) may be
 inaccurate or out of date, and it is not legal advice. Check the original source of a dataset, and

@@ -15,6 +15,7 @@ a [`polars`](https://pola.rs) DataFrame (`frame`) and what is declared about the
 | [COMPAS](#compas)                         | `compas`             |   7214 |       12 | binary classification | none                |
 | [Credit Card Fraud](#credit-card-fraud)   | `credit_card_fraud`  | 284807 |       30 | binary classification | ODbL 1.0 / DbCL 1.0 |
 | [FICO HELOC](#fico-heloc)                 | `fico_heloc`         |  10459 |       23 | binary classification | none                |
+| [Wine Quality](#wine-quality)             | `wine_quality`       |   6497 |       12 | ordinal regression    | CC BY 4.0           |
 
 The number of features is the one of `feature_names` without options. The licenses may be
 inaccurate or out of date, see [Licenses and terms of use](#licenses-and-terms-of-use).
@@ -307,3 +308,24 @@ if you use it as a regression target, drop the rows where it is null.
 The descriptions of the columns follow the
 [data dictionary](https://github.com/5teffen/FICO-xML-Challenge/tree/056ca9505910db184c10d20457551ab48925e317/xML%20Challenge%20Dataset%20and%20Data%20Dictionary)
 of the public copy of the challenge data.
+
+## Wine Quality
+
+The [Wine Quality dataset](https://archive.ics.uci.edu/dataset/186/wine+quality) of the UCI Machine
+Learning Repository: physicochemical tests of Portuguese "Vinho Verde" wines, used for example by
+NODE-GAM and SIAN. It has 6497 rows and 12 features, and the target `quality` is a score between 0
+and 10, so its task is ordinal regression.
+
+The source has one file for the 1599 red wines and one for the 4898 white ones. `xaidata` puts them
+together and adds the column `color`. Many papers use the white wines only:
+
+```pycon
+>>> import polars as pl
+>>> from xaidata.datasets import fetch_dataset
+>>> raw = fetch_dataset("wine_quality")  # doctest: +SKIP
+>>> white = raw.frame.filter(pl.col("color") == "white")  # doctest: +SKIP
+
+```
+
+UCI declares the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The archive also
+asks to cite Cortez et al. (2009).
