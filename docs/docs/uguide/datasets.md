@@ -43,16 +43,16 @@ it is not covered by this property. It is kept wherever you send it.
 
 ### The declarations
 
-| Property                | Statement                                                                                                               | Enforced by                        |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| Declared, not guessed   | Names, types of `polars`, column types, roles, levels, positive classes and missing codes are written in the code.      | `Column`, `DatasetInfo`            |
-| Exact types             | A declared `dtype` matches one type of `polars`, with all its parameters.                                               | `Column`                           |
-| Typed columns           | Every column has a type, unless it is an `identifier`, a `date` or a `text`, and every target has a task.               | `DatasetInfo`                      |
-| Declared once           | Everything about a column is in its `Column`, and everything derived from it is computed by one implementation.         | `Column`, `DatasetInfo`            |
-| Consistent declarations | A declaration that is contradictory or of the wrong type raises when it is created. It is never silently reinterpreted. | `Column`, `DatasetInfo`, `RawData` |
-| Safe features           | The default features have no column declared as leaking the target, constant or a copy of another feature.              | `DatasetInfo.feature_names`        |
-| Honest about licenses   | `license` states only what the source declares, and the user is given the page of the original source.                  | `DatasetInfo`, integration tests   |
-| Immutable declarations  | `DatasetInfo`, `Column` and the check reports are frozen and hashable.                                                  | dataclasses, `FrozenDict`          |
+| Property                | Statement                                                                                                               | Enforced by                                      |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Declared, not guessed   | Names, types of `polars`, column types, roles, levels, positive classes and missing codes are written in the code.      | `Column`, `DatasetInfo`                          |
+| Exact types             | A declared `dtype` matches one type of `polars`, with all its parameters.                                               | `Column`                                         |
+| Typed columns           | Every column has a type, unless it is an `identifier`, a `date` or a `text`, and every target has a task.               | `DatasetInfo`                                    |
+| Declared once           | Everything about a column is in its `Column`, and everything derived from it is computed by one implementation.         | `Column`, `DatasetInfo`                          |
+| Consistent declarations | A declaration that is contradictory or of the wrong type raises when it is created. It is never silently reinterpreted. | `Column`, `DatasetInfo`, `RemoteFile`, `RawData` |
+| Safe features           | The default features have no column declared as leaking the target, constant or a copy of another feature.              | `DatasetInfo.feature_names`                      |
+| Honest about licenses   | `license` states only what the source declares, and every display of it gives the page of the original source.          | `DatasetInfo`, the displays                      |
+| Immutable declarations  | `DatasetInfo`, `Column` and the check reports are frozen and hashable.                                                  | dataclasses, `FrozenDict`                        |
 
 ### Verification and errors
 
@@ -62,7 +62,15 @@ it is not covered by this property. It is kept wherever you send it.
 | Failures are not crashes | A file that cannot be read gives a `RuntimeError` from `load` and a failed report from `check`.              | the same method                  |
 | Complete report          | A failure does not hide another one: every check runs, and a check that cannot run fails.                    | `check_frame`                    |
 | No value shown           | A report, a `repr` and an error raised by `xaidata` give names, types and counts, never a value of the data. | `describe_dtype`, `download`     |
-| Actionable errors        | An error names the dataset and what to do, and what it says to do is possible from the function called.      | `BaseDataset`, the registry      |
+| Actionable errors        | An error names what is wrong and what to do, the same way in every function that takes the same argument.    | all public functions             |
+
+### The displays
+
+| Property       | Statement                                                                                  | Enforced by               |
+| -------------- | ------------------------------------------------------------------------------------------ | ------------------------- |
+| Two forms      | Every display has a `format_*` (plain text) and a `print_*` (`rich`).                      | `xaidata.display`         |
+| Same content   | Both forms of a display show the same values and notes. Only the layout and colors differ. | one description, `Report` |
+| No side effect | `format_*` returns a `str` and writes and logs nothing. A display downloads nothing.       | `xaidata.display`         |
 
 ### The disk, the network and the installation
 
@@ -76,6 +84,7 @@ it is not covered by this property. It is kept wherever you send it.
 | Configurable directory | The data directory is the argument, else `XAI_DATA_DIR`. There is no default.                       | `get_data_dir`                              |
 | Light                  | Only `xaidata.display` imports an optional library, and a plain install loads every dataset.        | lazy imports, package checks                |
 | Extensible             | A new dataset is one class with `info`, `files` and `read`. It gets the checks for free.            | `BaseDataset`, the registry                 |
+| Documented as declared | The tables of datasets in the documentation give what the datasets declare.                         | an integration test                         |
 | Layered                | `display` uses `datasets`, then `core`, then `utils`, never the reverse.                            | import-linter                               |
 
 ### Not guaranteed
@@ -93,7 +102,11 @@ it is not covered by this property. It is kept wherever you send it.
   from the errors of `polars`, which `download` replaces.
 - **That a default is fair or fit for a model.** See the exceptions above.
 - **Unique rows.** Duplicates of the source are kept, see [Splitting a dataset](raw_data.md#splitting-a-dataset).
-- **The immutability of the frame.** `RawData` does not copy it.
+- **The immutability of the frame.** `RawData` does not copy it. After a column is added in place,
+  `format_summary` raises a `KeyError`, and `raw.check()` reports the change.
+- **That a cached file matches the current `read`.** The name of the file comes from `version` and the
+  digests of the files of the source, so two classes with the same `name`, `version` and files share
+  it, see [Defining a new dataset](custom_datasets.md).
 - **The order of the source.** It is not kept.
 - **Splits, encodings and tensors.** `split_frame` is a random holdout: the protocol of a paper
   belongs to the experiment.
