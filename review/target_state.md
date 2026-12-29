@@ -245,7 +245,7 @@ Each step updates the docstrings, the guide (with its Properties tables) and the
 | Step | Branch                             | Change                                            | Findings | Breaking | After | PR   |
 | ---- | ---------------------------------- | ------------------------------------------------- | -------- | -------- | ----- | ---- |
 | 1    | `refactor/exact-dtypes`            | §4.1                                              | F1       | yes      |       | #124 |
-| 2    | `refactor/require-column-types`    | §4.2, the example of the overview                 | F2       | yes      | 1     |      |
+| 2    | `refactor/require-column-types`    | §4.2, the example of the overview                 | F2       | yes      | 1     | #125 |
 | 3    | `bugfix/refuse-wrong-declarations` | §4.3                                              | F3, F4   | yes      | 2     |      |
 | 4    | `bugfix/check-frame-and-data-dir`  | §4.4                                              | F6, F7   | yes      |       |      |
 | 5    | `bugfix/compas-violent-recid`      | §4.5                                              | F5       | yes      |       |      |
