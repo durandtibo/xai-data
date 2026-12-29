@@ -132,15 +132,15 @@ These are new as stated properties.
 review. The loading path (`core`, `datasets`, `download_file`) is sound and is kept: most of what
 remains is in the displays and at the edges of the API.
 
-| #  | Finding                                                                                                                                                                                                                                                                                                                                           | Status         |
-| -- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| F1 | **`shuffle_rows(frame, seed=None)` gives a different order on each call**, and so does `split_frame`. A `str`, a `float` and a `bool` are also accepted as seeds. This breaks the one promise of the function.                                                                                                                                    | **[verified]** |
-| F2 | **`split_frame(frame, [5.0, 5.0], seed=0)`** passes its checks and fails later with `'float' object cannot be interpreted as an integer`.                                                                                                                                                                                                         | **[verified]** |
-| F3 | **Some wrong declarations are accepted.** `RemoteFile(url=None)` is created, and `sha256=None` or `filename=None` fail with the message of `re` or `pathlib`. A `license` made of blanks is not "empty".                                                                                                                                          | **[verified]** |
-| F4 | **The functions that take `names` disagree.** `download_datasets("compas")` says to give several names; `compute_status`, behind `format_status` and `print_status`, reports that `'c'` is unknown. A repeated name is downloaded once but listed and counted twice.                                                                              | **[verified]** |
-| F5 | **The two forms of a display have drifted apart.** `format_catalog` has a `leaking` column and the sources; `print_catalog` has neither, so it shows a license without where to check it. `print_overview` has no `format_overview`.                                                                                                              | **[reading]**  |
-| F6 | **The displays are written twice.** `display` is 1,307 of the 5,001 lines of `src`. The values are computed in `stats.py` for some displays and in `rich.py` for the overview; a task is formatted as a line, then split again on `": "`; the warning about licenses is written five times. The three tables of datasets in the docs are by hand. | **[reading]**  |
-| F7 | **Small documentation defects.** The docstring of `BaseDataset.check` repeats a line; the shell command in the docstring of `examples/datasets_overview.py` was joined into one broken line; `dev/architecture.md` leaves out the status and says that `display.rich` has "the same displays" as `display.text`.                                  | **[verified]** |
+| #   | Finding                                                                                                                                                                                                                                                                                                                                           | Status         |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| F1  | **`shuffle_rows(frame, seed=None)` gives a different order on each call**, and so does `split_frame`. A `str`, a `float` and a `bool` are also accepted as seeds. This breaks the one promise of the function.                                                                                                                                    | **[verified]** |
+| F2  | **`split_frame(frame, [5.0, 5.0], seed=0)`** passes its checks and fails later with `'float' object cannot be interpreted as an integer`.                                                                                                                                                                                                         | **[verified]** |
+| F3  | **Some wrong declarations are accepted.** `RemoteFile(url=None)` is created, and `sha256=None` or `filename=None` fail with the message of `re` or `pathlib`. A `license` made of blanks is not "empty".                                                                                                                                          | **[verified]** |
+| F4  | **The functions that take `names` disagree.** `download_datasets("compas")` says to give several names; `compute_status`, behind `format_status` and `print_status`, reports that `'c'` is unknown. A repeated name is downloaded once but listed and counted twice.                                                                              | **[verified]** |
+| F5  | **The two forms of a display have drifted apart.** `format_catalog` has a `leaking` column and the sources; `print_catalog` has neither, so it shows a license without where to check it. `print_overview` has no `format_overview`.                                                                                                              | **[reading]**  |
+| F6  | **The displays are written twice.** `display` is 1,307 of the 5,001 lines of `src`. The values are computed in `stats.py` for some displays and in `rich.py` for the overview; a task is formatted as a line, then split again on `": "`; the warning about licenses is written five times. The three tables of datasets in the docs are by hand. | **[reading]**  |
+| F7  | **Small documentation defects.** The docstring of `BaseDataset.check` repeats a line; the shell command in the docstring of `examples/datasets_overview.py` was joined into one broken line; `dev/architecture.md` leaves out the status and says that `display.rich` has "the same displays" as `display.text`.                                  | **[verified]** |
 
 ## 4. Target design
 
@@ -267,14 +267,14 @@ and the Parquet files (no file has to be built again).
 One branch and one pull request per step, stacked where a step needs the previous one (`CLAUDE.md`).
 Each step updates the docstrings, the guides and the tests.
 
-| Step | Branch                           | Change                                                     | Findings | Breaking | After | PR |
-| ---- | -------------------------------- | ---------------------------------------------------------- | -------- | -------- | ----- | -- |
-| 1    | `bugfix/require-integer-seed`    | §4.2                                                       | F1, F2   | yes      |       |    |
-| 2    | `bugfix/check-remote-file`       | §4.3                                                       | F3       | yes      |       |    |
-| 3    | `refactor/resolve-dataset-names` | §4.4                                                       | F4       | yes      |       |    |
-| 4    | `refactor/display-report`        | §4.1 for the check report and the status                   | F6       | yes      | 3     |    |
-| 5    | `refactor/display-report-info`   | §4.1 for the summary, the overview and the catalog         | F5, F6   | yes      | 4     |    |
-| 6    | `test/documented-datasets`       | §4.5, move the Properties of section 1 into the user guide | F7       | no       | 5     |    |
+| Step | Branch                           | Change                                                     | Findings | Breaking | After | PR  |
+| ---- | -------------------------------- | ---------------------------------------------------------- | -------- | -------- | ----- | --- |
+| 1    | `bugfix/require-integer-seed`    | §4.2                                                       | F1, F2   | yes      |       |     |
+| 2    | `bugfix/check-remote-file`       | §4.3                                                       | F3       | yes      |       |     |
+| 3    | `refactor/resolve-dataset-names` | §4.4                                                       | F4       | yes      |       |     |
+| 4    | `refactor/display-report`        | §4.1 for the check report and the status                   | F6       | yes      | 3     |     |
+| 5    | `refactor/display-report-info`   | §4.1 for the summary, the overview and the catalog         | F5, F6   | yes      | 4     |     |
+| 6    | `test/documented-datasets`       | §4.5, move the Properties of section 1 into the user guide | F7       | no       | 5     |     |
 
 Steps 1 and 2 are independent. Steps 3 to 6 are stacked. After them, the next work is datasets
 (section 9), not design.
