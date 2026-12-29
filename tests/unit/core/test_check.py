@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import FrozenInstanceError
-from decimal import Decimal
+from datetime import UTC, datetime
 from typing import Any
 
 import polars as pl
@@ -189,6 +189,13 @@ def make_info(dtype: type[pl.DataType] = pl.Int64, **kwargs: Any) -> DatasetInfo
     return DatasetInfo(**(defaults | kwargs))
 
 
+@pytest.mark.parametrize("dtype", [pl.Datetime("ms"), pl.Datetime("us", "UTC")])
+def test_check_frame_another_datetime(dtype: pl.DataType) -> None:
+    info = DatasetInfo(license="CC0 1.0", name="toy", columns={"x": Column(pl.Datetime)})
+    frame = pl.DataFrame({"x": [datetime(2020, 1, 1, tzinfo=UTC)]}, schema={"x": dtype})
+    assert not check_frame(frame, info).passed
+
+
 #################################
 #     Tests for _check_rows     #
 #################################
@@ -350,12 +357,10 @@ def test_describe_level_problem_other_type(column: Column) -> None:
 
 
 def test_describe_level_problem_cannot_compare() -> None:
-    # A ``pl.Decimal`` without parameters accepts levels that the scale of a column cannot hold.
-    column = Column(pl.Decimal, levels=(Decimal(1), Decimal(10**30)))
-    frame = pl.Series("x", [Decimal(1)], dtype=pl.Decimal(38, 20)).to_frame()
-    assert (
-        _describe_level_problem(frame, "x", column) == "x: cannot compare Decimal with the levels"
-    )
+    # ``polars`` cannot look for objects in a list.
+    column = Column(pl.Object, levels=(1, 2))
+    frame = pl.Series("x", [1], dtype=pl.Object).to_frame()
+    assert _describe_level_problem(frame, "x", column) == "x: cannot compare Object with the levels"
 
 
 def test_describe_level_problem_integer_levels_of_a_float_column() -> None:

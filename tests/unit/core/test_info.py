@@ -122,9 +122,8 @@ def test_column_levels_of_an_enum_conflicting(levels: tuple[str, ...]) -> None:
         Column(pl.Enum(["a", "b"]), levels=levels)
 
 
-@pytest.mark.parametrize("dtype", [pl.Int64, pl.Enum])
-def test_column_levels_unknown(dtype: Any) -> None:
-    assert Column(dtype).levels is None
+def test_column_levels_unknown() -> None:
+    assert Column(pl.Int64).levels is None
 
 
 def test_column_replace_keeps_the_levels_of_an_enum() -> None:
@@ -221,11 +220,32 @@ def test_column_hash(kwargs: dict[str, Any]) -> None:
 
 
 @pytest.mark.parametrize(
-    ("dtype", "other"), [(pl.Datetime, pl.Datetime("us")), (pl.List, pl.List(pl.Int64))]
+    ("dtype", "other"),
+    [
+        (pl.Int64, pl.Int64()),
+        (pl.Datetime, pl.Datetime("us")),
+        (pl.List(pl.Datetime), pl.List(pl.Datetime("us"))),
+        (pl.Array(pl.Int64, 2), pl.Array(pl.Int64(), 2)),
+        (pl.Struct({"a": pl.Int64}), pl.Struct({"a": pl.Int64()})),
+    ],
 )
 def test_column_hash_of_equal_types(dtype: Any, other: Any) -> None:
-    assert Column(dtype) == Column(other)
     assert hash(Column(dtype)) == hash(Column(other))
+
+
+def test_column_dtype_of_a_class() -> None:
+    assert repr(Column(pl.Datetime).dtype) == "Datetime(time_unit='us', time_zone=None)"
+
+
+@pytest.mark.parametrize("dtype", [pl.Datetime("ms"), pl.Datetime("us", "UTC")])
+def test_column_dtype_does_not_match_another_datetime(dtype: pl.DataType) -> None:
+    assert Column(pl.Datetime).dtype != dtype
+
+
+@pytest.mark.parametrize("dtype", [pl.Enum, pl.List, pl.Array, pl.Struct])
+def test_column_dtype_without_its_parameters(dtype: Any) -> None:
+    with pytest.raises(TypeError, match=rf"pl\.{dtype.__name__} needs parameters"):
+        Column(dtype)
 
 
 @pytest.mark.parametrize(("levels", "positive"), [((0, 1), 0), ((False, True), False)])

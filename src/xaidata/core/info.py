@@ -21,7 +21,7 @@ from coola.validation import (
     validate_range,
 )
 
-from xaidata.utils.dtype import describe_dtype
+from xaidata.utils.dtype import describe_dtype, to_exact_dtype
 from xaidata.utils.mapping import FrozenDict
 
 if TYPE_CHECKING:
@@ -121,7 +121,10 @@ class Column:
 
     Args:
         dtype: The type of the column in ``polars``, such as
-            ``pl.Int64`` or ``pl.Enum(["a", "b"])``.
+            ``pl.Int64`` or ``pl.Enum(["a", "b"])``. It is stored as an
+            instance, which matches one type only, see
+            ``xaidata.utils.dtype.to_exact_dtype``: ``pl.Datetime`` is
+            in microseconds without time zone.
         type: The type of the column, as ``ColumnType`` or its value.
         roles: The roles of the column, as ``ColumnRole`` or their
             values, in a tuple.
@@ -135,7 +138,9 @@ class Column:
             values of ``dtype``. ``NaN`` is not a code.
 
     Raises:
-        TypeError: if ``dtype`` is not a type of ``polars``, or if
+        TypeError: if ``dtype`` is not a type of ``polars``, if it is
+            a ``pl.Enum``, ``pl.List``, ``pl.Array`` or ``pl.Struct``
+            without its parameters, or if
             ``roles``, ``levels`` or ``missing_codes`` is not a tuple,
             so that a string is not read as its characters.
         ValueError: if the type or a role is unknown, if the column has
@@ -169,6 +174,8 @@ class Column:
         validate_isinstance(self.missing_codes, tuple, name="missing_codes")
         if self.levels is not None:
             validate_isinstance(self.levels, tuple, name="levels")
+        # A class would match every type of its family.
+        object.__setattr__(self, "dtype", to_exact_dtype(self.dtype))
         # The values are converted, so an unknown one raises.
         object.__setattr__(self, "type", ColumnType(self.type))
         object.__setattr__(self, "roles", tuple(ColumnRole(role) for role in self.roles))
@@ -200,14 +207,6 @@ class Column:
                 f"got {self.positive_class!r}"
             )
             raise ValueError(msg)
-
-    def __hash__(self) -> int:
-        # A type without parameters, such as ``pl.Datetime``, is equal to the ones with
-        # parameters but has another hash, so only the base type is hashed.
-        dtype = self.dtype.base_type()
-        return hash(
-            (dtype, self.type, self.roles, self.levels, self.positive_class, self.missing_codes)
-        )
 
     def _check_values(self, values: tuple[Any, ...], *, name: str) -> None:
         r"""Check that values are values of the type of the column.

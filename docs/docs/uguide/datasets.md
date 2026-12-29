@@ -64,6 +64,7 @@ is not covered by this property. It is kept wherever the logs go.
 | Property                | Statement                                                                                                              | Enforced by                        |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
 | Declared, not guessed   | Names, types of `polars`, column types, roles, levels, positive classes and missing codes are written in the code.     | `Column`, `DatasetInfo`            |
+| Exact types             | A declared `dtype` matches one type of `polars`, with all its parameters.                                              | `Column`                           |
 | Declared once           | Everything about a column is in its `Column`, and everything derived from it is computed by one implementation.        | `Column`, `DatasetInfo`            |
 | Consistent declarations | A declaration that is contradictory or of the wrong type raises when it is created. It is never silently reinterpreted. | `Column`, `DatasetInfo`, `RawData` |
 | Safe features           | The default features have no column declared as leaking the target, constant or a copy of another feature.             | `DatasetInfo.feature_names`        |
