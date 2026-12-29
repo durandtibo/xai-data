@@ -19,6 +19,7 @@ __all__ = [
     "CompasDataset",
     "CreditCardFraudDataset",
     "FicoHelocDataset",
+    "download_datasets",
     "fetch_dataset",
     "get_dataset_class",
     "list_datasets",
@@ -30,6 +31,7 @@ from xaidata.datasets.compas import CompasDataset
 from xaidata.datasets.credit import CreditCardFraudDataset
 from xaidata.datasets.fico import FicoHelocDataset
 from xaidata.datasets.registry import (
+    download_datasets,
     fetch_dataset,
     get_dataset_class,
     list_datasets,
