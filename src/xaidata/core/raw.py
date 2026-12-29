@@ -143,8 +143,8 @@ class RawData:
         r"""Return the names of the features.
 
         A feature is a column that is not a target and has no
-        ``identifier``, ``date`` or ``text`` role. A column with the
-        ``leakage`` role gives the target away, so it is left out too,
+        ``identifier``, ``date``, ``text`` or ``redundant`` role. A column
+        with the ``leakage`` role gives the target away, so it is left out too,
         unless ``include_leakage`` is ``True``. ``frame`` keeps every
         column of the source.
 

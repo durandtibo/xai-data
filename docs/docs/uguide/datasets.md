@@ -134,7 +134,8 @@ True
 ```
 
 `show_overview` logs what every dataset declares, without downloading anything: its number of
-rows, of features and of features that give the target away, its tasks, its license and its source:
+rows, of features (the ones of `feature_names`) and of columns that give the target away, its tasks,
+its license and its source:
 
 ```pycon
 >>> from xaidata.datasets import show_overview
@@ -169,8 +170,8 @@ its `roles`, its `levels`, its `positive_class` and its `missing_codes`. Each fe
 `xaidata` has a type, `categorical`, `ordinal`, `numerical` or `mixed`. The types are declared, not
 guessed from the values: they are a judgement, to check like the rest of the information.
 
-A feature is a column that is not a target and is not an identifier, a date, free text or a column
-that gives the target away (`leakage`, see below).
+A feature is a column that is not a target and is not an identifier, a date, free text, a redundant
+column or a column that gives the target away (`leakage`, see below).
 `raw.feature_names` gives their names, and `types` keeps some types:
 
 ```pycon
@@ -217,8 +218,10 @@ declares every column too. `raw.feature_names` is `raw.info.feature_names`:
 
 ## Column roles
 
-A column can have roles: `identifier`, `date`, `text`, `leakage` (it gives the target away) and
-`sensitive` (a personal attribute, such as the sex or the race).
+A column can have roles: `identifier`, `date`, `text`, `redundant` (it is constant or a copy of
+another column), `leakage` (it gives the target away) and `sensitive` (a personal attribute, such as
+the sex or the race). `feature_names` never returns an `identifier`, `date`, `text` or `redundant`
+column.
 
 `feature_names` leaves the `leakage` columns out: a model trained on them is meaningless, and its
 explanation too. `include_leakage=True` keeps them, for example to reproduce an experiment that used
@@ -228,9 +231,9 @@ it adds to what is left out, so it cannot bring the leaking columns back:
 ```pycon
 >>> raw = fetch_dataset("compas")  # doctest: +SKIP
 >>> len(raw.feature_names())  # doctest: +SKIP
-19
+15
 >>> len(raw.feature_names(include_leakage=True))  # doctest: +SKIP
-28
+24
 >>> features = raw.feature_names(exclude_roles=("sensitive",))  # doctest: +SKIP
 >>> [name for name, c in raw.info.columns.items() if "sensitive" in c.roles]  # doctest: +SKIP
 
@@ -275,6 +278,10 @@ column is removed. Some columns, such as `is_recid`, give the target away: `feat
 them out by default. The scores of the COMPAS tool have no role and stay features. The dates are
 parsed: `dob` and the other date columns are `pl.Date`, and `c_jail_in` and `c_jail_out` are
 `pl.Datetime`.
+
+Four columns are never features, because they have the `redundant` role:
+`decile_score_duplicated_0` and `priors_count_duplicated_0` are copies of `decile_score` and
+`priors_count`, and `type_of_assessment` and `v_type_of_assessment` are constant.
 
 :warning: The data has sensitive attributes (`sex`, `race`, `age`) and the names and dates of birth
 of real people, and it is known to be biased. Do not use a model trained on it to make decisions about
@@ -477,7 +484,7 @@ are the properties that the package is designed to keep.
 
 | Property        | Statement                                                                                                                                                       | Enforced by                   |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| Safe by default | A call without options uses only verified data, gives no leaking feature and shows no value in an error or a `repr`. Anything less safe is asked for explicitly. | the defaults of each function |
+| Safe by default | A call without options uses only verified data, gives no leaking or redundant feature and shows no value in an error or a `repr`. Anything less safe is asked for explicitly. | the defaults of each function |
 
 It has three deliberate exceptions, where another property wins:
 
@@ -511,7 +518,7 @@ is not covered by this property. It is kept wherever the logs go.
 | Declared, not guessed   | Names, types of `polars`, column types, roles, levels, positive classes and missing codes are written in the code.     | `Column`, `DatasetInfo`            |
 | Declared once           | Everything about a column is in its `Column`, and everything derived from it is computed by one implementation.        | `Column`, `DatasetInfo`            |
 | Consistent declarations | A declaration that is contradictory or of the wrong type raises when it is created. It is never silently reinterpreted. | `Column`, `DatasetInfo`, `RawData` |
-| Safe features           | The features that a user gets by default do not contain a column declared as leaking the target.                        | `DatasetInfo.feature_names`        |
+| Safe features           | The default features have no column declared as leaking the target, constant or a copy of another feature.             | `DatasetInfo.feature_names`        |
 | Honest about licenses   | `license` states only what the source declares, and the user is given the page of the original source.                  | `DatasetInfo`, integration tests   |
 | Immutable declarations  | `DatasetInfo`, `Column` and the check reports are frozen and hashable.                                                  | dataclasses, `FrozenDict`          |
 

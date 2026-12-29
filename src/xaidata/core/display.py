@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from xaidata.core.info import (
     NON_FEATURE_ROLES,
+    ColumnRole,
     ColumnType,
 )
 from xaidata.core.missing import find_missing_codes
@@ -94,12 +95,11 @@ def make_overview(infos: Iterable[DatasetInfo]) -> str:
     r"""Make the overview of datasets from what they declare.
 
     Nothing is downloaded or read. For each dataset, it gives its name,
-    its numbers of rows, of features and of features with the
-    ``leakage`` role and the task of each target, then, below the
-    table, its license and the source if it is declared. The features are the columns that are not
-    targets, identifiers, dates or free text. The number of
-    features includes the leaking ones, which ``feature_names`` leaves out
-    by default.
+    its numbers of rows, of features and of leaking columns and the
+    task of each target, then, below the table, its license and the
+    source if it is declared. The number of features is the one of
+    ``feature_names``. The leaking columns are the ones that it leaves
+    out only because of their ``leakage`` role.
 
     Args:
         infos: The declarations of the datasets.
@@ -120,14 +120,14 @@ def make_overview(infos: Iterable[DatasetInfo]) -> str:
     rows = []
     licenses = []
     for info in infos:
-        features = info.feature_names(include_leakage=True)
-        kept = info.feature_names()
+        features = info.feature_names()
+        with_leakage = info.feature_names(include_leakage=True)
         rows.append(
             [
                 info.name,
                 "" if info.num_rows is None else f"{info.num_rows:,}",
                 str(len(features)),
-                str(len(features) - len(kept)),
+                str(len(with_leakage) - len(features)),
                 ", ".join(f"{name}: {task}" for name, task in info.tasks.items()),
             ]
         )
@@ -193,7 +193,9 @@ def _format_type(column: Column) -> str:
 
         ```
     """
-    if column.type == ColumnType.UNKNOWN and NON_FEATURE_ROLES.intersection(column.roles):
+    # A redundant column has the values of a feature, so it has a column type.
+    untyped = NON_FEATURE_ROLES - {ColumnRole.REDUNDANT}
+    if column.type == ColumnType.UNKNOWN and untyped.intersection(column.roles):
         return ""
     return str(column.type)
 

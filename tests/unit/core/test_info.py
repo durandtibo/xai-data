@@ -453,6 +453,7 @@ INFO = DatasetInfo(
         "id": Column(pl.Int64, roles=("identifier",)),
         "a": Column(pl.Int64, type="numerical", roles=("leakage",)),
         "b": Column(pl.Int64, type="categorical"),
+        "copy": Column(pl.Int64, type="categorical", roles=("redundant",)),
         "y": Column(pl.Int64, type="numerical"),
     },
 )
@@ -468,6 +469,7 @@ INFO = DatasetInfo(
         ({"types": ("numerical",), "include_leakage": True}, ("a",)),
         ({"exclude_roles": ("sensitive",)}, ("b",)),
         ({"exclude_roles": ("leakage",), "include_leakage": True}, ("b",)),
+        ({"exclude_roles": ("redundant",)}, ("b",)),
     ],
 )
 def test_dataset_info_feature_names(kwargs: dict[str, Any], expected: tuple[str, ...]) -> None:
@@ -522,3 +524,8 @@ def test_column_check_values(dtype: Any, values: tuple[Any, ...]) -> None:
 def test_column_check_values_invalid() -> None:
     with pytest.raises(ValueError, match=r"The codes \('a',\) are not values of Int64"):
         Column(pl.Int64)._check_values(("a",), name="codes")
+
+
+def test_dataset_info_feature_names_redundant_and_leakage() -> None:
+    info = make_info(columns={"a": Column(pl.Int64, roles=("leakage", "redundant"))})
+    assert info.feature_names(include_leakage=True) == ()

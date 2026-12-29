@@ -177,7 +177,13 @@ def test_make_summary_list_column() -> None:
 
 def test_make_overview_row() -> None:
     output = make_overview([INFO])
-    assert get_row(output, "toy") == ["toy", "1,000", "2", "1", "y: regression"]
+    assert get_row(output, "toy") == ["toy", "1,000", "1", "1", "y: regression"]
+
+
+def test_make_overview_does_not_count_redundant_columns() -> None:
+    columns = dict(INFO.columns) | {"copy": Column(pl.Int64, roles=("redundant", "leakage"))}
+    output = make_overview([replace(INFO, columns=columns)])
+    assert get_row(output, "toy") == ["toy", "1,000", "1", "1", "y: regression"]
 
 
 def test_make_overview_license() -> None:
@@ -232,6 +238,9 @@ def test_make_overview() -> None:
         (Column(pl.Int64), "unknown"),
         (Column(pl.Int64, roles=("sensitive",)), "unknown"),
         (Column(pl.Int64, roles=("identifier",)), ""),
+        (Column(pl.Int64, roles=("redundant",)), "unknown"),
+        (Column(pl.Int64, roles=("identifier", "redundant")), ""),
+        (Column(pl.Int64, type="ordinal", roles=("redundant",)), "ordinal"),
         (Column(pl.Int64, roles=("date", "sensitive")), ""),
         (Column(pl.Int64, roles=("text",)), ""),
         (Column(pl.Int64, type="numerical", roles=("date",)), "numerical"),

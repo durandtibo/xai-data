@@ -72,6 +72,12 @@ class CompasDataset(BaseDataset):
     ``decile_score`` and two named ``priors_count``: the second ones
     are suffixed with ``_duplicated_0``.
 
+    Four columns have the ``redundant`` role, so they are never
+    features: ``decile_score_duplicated_0`` and
+    ``priors_count_duplicated_0`` are copies of ``decile_score`` and
+    ``priors_count``, and ``type_of_assessment`` and
+    ``v_type_of_assessment`` are constant. The frame still has them.
+
     Each column that is not an identifier, a date or free text has a
     column type, a judgement to check. The positive class of the target
     is 1.
@@ -176,17 +182,17 @@ class CompasDataset(BaseDataset):
             "vr_charge_degree": Column(pl.Enum(CHARGE_DEGREES), "categorical", roles=("leakage",)),
             "vr_offense_date": Column(pl.Date, roles=("date", "leakage")),
             "vr_charge_desc": Column(pl.String, roles=("text", "leakage")),
-            "type_of_assessment": Column(pl.String, "categorical"),
-            "decile_score_duplicated_0": Column(pl.Int64, "ordinal"),
+            "type_of_assessment": Column(pl.String, "categorical", roles=("redundant",)),
+            "decile_score_duplicated_0": Column(pl.Int64, "ordinal", roles=("redundant",)),
             "score_text": Column(pl.Enum(["Low", "Medium", "High"]), "ordinal"),
             "screening_date": Column(pl.Date, roles=("date",)),
-            "v_type_of_assessment": Column(pl.String, "categorical"),
+            "v_type_of_assessment": Column(pl.String, "categorical", roles=("redundant",)),
             "v_decile_score": Column(pl.Int64, "ordinal"),
             "v_score_text": Column(pl.Enum(["Low", "Medium", "High"]), "ordinal"),
             "v_screening_date": Column(pl.Date, roles=("date",)),
             "in_custody": Column(pl.Date, roles=("date", "leakage")),
             "out_custody": Column(pl.Date, roles=("date", "leakage")),
-            "priors_count_duplicated_0": Column(pl.Int64, "numerical"),
+            "priors_count_duplicated_0": Column(pl.Int64, "numerical", roles=("redundant",)),
             "start": Column(pl.Int64, "numerical", roles=("leakage",)),
             "end": Column(pl.Int64, "numerical", roles=("leakage",)),
             "event": Column(pl.Int64, "categorical", roles=("leakage",)),
