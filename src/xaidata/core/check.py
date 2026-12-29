@@ -172,7 +172,9 @@ def check_frame(frame: pl.DataFrame, info: DatasetInfo) -> CheckReport:
         >>> import polars as pl
         >>> from xaidata.core import Column, DatasetInfo
         >>> from xaidata.core.check import check_frame
-        >>> info = DatasetInfo(name="toy", license="CC0 1.0", columns={"x": Column(pl.Int64)})
+        >>> info = DatasetInfo(
+        ...     name="toy", license="CC0 1.0", columns={"x": Column(pl.Int64, "numerical")}
+        ... )
         >>> check_frame(pl.DataFrame({"x": [1]}), info).passed
         True
 
@@ -204,7 +206,12 @@ def _check_rows(frame: pl.DataFrame, info: DatasetInfo) -> CheckResult:
         >>> import polars as pl
         >>> from xaidata.core import Column, DatasetInfo
         >>> from xaidata.core.check import _check_rows
-        >>> info = DatasetInfo(license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64)}, num_rows=2)
+        >>> info = DatasetInfo(
+        ...     license="CC0 1.0",
+        ...     name="toy",
+        ...     columns={"x": Column(pl.Int64, "numerical")},
+        ...     num_rows=2,
+        ... )
         >>> _check_rows(pl.DataFrame({"x": [1]}), info)
         CheckResult(name='rows', passed=False, detail='1, expected 2')
 
@@ -234,7 +241,9 @@ def _check_columns(frame: pl.DataFrame, info: DatasetInfo) -> CheckResult:
         >>> import polars as pl
         >>> from xaidata.core import Column, DatasetInfo
         >>> from xaidata.core.check import _check_columns
-        >>> info = DatasetInfo(license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64)})
+        >>> info = DatasetInfo(
+        ...     license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64, "numerical")}
+        ... )
         >>> _check_columns(pl.DataFrame({"x": ["a"]}), info).detail
         'x: String, expected Int64'
 
@@ -261,7 +270,10 @@ def _check_targets(frame: pl.DataFrame, info: DatasetInfo) -> CheckResult:
         >>> from xaidata.core import Column, DatasetInfo
         >>> from xaidata.core.check import _check_targets
         >>> info = DatasetInfo(
-        ...     license="CC0 1.0", name="toy", columns={"y": Column(pl.Float64)}, targets=("y",)
+        ...     license="CC0 1.0",
+        ...     name="toy",
+        ...     columns={"y": Column(pl.Float64, "numerical")},
+        ...     targets=("y",),
         ... )
         >>> _check_targets(pl.DataFrame({"y": [1.0, None]}), info).detail
         'y: 1 null values'
@@ -298,7 +310,9 @@ def _check_levels(frame: pl.DataFrame, info: DatasetInfo) -> CheckResult:
         >>> from xaidata.core import Column, DatasetInfo
         >>> from xaidata.core.check import _check_levels
         >>> info = DatasetInfo(
-        ...     license="CC0 1.0", name="toy", columns={"y": Column(pl.Int64, levels=(0, 1))}
+        ...     license="CC0 1.0",
+        ...     name="toy",
+        ...     columns={"y": Column(pl.Int64, "categorical", levels=(0, 1))},
         ... )
         >>> _check_levels(pl.DataFrame({"y": [1, 2]}), info).detail
         'y: 1 values outside the levels (0, 1)'
@@ -335,7 +349,9 @@ def _describe_level_problem(frame: pl.DataFrame, name: str, column: Column) -> s
         >>> import polars as pl
         >>> from xaidata.core import Column
         >>> from xaidata.core.check import _describe_level_problem
-        >>> _describe_level_problem(pl.DataFrame(), "y", Column(pl.Int64, levels=(0, 1)))
+        >>> _describe_level_problem(
+        ...     pl.DataFrame(), "y", Column(pl.Int64, "categorical", levels=(0, 1))
+        ... )
         'y: missing'
 
         ```

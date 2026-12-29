@@ -35,7 +35,7 @@ DATASETS = tuple(
 
 class ToyDataset(BaseDataset):
     info = DatasetInfo(
-        name="toy", license="CC0 1.0", targets=("y",), columns={"y": Column(pl.Int64)}
+        name="toy", license="CC0 1.0", targets=("y",), columns={"y": Column(pl.Int64, "numerical")}
     )
     files = (RemoteFile("data.csv", url="https://example.com/data.csv", sha256="0" * 64),)
 

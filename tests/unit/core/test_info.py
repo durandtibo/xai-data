@@ -17,7 +17,7 @@ from xaidata.core import Column, ColumnRole, ColumnType, DatasetInfo, TaskType
 def test_column_default() -> None:
     assert Column(pl.Int64) == Column(
         dtype=pl.Int64,
-        type="unknown",
+        type=None,
         roles=(),
         levels=None,
         positive_class=None,
@@ -278,7 +278,7 @@ def make_info(**kwargs: Any) -> DatasetInfo:
     defaults: dict[str, Any] = {
         "license": "CC0 1.0",
         "name": "toy",
-        "columns": {"y": Column(pl.Int64)},
+        "columns": {"y": Column(pl.Int64, "numerical")},
     }
     return DatasetInfo(**(defaults | kwargs))
 
@@ -287,7 +287,7 @@ def test_dataset_info_default() -> None:
     assert make_info() == DatasetInfo(
         license="CC0 1.0",
         name="toy",
-        columns={"y": Column(pl.Int64)},
+        columns={"y": Column(pl.Int64, "numerical")},
         targets=(),
         num_rows=None,
         source=None,
@@ -327,16 +327,16 @@ def test_dataset_info_name_not_a_string(name: Any) -> None:
 
 
 def test_dataset_info_copies_the_columns() -> None:
-    columns = {"x": Column(pl.Int64)}
+    columns = {"x": Column(pl.Int64, "numerical")}
     info = make_info(columns=columns)
-    columns["y"] = Column(pl.Int64)
+    columns["y"] = Column(pl.Int64, "numerical")
     assert list(info.columns) == ["x"]
 
 
 def test_dataset_info_columns_read_only() -> None:
-    info = make_info(columns={"x": Column(pl.Int64)})
+    info = make_info(columns={"x": Column(pl.Int64, "numerical")})
     with pytest.raises(TypeError, match=r"does not support item assignment"):
-        info.columns["x"] = Column(pl.Int64)  # ty: ignore[invalid-assignment]
+        info.columns["x"] = Column(pl.Int64, "numerical")  # ty: ignore[invalid-assignment]
 
 
 def test_dataset_info_frozen() -> None:
@@ -363,17 +363,11 @@ def test_dataset_info_repeated_target() -> None:
 
 def test_dataset_info_target_not_declared() -> None:
     with pytest.raises(ValueError, match=r"target"):
-        make_info(targets=("y",), columns={"x": Column(pl.Int64)})
-
-
-def test_dataset_info_categorical_target_with_one_level() -> None:
-    column = Column(pl.Enum(["a"]), "categorical")
-    with pytest.raises(ValueError, match=r"number of levels of 'y'"):
-        make_info(targets=("y",), columns={"y": column})
+        make_info(targets=("y",), columns={"x": Column(pl.Int64, "numerical")})
 
 
 def test_dataset_info_positive_class_with_three_levels() -> None:
-    column = Column(pl.Int64, levels=(0, 1, 2), positive_class=1)
+    column = Column(pl.Int64, "categorical", levels=(0, 1, 2), positive_class=1)
     with pytest.raises(ValueError, match=r"number of levels of 'y'"):
         make_info(targets=("y",), columns={"y": column})
 
@@ -402,12 +396,20 @@ def test_dataset_info_smallest_num_rows_and_version() -> None:
 
 
 def test_dataset_info_schema() -> None:
-    info = make_info(columns={"b": Column(pl.Int64), "a": Column(pl.String)})
+    info = make_info(
+        columns={"b": Column(pl.Int64, "numerical"), "a": Column(pl.String, "categorical")}
+    )
     assert list(info.schema.items()) == [("a", pl.String), ("b", pl.Int64)]
 
 
 def test_dataset_info_sorts_the_columns() -> None:
-    info = make_info(columns={"b": Column(pl.Int64), "C": Column(pl.Int64), "a": Column(pl.Int64)})
+    info = make_info(
+        columns={
+            "b": Column(pl.Int64, "numerical"),
+            "C": Column(pl.Int64, "numerical"),
+            "a": Column(pl.Int64, "numerical"),
+        }
+    )
     assert list(info.columns) == ["C", "a", "b"]
 
 
@@ -426,9 +428,8 @@ def test_dataset_info_tasks() -> None:
     columns = {
         "a": Column(pl.Int64, type="numerical"),
         "b": Column(pl.Enum(["x", "y"]), "categorical"),
-        "c": Column(pl.Int64, type="unknown"),
     }
-    info = make_info(targets=("c", "b", "a"), columns=columns)
+    info = make_info(targets=("b", "a"), columns=columns)
     assert list(info.tasks.items()) == [("a", "regression"), ("b", "binary_classification")]
 
 
@@ -438,10 +439,36 @@ def test_dataset_info_tasks_multiclass_enum() -> None:
     assert info.tasks == {"y": "multiclass_classification"}
 
 
-@pytest.mark.parametrize("column_type", ["unknown", "mixed", "categorical"])
-def test_dataset_info_tasks_cannot_be_told(column_type: str) -> None:
-    info = make_info(targets=("y",), columns={"y": Column(pl.Int64, column_type)})
-    assert info.tasks == {}
+@pytest.mark.parametrize(
+    "column",
+    [
+        Column(pl.Int64, roles=("identifier",)),
+        Column(pl.Int64, "mixed", levels=(0, 1)),
+        Column(pl.Int64, "categorical"),
+        Column(pl.Enum(["a"]), "categorical"),
+    ],
+)
+def test_dataset_info_target_without_task(column: Column) -> None:
+    with pytest.raises(ValueError, match=r"target 'y' has no task"):
+        make_info(targets=("y",), columns={"y": column})
+
+
+@pytest.mark.parametrize("roles", [("identifier",), ("date",), ("text",)])
+def test_dataset_info_column_without_type_allowed(roles: tuple[str, ...]) -> None:
+    info = make_info(columns={"a": Column(pl.Int64, roles=roles)})
+    assert info.columns["a"].type is None
+
+
+@pytest.mark.parametrize("roles", [(), ("sensitive",), ("leakage",), ("redundant",)])
+def test_dataset_info_column_without_type_refused(roles: tuple[str, ...]) -> None:
+    with pytest.raises(ValueError, match=r"columns \('a',\) have no type"):
+        make_info(columns={"a": Column(pl.Int64, roles=roles)})
+
+
+def test_dataset_info_names_every_column_without_type() -> None:
+    columns = {"b": Column(pl.Int64), "a": Column(pl.Int64)}
+    with pytest.raises(ValueError, match=r"columns \('a', 'b'\) have no type"):
+        make_info(columns=columns)
 
 
 def test_dataset_info_tasks_not_a_target() -> None:
@@ -547,5 +574,45 @@ def test_column_check_values_invalid() -> None:
 
 
 def test_dataset_info_feature_names_redundant_and_leakage() -> None:
-    info = make_info(columns={"a": Column(pl.Int64, roles=("leakage", "redundant"))})
+    info = make_info(columns={"a": Column(pl.Int64, "numerical", roles=("leakage", "redundant"))})
     assert info.feature_names(include_leakage=True) == ()
+
+
+############################################################
+#     Tests for DatasetInfo._check_columns_and_targets     #
+############################################################
+
+
+def test_dataset_info_check_columns_and_targets() -> None:
+    assert INFO._check_columns_and_targets() is None
+
+
+def test_dataset_info_check_columns_and_targets_column_without_type() -> None:
+    info = make_info()
+    object.__setattr__(info, "columns", {"a": Column(pl.Int64)})
+    with pytest.raises(ValueError, match=r"columns \('a',\) have no type"):
+        info._check_columns_and_targets()
+
+
+def test_dataset_info_check_columns_and_targets_target_without_task() -> None:
+    info = make_info()
+    object.__setattr__(info, "targets", ("y",))
+    object.__setattr__(info, "columns", {"y": Column(pl.Int64, "mixed")})
+    with pytest.raises(ValueError, match=r"target 'y' has no task"):
+        info._check_columns_and_targets()
+
+
+def test_dataset_info_check_columns_and_targets_positive_class_with_three_levels() -> None:
+    info = make_info()
+    object.__setattr__(info, "targets", ("y",))
+    column = Column(pl.Int64, "categorical", levels=(0, 1, 2), positive_class=1)
+    object.__setattr__(info, "columns", {"y": column})
+    with pytest.raises(ValueError, match=r"number of levels of 'y'"):
+        info._check_columns_and_targets()
+
+
+def test_dataset_info_check_columns_and_targets_unknown_target() -> None:
+    info = make_info()
+    object.__setattr__(info, "targets", ("z",))
+    with pytest.raises(ValueError, match=r"target"):
+        info._check_columns_and_targets()

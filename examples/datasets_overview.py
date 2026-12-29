@@ -50,23 +50,28 @@ def make_dataset_overview(info: DatasetInfo) -> str:
         >>> import polars as pl
         >>> from xaidata.core import Column, DatasetInfo
         >>> from examples.datasets_overview import make_dataset_overview
-        >>> info = DatasetInfo(name="toy", license="CC0 1.0", columns={"x": Column(pl.Int64)})
+        >>> info = DatasetInfo(
+        ...     name="toy", license="CC0 1.0", columns={"x": Column(pl.Int64, "numerical")}
+        ... )
         >>> print(make_dataset_overview(info))
         === toy ===
         targets: none
         license: CC0 1.0
         column  type   column type  roles
         ------  -----  -----------  -----
-        x       Int64  unknown
+        x       Int64  numerical
 
         ```
     """
     tasks = info.tasks
-    targets = ", ".join(
-        f"{name} ({tasks[name]})" if name in tasks else name for name in info.targets
-    )
+    targets = ", ".join(f"{name} ({tasks[name]})" for name in info.targets)
     rows = [
-        [name, info.schema[name].base_type().__name__, str(column.type), ", ".join(column.roles)]
+        [
+            name,
+            info.schema[name].base_type().__name__,
+            str(column.type or ""),
+            ", ".join(column.roles),
+        ]
         for name, column in info.columns.items()
     ]
     return "\n".join(

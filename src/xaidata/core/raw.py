@@ -70,7 +70,10 @@ class RawData:
         >>> info = DatasetInfo(
         ...     license="CC0 1.0",
         ...     name="toy",
-        ...     columns={"age": Column(pl.Int64), "label": Column(pl.Int64)},
+        ...     columns={
+        ...         "age": Column(pl.Int64, "numerical"),
+        ...         "label": Column(pl.Int64, "numerical"),
+        ...     },
         ...     targets=("label",),
         ... )
         >>> raw = RawData(pl.DataFrame({"age": [20], "label": [1]}), info)
@@ -124,7 +127,10 @@ class RawData:
             >>> import polars as pl
             >>> from xaidata.core import Column, DatasetInfo, RawData
             >>> info = DatasetInfo(
-            ...     license="CC0 1.0", name="toy", columns={"y": Column(pl.Int64)}, targets=("y",)
+            ...     license="CC0 1.0",
+            ...     name="toy",
+            ...     columns={"y": Column(pl.Int64, "numerical")},
+            ...     targets=("y",),
             ... )
             >>> RawData(pl.DataFrame({"y": [1]}), info).target_names
             ('y',)
@@ -172,7 +178,10 @@ class RawData:
             >>> info = DatasetInfo(
             ...     license="CC0 1.0",
             ...     name="toy",
-            ...     columns={"age": Column(pl.Int64), "sex": Column(pl.String, roles=("sensitive",))},
+            ...     columns={
+            ...         "age": Column(pl.Int64, "numerical"),
+            ...         "sex": Column(pl.String, "categorical", roles=("sensitive",)),
+            ...     },
             ... )
             >>> raw = RawData(pl.DataFrame({"sex": ["F"], "age": [20]}), info)
             >>> raw.feature_names(exclude_roles=("sensitive",))
@@ -196,7 +205,9 @@ class RawData:
             ```pycon
             >>> import polars as pl
             >>> from xaidata.core import Column, DatasetInfo, RawData
-            >>> info = DatasetInfo(license="CC0 1.0", name="toy", columns={"age": Column(pl.Int64)})
+            >>> info = DatasetInfo(
+            ...     license="CC0 1.0", name="toy", columns={"age": Column(pl.Int64, "numerical")}
+            ... )
             >>> raw = RawData(pl.DataFrame({"age": [20]}), info)
             >>> raw.check().passed
             True
@@ -215,7 +226,9 @@ class RawData:
             ```pycon
             >>> import polars as pl
             >>> from xaidata.core import Column, DatasetInfo, RawData
-            >>> info = DatasetInfo(license="CC0 1.0", name="toy", columns={"age": Column(pl.Int64)})
+            >>> info = DatasetInfo(
+            ...     license="CC0 1.0", name="toy", columns={"age": Column(pl.Int64, "numerical")}
+            ... )
             >>> raw = RawData(pl.DataFrame({"age": [20]}), info)
             >>> raw.show_summary()
 

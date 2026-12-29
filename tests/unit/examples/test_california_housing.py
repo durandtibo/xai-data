@@ -53,7 +53,7 @@ def test_main(caplog: pytest.LogCaptureFixture) -> None:
         license="CC0 1.0",
         name="toy",
         targets=("y",),
-        columns={"x": Column(pl.Float64), "y": Column(pl.Float64)},
+        columns={"x": Column(pl.Float64, "numerical"), "y": Column(pl.Float64, "numerical")},
     )
     raw = RawData(
         pl.DataFrame({"x": [1.0, 2.0, 3.0, 4.0, 5.0], "y": [2.0, 4.0, 6.0, 8.0, 10.0]}), info
@@ -73,7 +73,7 @@ def test_main_shows_the_checks(caplog: pytest.LogCaptureFixture) -> None:
         license="CC0 1.0",
         name="toy",
         targets=("y",),
-        columns={"x": Column(pl.Float64), "y": Column(pl.Float64)},
+        columns={"x": Column(pl.Float64, "numerical"), "y": Column(pl.Float64, "numerical")},
     )
     raw = RawData(pl.DataFrame({"x": [1.0, 2.0, 3.0], "y": [1.0, 2.0, 4.0]}), info)
     with patch("examples.california_housing.fetch_dataset", return_value=raw):
@@ -87,7 +87,7 @@ def test_run_as_a_script(caplog: pytest.LogCaptureFixture) -> None:
         license="CC0 1.0",
         name="toy",
         targets=("y",),
-        columns={"x": Column(pl.Float64), "y": Column(pl.Float64)},
+        columns={"x": Column(pl.Float64, "numerical"), "y": Column(pl.Float64, "numerical")},
     )
     raw = RawData(pl.DataFrame({"x": [1.0, 2.0, 3.0], "y": [1.0, 2.0, 4.0]}), info)
     with patch("xaidata.datasets.fetch_dataset", return_value=raw):

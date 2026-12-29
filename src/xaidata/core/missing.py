@@ -69,7 +69,7 @@ def replace_missing_values(raw: RawData, *, include_targets: bool = False) -> pl
         >>> info = DatasetInfo(
         ...     license="CC0 1.0",
         ...     name="toy",
-        ...     columns={"age": Column(pl.Int64, missing_codes=(-9,))},
+        ...     columns={"age": Column(pl.Int64, "numerical", missing_codes=(-9,))},
         ... )
         >>> raw = RawData(pl.DataFrame({"age": [30, -9]}), info)
         >>> replace_missing_values(raw)["age"].to_list()
