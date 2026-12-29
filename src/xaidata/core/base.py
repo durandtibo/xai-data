@@ -98,7 +98,7 @@ class BaseDataset(ABC):
     columns and types of ``info.columns``, has no row, has a null or a
     ``NaN`` in a target, has a value that is not one of the levels of
     its column or does not have ``info.num_rows`` rows, if it is
-    declared.
+    declared. The error names every failed check.
 
     Args:
         data_dir: The directory of the datasets, see ``get_data_dir``.
@@ -244,7 +244,7 @@ class BaseDataset(ABC):
             RuntimeError: if a downloaded file does not have the
                 expected SHA-256 digest (it is not saved), or if the data
                 does not pass the checks (the Parquet file is not
-                written).
+                written). The message names every failed check.
         """
         if not force and self.is_downloaded():
             return
@@ -256,7 +256,7 @@ class BaseDataset(ABC):
             for file in self.files:
                 download_file(file.url, paths[file.filename], sha256=file.sha256, console=console)
             frame = self.read(paths)
-            check_frame(frame, self.info)
+            check_frame(frame, self.info).raise_if_failed()
             # The file is moved in place once complete, so a partial one is never loaded.
             path = Path(directory) / self.cache_path.name
             frame.write_parquet(path)
@@ -271,7 +271,7 @@ class BaseDataset(ABC):
         Raises:
             RuntimeError: if the dataset is not on the disk, or if its
                 Parquet file cannot be read or does not pass the checks of
-                ``download``.
+                ``download``, which the message names.
         """
         if not self.is_downloaded():
             msg = f"The dataset {self.info.name!r} is not in {self.path}: call download first"
@@ -282,9 +282,9 @@ class BaseDataset(ABC):
             msg = f"Cannot read {self.cache_path}: call download(force=True) to build it again"
             raise RuntimeError(msg) from error
         try:
-            check_frame(frame, self.info)
+            check_frame(frame, self.info).raise_if_failed()
         except RuntimeError as error:
-            msg = f"{self.cache_path} is out of date: call download(force=True) to build it again"
+            msg = f"{self.cache_path}: {error}: call download(force=True) to build it again"
             raise RuntimeError(msg) from error
         return RawData(frame, self.info)
 

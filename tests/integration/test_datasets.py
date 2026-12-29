@@ -119,8 +119,8 @@ def test_fetch_new_source_file(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("content", "match"),
     [
-        (b"x,y\n1,2\n", r"'y' of 'local' has 1 values that are not among its levels"),
-        (b"x,y\n1,NaN\n", r"target 'y' of 'local' has NaN"),
+        (b"x,y\n1,2\n", r"levels: y: 1 values outside the levels"),
+        (b"x,y\n1,NaN\n", r"targets: y: 1 NaN values"),
     ],
 )
 def test_download_and_load_refuse_the_same_values(
@@ -137,7 +137,7 @@ def test_load_refuses_invalid_values(tmp_path: Path, value: float) -> None:
     dataset = make_checked_dataset(tmp_path, CONTENT)
     dataset.path.mkdir(parents=True)
     pl.DataFrame({"x": [1], "y": [value]}).write_parquet(dataset.cache_path)
-    with pytest.raises(RuntimeError, match=r"is out of date"):
+    with pytest.raises(RuntimeError, match=r"does not pass the checks"):
         dataset.load()
 
 
@@ -162,7 +162,7 @@ def test_replace_missing_values_of_a_loaded_dataset(tmp_path: Path) -> None:
 
 def test_fetch_unexpected_data(tmp_path: Path) -> None:
     dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest(), y_dtype=pl.String)
-    with pytest.raises(RuntimeError, match=r"'y' has the type Int64, expected String"):
+    with pytest.raises(RuntimeError, match=r"column types: y: Int64, expected String"):
         dataset.fetch()
     assert not dataset.is_downloaded()
 

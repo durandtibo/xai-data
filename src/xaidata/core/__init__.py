@@ -7,6 +7,8 @@ from __future__ import annotations
 
 __all__ = [
     "BaseDataset",
+    "CheckReport",
+    "CheckResult",
     "Column",
     "ColumnRole",
     "ColumnType",
@@ -19,6 +21,7 @@ __all__ = [
 ]
 
 from xaidata.core.base import BaseDataset, RemoteFile
+from xaidata.core.check import CheckReport, CheckResult
 from xaidata.core.data_dir import get_data_dir
 from xaidata.core.info import (
     Column,
