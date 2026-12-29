@@ -48,7 +48,8 @@ least two levels. The types are declared, not
 guessed from the values: they are a judgement, to check like the rest of the information.
 
 The `description` is one short sentence that says what the column is, after the source that the
-[guide of each dataset](datasets.md) cites, or `None` if no source says it. It is information only:
+[guide of each dataset](datasets.md) cites, or `None` if no source says it. `format_overview` and
+`print_overview` show it. It is information only:
 
 ```pycon
 >>> raw = fetch_dataset("fico_heloc")  # doctest: +SKIP

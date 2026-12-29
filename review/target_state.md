@@ -221,7 +221,7 @@ Each step updates the docstrings, the guides and the tests.
 | 5    | `refactor/display-report-info`   | §4.1 for the summary, the overview and the catalog         | F5, F6   | yes      | 4     | #157|
 | 6    | `test/documented-datasets`       | §4.5, move the Properties of section 1 into the user guide | F7       | no       | 5     | #159|
 | 7    | `feat/column-descriptions`       | §4.6, the field and the descriptions of the datasets       | F8       | no       |       | #161|
-| 8    | `feat/show-column-descriptions`  | §4.6, the column of the overview                           | F8       | no       | 5, 7  |     |
+| 8    | `feat/show-column-descriptions`  | §4.6, the column of the overview                           | F8       | no       | 5, 7  | #162|
 
 Steps 1, 2 and 7 are independent. Steps 3 to 6 are stacked, and step 8 needs 5 and 7. After them,
 the next work is datasets (section 9), not design.

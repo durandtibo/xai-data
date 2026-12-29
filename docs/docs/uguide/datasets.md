@@ -186,8 +186,8 @@ the range of the numbers and dates, and the mean and standard deviation of the n
 
 ```
 
-`format_overview` gives what one dataset declares, with the roles of its columns, without
-downloading anything:
+`format_overview` gives what one dataset declares, with the roles of its columns and their
+descriptions, without downloading anything:
 
 ```pycon
 >>> from xaidata.display import format_overview

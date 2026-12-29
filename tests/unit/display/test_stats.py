@@ -177,6 +177,26 @@ def test_make_overview_report() -> None:
     )
 
 
+def test_make_overview_report_with_descriptions() -> None:
+    info = DatasetInfo(
+        name="toy",
+        license="CC0",
+        columns={
+            "age": Column(pl.Int64, "numerical", description="Age."),
+            "x": Column(pl.Int64, "numerical"),
+        },
+    )
+    assert make_overview_report(info).tables == (
+        Table(
+            ("column", "type", "column type", "roles", "description"),
+            (
+                make_cells("age", "Int64", "numerical", "", "Age."),
+                make_cells("x", "Int64", "numerical", "", ""),
+            ),
+        ),
+    )
+
+
 def test_make_overview_report_without_rows_target_and_source() -> None:
     info = DatasetInfo(name="toy", license="CC0", columns={"x": Column(pl.Int64, "numerical")})
     assert make_overview_report(info).fields == (("targets", "none"), ("license", "CC0"))
