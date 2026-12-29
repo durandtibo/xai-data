@@ -55,8 +55,8 @@ class CaliforniaHousingDataset(BaseDataset):
     ``MedHouseVal`` is the median house value, in units of 100,000
     dollars. The columns are the ones of scikit-learn, which derives
     some features from the census values (for example the average
-    number of rooms per household), and the rows are in the order of
-    the file.
+    number of rooms per household). The rows are sorted by all the
+    columns, see ``RawData``, not in the order of the file.
 
     The license and the other information given here may be inaccurate
     or out of date: check the original source, and that its terms allow
@@ -76,6 +76,7 @@ class CaliforniaHousingDataset(BaseDataset):
 
     info = DatasetInfo(
         name="california_housing",
+        version=2,
         source="http://lib.stat.cmu.edu/datasets/",
         license=(
             "No license declared by StatLib, the original host. The licenses of mirrors are not "

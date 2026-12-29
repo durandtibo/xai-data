@@ -8,6 +8,15 @@ data a result used. `source` is the page of the original source, where to check 
 `raw.license` and `raw.target_names` are shortcuts. Two `RawData` are equal if their declarations
 and frames are equal, and the representation of a `RawData` shows no value of the data.
 
+The rows of a `RawData` are sorted by all its columns, the first column first, in ascending order
+with the nulls first; an enum sorts in the order of its categories. So the same rows in any order
+give equal objects. The order of the source is not kept, and this holds for a `RawData` that you
+build too: do not rely on the order of the frame that you give. `xaidata.utils.rows.sort_rows` sorts
+a frame in this order.
+
+:warning: A sorted frame can be ordered by its target, so shuffle it before taking a split or a
+batch in order. For example, the first 1000 rows of FICO HELOC are all `Good`.
+
 The files are stored in `~/.cache/xaidata/datasets`. To use another directory, set the argument
 `data_dir`, the environment variable `XAI_DATA_DIR`, or this variable in a `.env` file of the
 current working directory (the parent directories are not searched):
@@ -229,7 +238,7 @@ applications and 23 features. The target `RiskPerformance` is `Bad` or `Good`.
 
 The data is downloaded from a
 [public copy of the challenge data](https://github.com/5teffen/FICO-xML-Challenge), not from FICO.
-The rows are in the order of the published file.
+The target is the first column, so the sorted rows start with all the `Good` applications.
 
 No license is declared by the authors, which does not mean that the data is free to use or to
 redistribute: check the terms of FICO.
@@ -252,6 +261,8 @@ The features use the special values -7 (condition not met), -8 (no usable trade 
 >>> frame = replace_missing_values(raw)  # doctest: +SKIP
 
 ```
+
+The rows of this frame are in the order of `raw.frame`, so they stay aligned with it.
 
 The three codes become the same null, so the reason is lost. `ExternalRiskEstimate` also has codes:
 if you use it as a regression target, drop the rows where it is null.
@@ -355,13 +366,14 @@ False
 ## Properties
 
 `xaidata` downloads popular tabular datasets used in explainable AI papers, and returns each one as
-its source gives it, with what is declared about its columns. These are the properties that the
+its source gives it, in a canonical row order, with what is declared about its columns. These are the properties that the
 package is designed to keep:
 
 | Property                 | Statement                                                                                                                                                                           | Enforced by                        |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| Raw                      | The values **and the order of the rows** are the ones of the source. A derived column exists only if it is what the dataset is known as.                                            | `read`, the pinned fingerprints    |
-| One name, one frame      | A dataset name and version give one frame. Sources that give different frames are different datasets.                                                                               | cache name, review                 |
+| Raw                      | The values are the ones of the source. A derived column exists only if it is what the dataset is known as.                                                                          | `read`, the pinned fingerprints    |
+| Canonical order          | The rows of a `RawData` are sorted by all its columns, so the same rows in any order give equal objects.                                                                            | `RawData`                          |
+| One name, one frame      | A dataset name and version give one frame. Sources that give different rows are different datasets.                                                                                 | cache name, `RawData`              |
 | Pinned                   | **Every** downloaded file is checked against a SHA-256 digest written in `xaidata` or in the user's class.                                                                          | `RemoteFile`, `download_file`      |
 | Contained                | Nothing is written outside the data directory, whatever the name of a dataset or of a file.                                                                                         | `DatasetInfo`, `RemoteFile`        |
 | Declared, not guessed    | Types, roles, levels, positive classes and missing codes are written in the code. A column that declares nothing is `unknown`.                                                      | `Column`                           |
@@ -391,5 +403,6 @@ Not guaranteed:
   builds the file again from the pinned source. Anyone who can write in the data directory (or in a
   `.env` file that points to it) chooses what is loaded.
 - **The availability of a source.** A file that moves or changes makes the download fail.
-- **The immutability of the frame.** `RawData` does not copy it.
+- **The immutability of the frame.** `RawData` does not protect it.
+- **The order of the source.** It is not kept.
 - **Splits, encodings and tensors.** They depend on the model and the experiment.

@@ -14,6 +14,7 @@ from rich.console import Console
 from xaidata.core.check import check_frame
 from xaidata.core.display import make_summary
 from xaidata.core.info import Column
+from xaidata.utils.rows import sort_rows
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -28,12 +29,19 @@ if TYPE_CHECKING:
 class RawData:
     r"""A dataset as its source gives it, before any preprocessing.
 
+    The rows are sorted by all the columns, see
+    ``xaidata.utils.rows.sort_rows``: ``frame`` is a sorted frame with
+    the rows of the one that is given, whose order is not kept. A sorted
+    frame can be ordered by its target, so shuffle it before taking a
+    split or a batch in order.
+
     Two objects are equal if their declarations and frames are equal.
-    The frames are equal if they have the same columns, types and values
-    in the same order; a null or ``NaN`` is equal to itself. The object
-    is not hashable, and its frame is not copied: a change of the frame
-    in place changes the object. The representation gives only the name,
-    if any, the shape and the targets, so no value of the data is shown.
+    The frames are equal if they have the same columns, in the same
+    order, the same types and the same rows, in any order; a null or
+    ``NaN`` is equal to itself. The object is not hashable, and it does
+    not protect its frame: a change of ``frame`` in place changes the
+    object. The representation gives only the name, if any, the shape
+    and the targets, so no value of the data is shown.
 
     Args:
         frame: The source values, one row per example.
@@ -47,6 +55,8 @@ class RawData:
         ValueError: if a target or a declared column is not a column of
             the frame, if a column does not have its declared ``dtype``
             or if its declaration contradicts its type in the frame.
+        polars.exceptions.InvalidOperationError: if the rows cannot be
+            sorted, because of a column of a type such as ``pl.Object``.
 
     Example:
         ```pycon
@@ -74,6 +84,7 @@ class RawData:
             name: self._complete_column(name, dtype) for name, dtype in self.frame.schema.items()
         }
         object.__setattr__(self, "info", replace(self.info, columns=columns))
+        object.__setattr__(self, "frame", sort_rows(self.frame))
 
     def _complete_column(self, name: str, dtype: pl.DataType) -> Column:
         r"""Return the declaration of a column with the type of the frame.

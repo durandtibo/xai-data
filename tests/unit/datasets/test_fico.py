@@ -48,7 +48,7 @@ def test_fico_heloc_dataset_read(path: Path) -> None:
 
 
 def test_fico_heloc_dataset_cache_path(tmp_path: Path) -> None:
-    assert FicoHelocDataset(data_dir=tmp_path).cache_path.name == "data-v2-9608bb73.parquet"
+    assert FicoHelocDataset(data_dir=tmp_path).cache_path.name == "data-v3-9608bb73.parquet"
 
 
 def test_fico_heloc_dataset_read_not_an_integer(path: Path) -> None:

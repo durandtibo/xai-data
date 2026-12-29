@@ -267,7 +267,7 @@ class BaseDataset(ABC):
         r"""Load the dataset from the disk, without downloading it.
 
         Returns:
-            The dataset.
+            The dataset, with its rows sorted, see ``RawData``.
 
         Raises:
             RuntimeError: if the dataset is not on the disk, or if its
