@@ -302,7 +302,7 @@ One branch and one pull request per step (`CLAUDE.md`). Each step updates the do
 | 5    | `refactor/share-csv-reader`       | §4.5                  | F7       | no       |       | #198 |
 | 6    | `feat/catalog-by-names`           | §4.4, catalog         | F5       | yes      |       | #199 |
 | 7    | `feat/readable-overview`          | §4.4, overview        | F6       | no       |       | #200 |
-| 8    | `docs/describe-covertype-columns` | §4.6, descriptions    | F8       | no       |       |      |
+| 8    | `docs/describe-covertype-columns` | §4.6, descriptions    | F8       | no       |       | #201 |
 | 9    | `docs/simplify-dataset-guide`     | §4.6, the other items | F9       | no       |       |      |
 
 Steps 1 and 2 come first: they fix results that can be wrong without any message.

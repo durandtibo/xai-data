@@ -36,23 +36,72 @@ URL = "https://archive.ics.uci.edu/static/public/31/covertype.zip"
 SHA256 = "89a975c2457cd48e824238ae43c5a3cb762e42c4b4078d9b44a4514055105f6d"
 MEMBER = "covtype.data.gz"
 TARGET_NAME = "Cover_Type"
-# The quantitative columns, in the order of the file.
-MEASURES = (
-    "Elevation",
-    "Aspect",
-    "Slope",
-    "Horizontal_Distance_To_Hydrology",
-    "Vertical_Distance_To_Hydrology",
-    "Horizontal_Distance_To_Roadways",
-    "Hillshade_9am",
-    "Hillshade_Noon",
-    "Hillshade_3pm",
-    "Horizontal_Distance_To_Fire_Points",
+# The quantitative columns, in the order of the file, and their description in ``covtype.info``.
+MEASURES = {
+    "Elevation": "Elevation, in meters.",
+    "Aspect": "Aspect, in degrees azimuth.",
+    "Slope": "Slope, in degrees.",
+    "Horizontal_Distance_To_Hydrology": "Horizontal distance to the nearest surface water, in meters.",
+    "Vertical_Distance_To_Hydrology": "Vertical distance to the nearest surface water, in meters.",
+    "Horizontal_Distance_To_Roadways": "Horizontal distance to the nearest roadway, in meters.",
+    "Hillshade_9am": "Hillshade index at 9am, summer solstice, from 0 to 255.",
+    "Hillshade_Noon": "Hillshade index at noon, summer solstice, from 0 to 255.",
+    "Hillshade_3pm": "Hillshade index at 3pm, summer solstice, from 0 to 255.",
+    "Horizontal_Distance_To_Fire_Points": "Horizontal distance to the nearest wildfire ignition point, in meters.",
+}
+# The wilderness areas of ``covtype.info``, numbered from 1.
+WILDERNESS_AREAS = ("Rawah", "Neota", "Comanche Peak", "Cache la Poudre")
+# The soil types of ``covtype.info``, numbered from 1.
+SOIL_TYPES = (
+    "Cathedral family - Rock outcrop complex, extremely stony",
+    "Vanet - Ratake families complex, very stony",
+    "Haploborolis - Rock outcrop complex, rubbly",
+    "Ratake family - Rock outcrop complex, rubbly",
+    "Vanet family - Rock outcrop complex, rubbly",
+    "Vanet - Wetmore families - Rock outcrop complex, stony",
+    "Gothic family",
+    "Supervisor - Limber families complex",
+    "Troutville family, very stony",
+    "Bullwark - Catamount families - Rock outcrop complex, rubbly",
+    "Bullwark - Catamount families - Rock land complex, rubbly",
+    "Legault family - Rock land complex, stony",
+    "Catamount family - Rock land - Bullwark family complex, rubbly",
+    "Pachic Argiborolis - Aquolis complex",
+    "unspecified in the USFS Soil and ELU Survey",
+    "Cryaquolis - Cryoborolis complex",
+    "Gateview family - Cryaquolis complex",
+    "Rogert family, very stony",
+    "Typic Cryaquolis - Borohemists complex",
+    "Typic Cryaquepts - Typic Cryaquolls complex",
+    "Typic Cryaquolls - Leighcan family, till substratum complex",
+    "Leighcan family, till substratum, extremely bouldery",
+    "Leighcan family, till substratum - Typic Cryaquolls complex",
+    "Leighcan family, extremely stony",
+    "Leighcan family, warm, extremely stony",
+    "Granile - Catamount families complex, very stony",
+    "Leighcan family, warm - Rock outcrop complex, extremely stony",
+    "Leighcan family - Rock outcrop complex, extremely stony",
+    "Como - Legault families complex, extremely stony",
+    "Como family - Rock land - Legault family complex, extremely stony",
+    "Leighcan - Catamount families complex, extremely stony",
+    "Catamount family - Rock outcrop - Leighcan family complex, extremely stony",
+    "Leighcan - Catamount families - Rock outcrop complex, extremely stony",
+    "Cryorthents - Rock land complex, extremely stony",
+    "Cryumbrepts - Rock outcrop - Cryaquepts complex",
+    "Bross family - Rock land - Cryumbrepts complex, extremely stony",
+    "Rock outcrop - Cryumbrepts - Cryorthents complex, extremely stony",
+    "Leighcan - Moran families - Cryaquolls complex, extremely stony",
+    "Moran family - Cryorthents - Leighcan family complex, extremely stony",
+    "Moran family - Cryorthents - Rock land complex, extremely stony",
 )
-# The binary columns, which encode the wilderness area and the soil type.
-INDICATORS = tuple(f"Wilderness_Area{i}" for i in range(1, 5)) + tuple(
-    f"Soil_Type{i}" for i in range(1, 41)
-)
+# The binary columns, which encode the wilderness area and the soil type, and their description.
+INDICATORS = {
+    f"Wilderness_Area{i}": f"Whether the cell is in the {area} Wilderness Area."
+    for i, area in enumerate(WILDERNESS_AREAS, start=1)
+} | {
+    f"Soil_Type{i}": f"Whether the soil type is {i}: {soil}."
+    for i, soil in enumerate(SOIL_TYPES, start=1)
+}
 # The columns, in the order of the file, which has no header.
 COLUMNS = (*MEASURES, *INDICATORS, TARGET_NAME)
 
@@ -92,8 +141,14 @@ class CovertypeDataset(BaseDataset):
         license="CC BY 4.0, as declared by the UCI Machine Learning Repository.",
         targets=(TARGET_NAME,),
         num_rows=581012,
-        columns={name: Column(pl.Int64, "numerical") for name in MEASURES}
-        | {name: Column(pl.Int64, "categorical", levels=(0, 1)) for name in INDICATORS}
+        columns={
+            name: Column(pl.Int64, "numerical", description=description)
+            for name, description in MEASURES.items()
+        }
+        | {
+            name: Column(pl.Int64, "categorical", levels=(0, 1), description=description)
+            for name, description in INDICATORS.items()
+        }
         | {
             TARGET_NAME: Column(
                 pl.Int64,
