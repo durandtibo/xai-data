@@ -144,14 +144,19 @@ def test_raw_data_tasks_cannot_be_told(column_type: str) -> None:
 
 
 def test_raw_data_feature_names() -> None:
-    assert make_typed_raw().feature_names() == ("color", "size", "age", "code", "other")
+    assert make_typed_raw().feature_names() == ("color", "code", "other")
+
+
+def test_raw_data_feature_names_include_leakage() -> None:
+    names = make_typed_raw().feature_names(include_leakage=True)
+    assert names == ("color", "size", "age", "code", "other")
 
 
 @pytest.mark.parametrize(
     ("types", "expected"),
     [
         (("categorical",), ("color",)),
-        ((ColumnType.ORDINAL, "numerical"), ("size", "age")),
+        ((ColumnType.ORDINAL, "numerical"), ()),
         (("mixed",), ("code",)),
         (("unknown",), ("other",)),
         ((), ()),
@@ -161,19 +166,39 @@ def test_raw_data_feature_names_types(types: tuple[str, ...], expected: tuple[st
     assert make_typed_raw().feature_names(types=types) == expected
 
 
+def test_raw_data_feature_names_types_include_leakage() -> None:
+    raw = make_typed_raw()
+    names = raw.feature_names(types=(ColumnType.ORDINAL, "numerical"), include_leakage=True)
+    assert names == ("size", "age")
+
+
 @pytest.mark.parametrize(
     ("roles", "expected"),
     [
         (("leakage",), ("color", "code", "other")),
-        ((ColumnRole.SENSITIVE,), ("size", "code", "other")),
+        ((ColumnRole.SENSITIVE,), ("code", "other")),
         (("leakage", "sensitive"), ("code", "other")),
-        (("identifier",), ("color", "size", "age", "code", "other")),
+        (("identifier",), ("color", "code", "other")),
     ],
 )
 def test_raw_data_feature_names_exclude_roles(
     roles: tuple[str, ...], expected: tuple[str, ...]
 ) -> None:
     assert make_typed_raw().feature_names(exclude_roles=roles) == expected
+
+
+@pytest.mark.parametrize(
+    ("roles", "expected"),
+    [
+        (("leakage",), ("color", "code", "other")),
+        (("sensitive",), ("size", "code", "other")),
+    ],
+)
+def test_raw_data_feature_names_exclude_roles_include_leakage(
+    roles: tuple[str, ...], expected: tuple[str, ...]
+) -> None:
+    raw = make_typed_raw()
+    assert raw.feature_names(exclude_roles=roles, include_leakage=True) == expected
 
 
 def test_raw_data_feature_names_types_and_roles() -> None:

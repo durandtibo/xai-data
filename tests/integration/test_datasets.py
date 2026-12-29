@@ -234,7 +234,14 @@ def test_dataset_class_targets_are_not_leakage(cls: type[BaseDataset]) -> None:
 
 @pytest.mark.parametrize("cls", DATASET_CLASSES)
 def test_dataset_class_has_no_unknown_feature(cls: type[BaseDataset]) -> None:
-    assert make_empty_raw(cls).feature_names(types=(ColumnType.UNKNOWN,)) == ()
+    raw = make_empty_raw(cls)
+    assert raw.feature_names(types=(ColumnType.UNKNOWN,), include_leakage=True) == ()
+
+
+@pytest.mark.parametrize("cls", DATASET_CLASSES)
+def test_dataset_class_default_features_do_not_leak(cls: type[BaseDataset]) -> None:
+    names = make_empty_raw(cls).feature_names()
+    assert all(ColumnRole.LEAKAGE not in cls.info.columns[name].roles for name in names)
 
 
 @pytest.mark.parametrize("cls", DATASET_CLASSES)

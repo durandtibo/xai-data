@@ -114,7 +114,8 @@ its `roles`, its `levels`, its `positive_class` and its `missing_codes`. Each fe
 `xaidata` has a type, `categorical`, `ordinal`, `numerical` or `mixed`. The types are declared, not
 guessed from the values: they are a judgement, to check like the rest of the information.
 
-A feature is a column that is not a target and is not an identifier, a date or free text.
+A feature is a column that is not a target and is not an identifier, a date, free text or a column
+that gives the target away (`leakage`, see below).
 `raw.feature_names` gives their names, and `types` keeps some types:
 
 ```pycon
@@ -160,12 +161,20 @@ columns are `unknown` and they have no task:
 ## Column roles
 
 A column can have roles: `identifier`, `date`, `text`, `leakage` (it gives the target away) and
-`sensitive` (a personal attribute, such as the sex or the race). `exclude_roles` leaves the features
-of some roles out:
+`sensitive` (a personal attribute, such as the sex or the race).
+
+`feature_names` leaves the `leakage` columns out: a model trained on them is meaningless, and its
+explanation too. `include_leakage=True` keeps them, for example to reproduce an experiment that used
+them. The frame has every column of the source in both cases. `exclude_roles` leaves more roles out;
+it adds to what is left out, so it cannot bring the leaking columns back:
 
 ```pycon
 >>> raw = fetch_dataset("compas")  # doctest: +SKIP
->>> features = raw.feature_names(exclude_roles=("leakage", "sensitive"))  # doctest: +SKIP
+>>> len(raw.feature_names())  # doctest: +SKIP
+19
+>>> len(raw.feature_names(include_leakage=True))  # doctest: +SKIP
+28
+>>> features = raw.feature_names(exclude_roles=("sensitive",))  # doctest: +SKIP
 >>> [name for name, c in raw.columns.items() if "sensitive" in c.roles]  # doctest: +SKIP
 
 ```
@@ -201,7 +210,8 @@ The defendants of Broward County (Florida) that ProPublica studied in
 ["Machine Bias"](https://github.com/propublica/compas-analysis), used for example by the
 [NAM paper](https://arxiv.org/pdf/2004.13912). The frame has the 7214 rows and the columns of
 `compas-scores-two-years.csv`, and the target is `two_year_recid`. No row is filtered and no
-feature is selected, and some columns, such as `is_recid`, give the target away. The dates are
+column is removed. Some columns, such as `is_recid`, give the target away: `feature_names` leaves
+them out by default. The scores of the COMPAS tool have no role and stay features. The dates are
 parsed: `dob` and the other date columns are `pl.Date`, and `c_jail_in` and `c_jail_out` are
 `pl.Datetime`.
 

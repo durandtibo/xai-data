@@ -152,3 +152,60 @@ def test_compas_dataset_enum_columns() -> None:
 )
 def test_compas_dataset_roles(name: str, roles: tuple[str, ...]) -> None:
     assert CompasDataset.info.columns[name].roles == roles
+
+
+def test_compas_dataset_feature_names() -> None:
+    assert CompasDataset.info.feature_names() == (
+        "sex",
+        "age",
+        "age_cat",
+        "race",
+        "juv_fel_count",
+        "decile_score",
+        "juv_misd_count",
+        "juv_other_count",
+        "priors_count",
+        "days_b_screening_arrest",
+        "c_days_from_compas",
+        "c_charge_degree",
+        "type_of_assessment",
+        "decile_score_duplicated_0",
+        "score_text",
+        "v_type_of_assessment",
+        "v_decile_score",
+        "v_score_text",
+        "priors_count_duplicated_0",
+    )
+
+
+def test_compas_dataset_feature_names_include_leakage() -> None:
+    assert CompasDataset.info.feature_names(include_leakage=True) == (
+        "sex",
+        "age",
+        "age_cat",
+        "race",
+        "juv_fel_count",
+        "decile_score",
+        "juv_misd_count",
+        "juv_other_count",
+        "priors_count",
+        "days_b_screening_arrest",
+        "c_days_from_compas",
+        "c_charge_degree",
+        "is_recid",
+        "r_charge_degree",
+        "r_days_from_arrest",
+        "violent_recid",
+        "is_violent_recid",
+        "vr_charge_degree",
+        "type_of_assessment",
+        "decile_score_duplicated_0",
+        "score_text",
+        "v_type_of_assessment",
+        "v_decile_score",
+        "v_score_text",
+        "priors_count_duplicated_0",
+        "start",
+        "end",
+        "event",
+    )
