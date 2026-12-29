@@ -85,6 +85,13 @@ def test_print_catalog_shows_the_values_of_format_catalog(value: str) -> None:
     assert value in capture(print_catalog)
 
 
+@rich_available
+def test_print_catalog_shows_the_names_that_are_given() -> None:
+    output = capture(lambda: print_catalog(["compas"]))
+    assert "compas" in output
+    assert "fico_heloc" not in output
+
+
 ########################################
 #     Tests for print_check_report     #
 ########################################

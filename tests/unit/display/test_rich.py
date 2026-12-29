@@ -33,6 +33,8 @@ if TYPE_CHECKING:
 
     from rich.table import Table as RichTable
 
+    from tests.conftest import RegisterInfos
+
 if is_rich_available():
     from rich.console import Console
     from rich.text import Text
@@ -230,9 +232,9 @@ def test_print_summary_without_rich() -> None:
 ###################################
 
 
-def test_print_catalog() -> None:
+def test_print_catalog(register_infos: RegisterInfos) -> None:
     console = make_console()
-    print_catalog([INFO], console=console)
+    print_catalog(register_infos(INFO), console=console)
     assert get_output(console) == (
         "╭─ dataset catalog: 1 dataset ────────────────────────────────────────────────────────────╮\n"
         "│ The licenses and metadata may be inaccurate or out of date: check the original sources. │\n"
@@ -247,31 +249,31 @@ def test_print_catalog() -> None:
 @pytest.mark.parametrize(("num_datasets", "expected"), [(0, "0 datasets"), (2, "2 datasets")])
 def test_print_catalog_title_counts_the_datasets(num_datasets: int, expected: str) -> None:
     console = make_console()
-    print_catalog([INFO] * num_datasets, console=console)
+    print_catalog(["compas", "fico_heloc"][:num_datasets], console=console)
     assert f"dataset catalog: {expected} " in get_output(console)
 
 
-def test_print_catalog_unknown_rows() -> None:
+def test_print_catalog_unknown_rows(register_infos: RegisterInfos) -> None:
     console = make_console()
-    print_catalog([replace(INFO, num_rows=None)], console=console)
+    print_catalog(register_infos(replace(INFO, num_rows=None)), console=console)
     assert "toy                1  y" in get_output(console)
 
 
-def test_print_catalog_has_no_leaking_column() -> None:
+def test_print_catalog_has_no_leaking_column(register_infos: RegisterInfos) -> None:
     console = make_console()
-    print_catalog([INFO], console=console)
+    print_catalog(register_infos(INFO), console=console)
     assert "leaking" not in get_output(console)
 
 
-def test_print_catalog_has_the_sources() -> None:
+def test_print_catalog_has_the_sources(register_infos: RegisterInfos) -> None:
     console = make_console()
-    print_catalog([INFO], console=console)
+    print_catalog(register_infos(INFO), console=console)
     assert "source of toy: https://example.com" in get_output(console)
 
 
-def test_print_catalog_keeps_brackets_of_the_license() -> None:
+def test_print_catalog_keeps_brackets_of_the_license(register_infos: RegisterInfos) -> None:
     console = make_console()
-    print_catalog([replace(INFO, license="CC0 [bold]x[/bold]")], console=console)
+    print_catalog(register_infos(replace(INFO, license="CC0 [bold]x[/bold]")), console=console)
     assert "CC0 [bold]x[/bold]" in get_output(console)
 
 
@@ -283,8 +285,8 @@ def test_print_catalog_empty() -> None:
 
 def test_print_catalog_accepts_a_generator() -> None:
     console = make_console()
-    print_catalog((info for info in [INFO]), console=console)
-    assert "CC0" in get_output(console)
+    print_catalog((name for name in ["compas"]), console=console)
+    assert "compas" in get_output(console)
 
 
 @pytest.mark.parametrize("name", list_datasets())
@@ -294,19 +296,19 @@ def test_print_catalog_default_has_every_dataset(name: str) -> None:
     assert name in get_output(console)
 
 
-def test_print_catalog_default_console() -> None:
+def test_print_catalog_default_console(register_infos: RegisterInfos) -> None:
     console = make_console()
     with patch(f"{MODULE}.get_console", return_value=console):
-        print_catalog([INFO])
+        print_catalog(register_infos(INFO))
     assert "CC0" in get_output(console)
 
 
-def test_print_catalog_without_rich() -> None:
+def test_print_catalog_without_rich(register_infos: RegisterInfos) -> None:
     with (
         patch(f"{MODULE}.check_rich", side_effect=MissingPackageError("rich is missing")),
         pytest.raises(MissingPackageError, match=r"rich is missing"),
     ):
-        print_catalog([INFO])
+        print_catalog(register_infos(INFO))
 
 
 ########################################

@@ -151,7 +151,7 @@ def format_overview(info: DatasetInfo) -> str:
     return to_text(make_overview_report(info))
 
 
-def format_catalog(infos: Iterable[DatasetInfo] | None = None) -> str:
+def format_catalog(names: Iterable[str] | None = None) -> str:
     r"""Format the catalog of datasets from what they declare.
 
     Nothing is downloaded or read. It gives the number of datasets and,
@@ -161,28 +161,25 @@ def format_catalog(infos: Iterable[DatasetInfo] | None = None) -> str:
     ``feature_names``.
 
     Args:
-        infos: The declarations of the datasets. ``None`` means the
-            ones of the registered datasets.
+        names: The names of the datasets, see ``list_datasets``.
+            ``None`` means the ones of the registered datasets. A name
+            given twice is listed once.
 
     Returns:
         The catalog, on several lines.
 
     Raises:
-        TypeError: if ``infos`` is not an iterable of ``DatasetInfo``.
+        TypeError: if ``names`` is a ``str`` or is not an iterable.
+        ValueError: if a name is unknown.
 
     Example:
         ```pycon
-        >>> import polars as pl
-        >>> from xaidata.core import Column, DatasetInfo
         >>> from xaidata.display import format_catalog
-        >>> info = DatasetInfo(
-        ...     license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64, "numerical")}
-        ... )
-        >>> catalog = format_catalog([info])
+        >>> catalog = format_catalog(["compas", "fico_heloc"])
 
         ```
     """
-    return to_text(make_catalog_report(infos))
+    return to_text(make_catalog_report(names))
 
 
 def format_status(names: Iterable[str] | None = None, *, data_dir: Path | str | None = None) -> str:
