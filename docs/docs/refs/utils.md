@@ -10,6 +10,8 @@
 
 ::: xaidata.utils.mapping
 
+::: xaidata.utils.render
+
 ::: xaidata.utils.rows
 
 ::: xaidata.utils.table
