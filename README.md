@@ -1,77 +1,196 @@
 # xai-tabular-data
 
-A Python library to prepare popular tabular datasets used in explainable AI (XAI) papers, such as
-California Housing, COMPAS, Credit Card Fraud or FICO HELOC.
+<p align="center">
+    <a href="https://github.com/durandtibo/xai-tabular-data/actions/workflows/ci.yaml">
+        <img alt="CI" src="https://img.shields.io/github/actions/workflow/status/durandtibo/xai-tabular-data/ci.yaml?branch=main&label=CI&logo=github"></a>
+    <a href="https://www.python.org/">
+        <img alt="Python" src="https://img.shields.io/badge/python-3.11%2B-blue?logo=python&logoColor=white"></a>
+    <a href="https://opensource.org/licenses/BSD-3-Clause">
+        <img alt="BSD-3-Clause" src="https://img.shields.io/badge/license-BSD--3--Clause-blue"></a>
+    <br/>
+    <a href="https://github.com/astral-sh/ruff">
+        <img alt="Ruff" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json"></a>
+    <a href="https://google.github.io/styleguide/pyguide.html#s3.8-comments-and-docstrings">
+        <img alt="Doc style: google" src="https://img.shields.io/badge/docstyle-google-3666d6"></a>
+    <a href="https://scorecard.dev/viewer/?uri=github.com/durandtibo/xai-tabular-data">
+        <img alt="OpenSSF Scorecard" src="https://img.shields.io/ossf-scorecard/github.com/durandtibo/xai-tabular-data?label=openssf%20scorecard"></a>
+</p>
 
-> **Status:** early development. The package is not published on PyPI.
+## Overview
 
-## Installation from source
+`xaidata` is a Python library that prepares popular tabular datasets used in explainable AI (XAI)
+papers. It downloads a dataset from a third party, checks it, and returns it as a
+[`polars`](https://pola.rs) DataFrame with what is declared about it:
 
-The project requires Python 3.11 or later and uses [uv](https://docs.astral.sh/uv/).
+- **Load**: `fetch_dataset` downloads a dataset once, then loads it from the disk.
+- **Describe**: each column declares its type, its role and its missing-value codes, and each target
+  its task.
+- **Verify**: every downloaded file is checked against a SHA-256 digest, and the data against its
+  declaration.
 
-```shell
-git clone https://github.com/durandtibo/xai-tabular-data.git
-cd xai-tabular-data
-uv sync
+**Quick Links:**
+
+- [User Guide](docs/docs/uguide/datasets.md)
+- [Installation](docs/docs/get_started.md)
+- [Features](#features)
+- [Contributing](#contributing)
+- [License](#license)
+- [Security](SECURITY.md)
+
+## Why xaidata?
+
+`xaidata` gives each dataset with what is needed to use it correctly. Nothing is downloaded in the
+examples below.
+
+**Know what a dataset contains before downloading it:**
+
+```pycon
+>>> from xaidata.datasets import get_dataset_class, list_datasets
+>>> list_datasets()
+('california_housing', 'compas', 'credit_card_fraud', 'fico_heloc')
+>>> info = get_dataset_class("compas").info
+>>> info.num_rows
+7214
+>>> {name: str(task) for name, task in info.tasks.items()}
+{'two_year_recid': 'binary_classification'}
+
 ```
 
-## Contributing
+**Leave out the columns that give the target away:**
 
-See the [contributing guidelines](CONTRIBUTING.md).
+```pycon
+>>> len(info.columns)
+53
+>>> len(info.feature_names())  # no identifier, date, text, redundant or leaking column
+15
+>>> len(info.feature_names(include_leakage=True))
+24
+>>> len(info.feature_names(exclude_roles=("sensitive",)))
+11
 
-## Datasets
+```
 
-California Housing, COMPAS, Credit Card Fraud and FICO HELOC are available, see the
-[datasets guide](docs/docs/uguide/datasets.md).
+**Split with an explicit seed:**
 
-`fetch_dataset` downloads a dataset the first time, then loads it from the disk:
+```pycon
+>>> import polars as pl
+>>> from xaidata.utils.rows import split_frame
+>>> train, test = split_frame(pl.DataFrame({"x": [1, 2, 3, 4, 5]}), [4, 1], seed=42)
+>>> train.shape, test.shape
+((4, 1), (1, 1))
+
+```
+
+## Loading a dataset
+
+`fetch_dataset` downloads a dataset the first time, then loads it from the disk. There is no default
+data directory: give `data_dir` or set the environment variable `XAI_DATA_DIR`.
 
 ```pycon
 >>> from xaidata.datasets import fetch_dataset
 >>> raw = fetch_dataset("fico_heloc", data_dir="~/data")  # doctest: +SKIP
 >>> features = raw.frame.select(raw.feature_names())  # doctest: +SKIP
+>>> target = raw.frame[raw.target_names[0]]  # doctest: +SKIP
+>>> raw.show_summary()  # doctest: +SKIP
 
 ```
 
-There is no default data directory: give `data_dir` or set the environment variable `XAI_DATA_DIR`.
+## Datasets
 
-[`examples/california_housing.py`](examples/california_housing.py) is a complete example, from the
-loading to the evaluation of a baseline. It reads the data directory from the environment variable
-`XAI_DATA_DIR`, which can be set in a `.env` file:
+| Dataset            | Name                 |    Rows | Features | Task                  | Declared license    |
+| ------------------ | -------------------- | ------: | -------: | --------------------- | ------------------- |
+| California Housing | `california_housing` |   20640 |        8 | regression            | none                |
+| COMPAS             | `compas`             |    7214 |       15 | binary classification | none                |
+| Credit Card Fraud  | `credit_card_fraud`  |  284807 |       30 | binary classification | ODbL 1.0 / DbCL 1.0 |
+| FICO HELOC         | `fico_heloc`         |   10459 |       23 | binary classification | none                |
+
+:warning: The information about a dataset (license, source, terms of use, description) may be
+inaccurate or out of date, and it is not legal advice. Check the original source of a dataset, and
+that its terms allow your use case. A dataset with no declared license is not free to use by
+default. See the [datasets guide](docs/docs/uguide/datasets.md).
+
+:warning: COMPAS describes real people and is known to be biased. Do not use a model trained on it
+to make decisions about people.
+
+## Features
+
+- **Raw values**: the values are the ones of the source, in a canonical order of columns and rows.
+  [Learn more →](docs/docs/uguide/raw_data.md)
+- **Column types and roles**: `categorical`, `ordinal`, `numerical` or `mixed`, and roles such as
+  `leakage` or `sensitive`. [Learn more →](docs/docs/uguide/raw_data.md#column-types-and-tasks)
+- **Missing values**: `replace_missing_values` turns the codes of a source into nulls.
+  [Learn more →](docs/docs/uguide/raw_data.md#missing-values)
+- **Splits**: `split_frame` and `shuffle_rows` take an explicit seed.
+  [Learn more →](docs/docs/uguide/raw_data.md#splitting-a-dataset)
+- **Checks**: `check` reports whether the data is the one that the dataset declares.
+  [Learn more →](docs/docs/uguide/checking.md)
+- **Cache and logs**: one Parquet file per dataset, offline after the download, with the standard
+  `logging` module. [Learn more →](docs/docs/uguide/storage.md)
+- **Custom datasets**: subclass `BaseDataset` and register it.
+  [Learn more →](docs/docs/uguide/custom_datasets.md)
+
+## Installation
+
+`xaidata` is not published on PyPI yet, so it is installed from GitHub, preferably in a
+[virtual environment](https://packaging.python.org/guides/installing-using-pip-and-virtual-environments/).
+
+### Using uv (recommended)
 
 ```shell
-uv run python examples/california_housing.py
+uv pip install git+https://github.com/durandtibo/xai-tabular-data.git
 ```
 
-[`examples/datasets_overview.py`](examples/datasets_overview.py) lists the datasets and shows an
-overview of each one, without downloading anything:
+### Using pip
+
+```shell
+pip install git+https://github.com/durandtibo/xai-tabular-data.git
+```
+
+See the [installation guide](docs/docs/get_started.md) to install a clone of the repository.
+
+### Requirements
+
+- **Python**: 3.11 or higher
+- **Operating system**: Linux or macOS
+- **Core dependencies**: [coola](https://github.com/durandtibo/coola) and
+  [polars](https://pola.rs/)
+
+### Compatibility Matrix
+
+| `xaidata` | `coola`    | `polars`   | `python` |
+| --------- | ---------- | ---------- | -------- |
+| `main`    | `>=2.0,<3` | `>=2.0,<3` | `>=3.11` |
+
+## Examples
+
+Run these from the root of a clone of the repository:
+
+- [`examples/datasets_overview.py`](examples/datasets_overview.py) shows an overview of each
+  dataset, without downloading anything.
+- [`examples/california_housing.py`](examples/california_housing.py) goes from the loading to the
+  evaluation of a baseline. It downloads the dataset in the directory given by `XAI_DATA_DIR`, which
+  can be set in a `.env` file.
 
 ```shell
 uv run python examples/datasets_overview.py
-```
-
-The `check` method of a dataset shows whether the downloaded data is the one that the dataset
-declares:
-
-```pycon
->>> import logging
->>> from xaidata.datasets import get_dataset_class
->>> logging.basicConfig(level=logging.INFO)  # the output is logged
->>> get_dataset_class("fico_heloc")(data_dir="~/data").check().show()  # doctest: +SKIP
-
+uv run python examples/california_housing.py
 ```
 
 [`knowledge/nam_dataset_catalog.md`](knowledge/nam_dataset_catalog.md) catalogs the datasets used to
 evaluate Neural Additive Models and similar interpretable models.
 
-The license and terms of use differ from one dataset to another. Check the original source of a
-dataset, and that its terms allow your use case.
+## Contributing
 
-## Security
+Contributions are welcome: bug fixes, new datasets and documentation improvements. See the
+[contributing guidelines](CONTRIBUTING.md).
 
-See the [security policy](SECURITY.md) to report a vulnerability.
+## API Stability
+
+:warning: **Important**: `xaidata` is at an early stage and its API is not stable: it may change
+without deprecation. Pin a commit in your project’s dependencies to get a consistent behavior.
 
 ## License
 
-The code is released under the [BSD 3-Clause License](LICENSE). This license does not cover the
-datasets.
+The code of `xaidata` is released under the BSD 3-Clause License, available in the
+[LICENSE](LICENSE) file. This license does not cover the datasets, which belong to their
+respective owners.

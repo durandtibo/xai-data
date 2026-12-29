@@ -32,6 +32,12 @@ nav:
   - get_started.md
   - User Guide:
       - uguide/datasets.md
+      - uguide/raw_data.md
+      - uguide/storage.md
+      - uguide/checking.md
+      - uguide/custom_datasets.md
+  - Developer Guide:
+      - dev/architecture.md
   - Reference:
       - refs/index.md
       - refs/core.md

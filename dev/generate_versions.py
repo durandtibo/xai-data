@@ -25,6 +25,14 @@ def fetch_package_versions(base_dir: Path) -> dict[str, list[str]]:
 
     Returns:
         A dictionary with the versions for each package.
+
+    Example:
+        ```pycon
+        >>> from pathlib import Path
+        >>> from dev.generate_versions import fetch_package_versions
+        >>> versions = fetch_package_versions(Path.cwd())  # doctest: +SKIP
+
+        ```
     """
     pyproject_path = base_dir.joinpath("pyproject.toml")
     sampled = {"polars": 3}
@@ -44,7 +52,15 @@ def fetch_package_versions(base_dir: Path) -> dict[str, list[str]]:
 
 
 def main() -> None:
-    r"""Generate the package versions and save them in a JSON file."""
+    r"""Generate the package versions and save them in a JSON file.
+
+    Example:
+        ```pycon
+        >>> from dev.generate_versions import main
+        >>> main()  # doctest: +SKIP
+
+        ```
+    """
     base_dir = Path(__file__).parent.parent
     versions = fetch_package_versions(base_dir)
     logger.info("versions=%s", versions)
