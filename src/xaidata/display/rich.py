@@ -8,10 +8,6 @@ the headers and the tones are colored.
 
 ``rich`` is an optional dependency: the functions of this module raise a
 ``MissingPackageError`` if it is not installed.
-
-The license and the other information given here may be inaccurate or
-out of date: check the original source, and that its terms allow your
-use case.
 """
 
 from __future__ import annotations

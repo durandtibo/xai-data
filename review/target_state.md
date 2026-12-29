@@ -231,7 +231,7 @@ Each step updates the docstrings, the guides, the properties of the user guide a
 | 6    | `refactor/move-split-functions` | §4.6, 1 | F6       | yes      |       | #169 |
 | 7    | `feat/get-dataset-info`         | §4.6, 2 | F6       | no       |       | #170 |
 | 8    | `feat/compas-levels`            | §4.7    | F7       | no       |       | #171 |
-| 9    | `docs/fix-display-docstrings`   | §4.8    | F8       | no       | 3     |      |
+| 9    | `docs/fix-display-docstrings`   | §4.8    | F8       | no       | 3     | #172 |
 
 Step 1 comes first: it is the only finding that can silently change data.
 

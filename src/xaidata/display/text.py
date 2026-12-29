@@ -1,9 +1,5 @@
 r"""Contain the renderer of a display in plain text and the
 ``format_*`` functions of the displays.
-
-The license and the other information given here may be inaccurate or
-out of date: check the original source, and that its terms allow your
-use case.
 """
 
 from __future__ import annotations
@@ -82,19 +78,19 @@ def to_text(report: Report) -> str:
 def format_summary(raw: RawData) -> str:
     r"""Format the summary of a dataset.
 
-    It gives the name of the dataset, the number of rows and columns, the number of duplicated
-    rows (the copies of a row beyond the first one, which a random split
-    can put in both parts), the targets, the license, the source if it is
-    declared and, for each column, its type in ``polars`` and its column type
-    (``categorical``, ...), its numbers of nulls, of missing values
-    (nulls and codes of ``missing_codes``) and of distinct values
-    for numbers and dates, its minimum and maximum and, for a
-    numerical column, its mean and sample standard deviation, without
-    the missing values. For each target
+    It gives the name of the dataset, the number of rows and columns, the
+    number of duplicated rows (the copies of a row beyond the first one,
+    which a random split can put in both parts), the targets, the license
+    and the source if it is declared. For each column, it gives its type
+    in ``polars``, its column type (``categorical``, ...) and its numbers
+    of nulls, of missing values (nulls and codes of ``missing_codes``)
+    and of distinct values. It also gives the minimum and maximum of a
+    numeric or temporal column and, for a numerical column, the mean and
+    sample standard deviation without the missing values. For each target
     with a task, the task is shown and, for a classification, the number
     of rows of each level, and of nulls if the target has some. Apart
-    from these statistics and the levels of these targets, no
-    value of the data is shown.
+    from these statistics and the levels of these targets, no value of
+    the data is shown.
 
     Args:
         raw: The dataset.
