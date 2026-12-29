@@ -594,6 +594,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../datasets/" class="md-nav__link">
         
   
@@ -761,32 +789,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#xaidata.utils.imports.check_sklearn" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        check_sklearn
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#xaidata.utils.imports.is_dotenv_available" class="md-nav__link">
     <span class="md-ellipsis">
       
         is_dotenv_available
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#xaidata.utils.imports.is_sklearn_available" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        is_sklearn_available
       
     </span>
   </a>
@@ -975,32 +981,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#xaidata.utils.imports.check_sklearn" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        check_sklearn
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#xaidata.utils.imports.is_dotenv_available" class="md-nav__link">
     <span class="md-ellipsis">
       
         is_dotenv_available
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#xaidata.utils.imports.is_sklearn_available" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        is_sklearn_available
       
     </span>
   </a>
@@ -1114,11 +1098,12 @@
     <div class="doc doc-contents ">
 
         <p>Read a CSV file with the types of its columns.</p>
-<p>The types are given, not guessed. The integer and float columns are
-parsed by the reader. The other ones are read as strings, then cast,
-so identifiers keep their leading zeros. A date is written as
-<code>YYYY-MM-DD</code> and a datetime as <code>YYYY-MM-DD HH:MM:SS</code>. An empty
-field is a null.</p>
+<p>The types are given, not guessed. The integer, float and boolean
+columns are parsed by the reader. The other ones are read as
+strings, then cast, so identifiers keep their leading zeros. A
+boolean is written as <code>true</code> or <code>false</code>, a date as
+<code>YYYY-MM-DD</code>, a time as <code>HH:MM:SS</code> and a datetime as
+<code>YYYY-MM-DD HH:MM:SS</code>. An empty field is a null.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -1218,7 +1203,8 @@ that is cast is not in the file.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if a number cannot be parsed.</p>
+                <p>if a number or a boolean cannot
+be parsed.</p>
               </div>
             </td>
           </tr>
@@ -1229,8 +1215,8 @@ that is cast is not in the file.</p>
             <td>
               <div class="doc-md-description">
                 <p>if a value cannot be
-cast, for example an unknown category or a date in another
-format.</p>
+cast, for example an unknown category or a date or a time in
+another format.</p>
               </div>
             </td>
           </tr>
@@ -1624,58 +1610,6 @@ installed.</p>
 <div class="doc doc-object doc-function">
 
 
-<h3 id="xaidata.utils.imports.check_sklearn" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">xaidata.utils.imports.check_sklearn</span>
-
-
-<a href="#xaidata.utils.imports.check_sklearn" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">check_sklearn</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Check if the <code>scikit-learn</code> package is installed.</p>
-
-
-<p><span class="doc-section-title">Raises:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code>MissingPackageError</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>if the <code>scikit-learn</code> package is not installed.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-<details class="example" open>
-  <summary>Example</summary>
-  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.utils.imports</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_sklearn</span><span class="p">,</span> <span class="n">is_sklearn_available</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="k">if</span> <span class="n">is_sklearn_available</span><span class="p">():</span>
-<span class="gp">... </span>    <span class="n">check_sklearn</span><span class="p">()</span>
-<span class="gp">...</span>
-</code></pre></div>
-</details>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
 <h3 id="xaidata.utils.imports.is_dotenv_available" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">xaidata.utils.imports.is_dotenv_available</span>
 
@@ -1717,58 +1651,6 @@ imported.</p>
   <summary>Example</summary>
   <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.utils.imports</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_dotenv_available</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">is_dotenv_available</span><span class="p">()</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
-<span class="go">True</span>
-</code></pre></div>
-</details>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="xaidata.utils.imports.is_sklearn_available" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">xaidata.utils.imports.is_sklearn_available</span>
-
-
-<a href="#xaidata.utils.imports.is_sklearn_available" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">is_sklearn_available</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="bool">bool</span></span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Indicate if the <code>scikit-learn</code> package is installed and can be
-imported.</p>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="bool">bool</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p><code>True</code> if <code>sklearn</code> is available otherwise <code>False</code>.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-<details class="example" open>
-  <summary>Example</summary>
-  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.utils.imports</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_sklearn_available</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">is_sklearn_available</span><span class="p">()</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 <span class="go">True</span>
 </code></pre></div>
 </details>

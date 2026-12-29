@@ -639,6 +639,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#properties" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Properties
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -722,6 +733,34 @@
     
   
     Root package
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../refs/core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core
   
 
     
@@ -950,6 +989,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#properties" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Properties
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -975,10 +1025,9 @@
 time, saves it in a Parquet file, then reads that file. It returns a <code>RawData</code>: the source values in
 a <a href="https://pola.rs"><code>polars</code></a> DataFrame (<code>frame</code>) and what is declared about the data (<code>info</code>, a
 <code>DatasetInfo</code>): its <code>license</code>, <code>targets</code>, <code>columns</code>, <code>name</code>, <code>source</code> and <code>version</code>, to say which
-data a result used. <code>raw.license</code> and <code>raw.target_names</code> are shortcuts. Two <code>RawData</code> are equal if
-their declarations and frames are equal, and the representation of a <code>RawData</code> shows no value of the
-data.</p>
-<p>California Housing needs the <code>sklearn</code> extra.</p>
+data a result used. <code>source</code> is the page of the original source, where to check the license.
+<code>raw.license</code> and <code>raw.target_names</code> are shortcuts. Two <code>RawData</code> are equal if their declarations
+and frames are equal, and the representation of a <code>RawData</code> shows no value of the data.</p>
 <p>The files are stored in <code>~/.cache/xaidata/datasets</code>. To use another directory, set the argument
 <code>data_dir</code>, the environment variable <code>XAI_DATA_DIR</code>, or this variable in a <code>.env</code> file of the
 current working directory (the parent directories are not searched):</p>
@@ -992,11 +1041,13 @@ problem. The variables in a value, such as <code>${HOME}</code>, are not expande
 read: the environment is not changed. A file downloaded from a URL is
 checked against its SHA-256 digest, and <code>download=False</code> prevents any download. A download that
 fails for a temporary reason, such as a timeout or a server error, is tried again twice.</p>
-<p>An interactive session shows the progress of a download on the standard error, one bar per file, or
-a spinner for a dataset that a library downloads, such as California Housing. Nothing is written to
-a pipe, a file or in CI, and <code>progress=False</code> (in <code>fetch_dataset</code>, <code>fetch</code> and <code>download</code>) turns it
-off. In Jupyter, <code>rich</code> needs <code>ipywidgets</code> to show it.</p>
-<p>The directory holds one Parquet file per dataset. The files of the source are downloaded in a
+<p>An interactive session shows the progress of a download on the standard error, one bar per file.
+Nothing is written to a pipe, a file or in CI, and <code>progress=False</code>
+(in <code>fetch_dataset</code>, <code>fetch</code> and <code>download</code>) turns it off. In Jupyter, <code>rich</code> needs <code>ipywidgets</code> to show it.</p>
+<p>The directory holds one Parquet file per dataset, named <code>data-v{version}-{key}.parquet</code>, where the
+key comes from the SHA-256 digests of the files of the source, so a new file of the source is not
+answered by an old Parquet file. <code>xaidata</code> deletes no file that an earlier version wrote: the old
+Parquet files can be removed by hand. The files of the source are downloaded in a
 temporary directory and deleted once converted, so a new version of the Parquet file of a dataset,
 or a damaged one, needs the network again.</p>
 <h2 id="licenses-and-terms-of-use">Licenses and terms of use<a class="headerlink" href="#licenses-and-terms-of-use" title="Permanent link">&para;</a></h2>
@@ -1015,7 +1066,7 @@ declared license is not free to use by default.</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 <p><code>show_overview</code> prints what every dataset declares, without downloading anything: its number of
-rows and of features, its tasks and its license:</p>
+rows and of features, its tasks, its license and its source:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">show_overview</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">show_overview</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
@@ -1025,14 +1076,14 @@ name:</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span>
 <span class="go">'FicoHelocDataset'</span>
 </code></pre></div>
-<p><code>show_summary</code> prints a summary of a dataset: its size, targets, tasks and license and, for each
+<p><code>show_summary</code> prints a summary of a dataset: its size, targets, tasks, license and source and, for each
 column, its types, its numbers of nulls, of missing values (nulls and codes) and of distinct values,
 and the range of the numbers and dates:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"compas"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span><span class="o">.</span><span class="n">show_summary</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 <h2 id="column-types-and-tasks">Column types and tasks<a class="headerlink" href="#column-types-and-tasks" title="Permanent link">&para;</a></h2>
-<p><code>raw.columns</code> gives a <code>Column</code> for each column of the frame, in its order: its <code>dtype</code>, its <code>type</code>,
+<p><code>raw.columns</code>, which is <code>raw.info.columns</code>, gives a <code>Column</code> for each column of the frame, in its order: its <code>dtype</code>, its <code>type</code>,
 its <code>roles</code>, its <code>levels</code>, its <code>positive_class</code> and its <code>missing_codes</code>. Each feature of a dataset of
 <code>xaidata</code> has a type, <code>categorical</code>, <code>ordinal</code>, <code>numerical</code> or <code>mixed</code>. The types are declared, not
 guessed from the values: they are a judgement, to check like the rest of the information.</p>
@@ -1046,10 +1097,14 @@ guessed from the values: they are a judgement, to check like the rest of the inf
 dataset. <code>raw.tasks</code> gives the task of each target (<code>regression</code>, <code>binary_classification</code>,
 <code>multiclass_classification</code> or <code>ordinal_regression</code>) and the <code>positive_class</code> of a column the
 positive class of a binary target.</p>
-<p>A <code>RawData</code> that you build declares only what its <code>DatasetInfo</code> says, so the other columns are
-<code>unknown</code> and they have no task:</p>
+<p>A <code>Column</code> refuses a declaration that contradicts itself: the levels of a <code>pl.Enum</code> are its
+categories, the <code>levels</code> and <code>missing_codes</code> are values of the <code>dtype</code>, and <code>NaN</code> is not a code. A
+<code>RawData</code> completes its <code>info</code> with a <code>Column</code> for each column of the frame and refuses a <code>dtype</code>
+that is not the one of the frame. <code>raw.info.tasks</code> and <code>raw.info.feature_names</code> are the same as the
+ones of <code>raw</code>. A <code>RawData</code> that you build declares only what its <code>DatasetInfo</code> says, so the other
+columns are <code>unknown</code> and they have no task:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">Column</span><span class="p">,</span> <span class="n">DatasetInfo</span><span class="p">,</span> <span class="n">RawData</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Column</span><span class="p">,</span> <span class="n">DatasetInfo</span><span class="p">,</span> <span class="n">RawData</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">info</span> <span class="o">=</span> <span class="n">DatasetInfo</span><span class="p">(</span>
 <span class="gp">... </span>    <span class="n">license</span><span class="o">=</span><span class="s2">"CC0 1.0"</span><span class="p">,</span>
 <span class="gp">... </span>    <span class="n">targets</span><span class="o">=</span><span class="p">(</span><span class="s2">"label"</span><span class="p">,),</span>
@@ -1078,9 +1133,11 @@ attribute.</p>
 <h2 id="california-housing">California Housing<a class="headerlink" href="#california-housing" title="Permanent link">&para;</a></h2>
 <p>The block groups of the 1990 California census, used for example by the
 <a href="https://arxiv.org/pdf/2004.13912">NAM paper</a>. It has 20640 rows and 8 numerical features, and the
-target <code>MedHouseVal</code> is the median house value in units of 100,000 dollars. It is downloaded with
-<a href="https://scikit-learn.org/stable/datasets/real_world.html#california-housing-dataset">scikit-learn</a>,
-which derives some features from the census values.</p>
+target <code>MedHouseVal</code> is the median house value in units of 100,000 dollars. It is downloaded from the
+<a href="https://ndownloader.figshare.com/files/5976036">archive</a> that
+<a href="https://scikit-learn.org/stable/datasets/real_world.html#california-housing-dataset">scikit-learn</a>
+uses, and some features are derived from the census values as scikit-learn does, so the frame is the
+one of <code>fetch_california_housing</code>.</p>
 <p>StatLib, the original host, declares no license, which does not mean that the data is free to use
 or to redistribute.</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">fetch_dataset</span>
@@ -1128,7 +1185,7 @@ used for example by <a href="https://arxiv.org/pdf/2301.07060">Chen and Zhang (2
 applications and 23 features. The target <code>RiskPerformance</code> is <code>Bad</code> or <code>Good</code>.</p>
 <p>The data is downloaded from a
 <a href="https://github.com/5teffen/FICO-xML-Challenge">public copy of the challenge data</a>, not from FICO.
-The rows are sorted by all the columns, so their order is not the one of the published file.</p>
+The rows are in the order of the published file.</p>
 <p>No license is declared by the authors, which does not mean that the data is free to use or to
 redistribute: check the terms of FICO.</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">fetch_dataset</span>
@@ -1139,31 +1196,32 @@ redistribute: check the terms of FICO.</p>
 <p>The features use the special values -7 (condition not met), -8 (no usable trade or inquiry) and -9
 (no bureau record) to say why a value is not available. They are the <code>missing_codes</code> of the columns, and
 <code>replace_missing_values</code> replaces them by nulls in a new frame:</p>
-<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace_missing_values</span>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace_missing_values</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">frame</span> <span class="o">=</span> <span class="n">replace_missing_values</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 <p>The three codes become the same null, so the reason is lost. <code>ExternalRiskEstimate</code> also has codes:
 if you use it as a regression target, drop the rows where it is null.</p>
 <h2 id="common-interface">Common interface<a class="headerlink" href="#common-interface" title="Permanent link">&para;</a></h2>
+<p><code>xaidata.datasets</code> has the datasets and the functions to load them by name. What is needed to define
+a dataset or to handle a <code>RawData</code>, such as <code>BaseDataset</code>, <code>Column</code> or <code>replace_missing_values</code>, is
+in <code>xaidata.core</code>.</p>
 <p>Each dataset is a <code>BaseDataset</code> with the methods <code>download</code>, <code>is_downloaded</code>, <code>load</code> (from the
 disk only) and <code>fetch</code> (download if needed, then load), which return a <code>RawData</code>. If the Parquet
 file of a dataset is damaged, or does not pass the checks below, loading it raises an error: <code>download(force=True)</code> builds it again.</p>
 <p>Each dataset declares its columns and their types (<code>info.columns</code>), and the datasets of <code>xaidata</code>
 their number of rows (<code>info.num_rows</code>). <code>download</code> does not save data that does not match them, that
-has no row or that has a null in a target, so a change of a source is reported instead of being
-loaded. <code>load</code> runs the same checks on the Parquet file.</p>
-<p>To add a dataset, derive from <code>BaseDataset</code>, set <code>info</code> and <code>files</code>, and implement <code>read</code>, which
+has no row, that has a null or a <code>NaN</code> in a target or that has, in a column with <code>levels</code>, a value
+that is not a level, a null or a code of a missing value, so a change of a source is reported
+instead of being loaded. <code>load</code> runs the same checks on the Parquet file.</p>
+<p>To add a dataset, derive from <code>BaseDataset</code>, set <code>info</code> and <code>files</code> (at least one file), and implement <code>read</code>, which
 builds the frame from the downloaded files. <code>xaidata.utils.csv.read_csv</code> reads a CSV file with the
 types of a schema. <code>info</code> needs a <code>name</code> and <code>columns</code>, each with its
-<code>dtype</code>:</p>
-<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-<span class="gp">... </span>    <span class="n">BaseDataset</span><span class="p">,</span>
-<span class="gp">... </span>    <span class="n">Column</span><span class="p">,</span>
-<span class="gp">... </span>    <span class="n">DatasetInfo</span><span class="p">,</span>
-<span class="gp">... </span>    <span class="n">RemoteFile</span><span class="p">,</span>
-<span class="gp">... </span>    <span class="n">register_dataset</span><span class="p">,</span>
-<span class="gp">... </span><span class="p">)</span>
+<code>dtype</code>. The name has lowercase letters, digits and underscores, the <code>filename</code> of a <code>RemoteFile</code>
+is a file name without directory, the files of a dataset have different names and <code>sha256</code> is 64
+hexadecimal characters:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseDataset</span><span class="p">,</span> <span class="n">Column</span><span class="p">,</span> <span class="n">DatasetInfo</span><span class="p">,</span> <span class="n">RemoteFile</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_dataset</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.utils.csv</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_csv</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="k">class</span><span class="w"> </span><span class="nc">MyDataset</span><span class="p">(</span><span class="n">BaseDataset</span><span class="p">):</span>
 <span class="gp">... </span>    <span class="n">info</span> <span class="o">=</span> <span class="n">DatasetInfo</span><span class="p">(</span>
@@ -1183,6 +1241,126 @@ types of a schema. <code>info</code> needs a <code>name</code> and <code>columns
 </code></pre></div>
 <p>Once registered, the dataset is used by its name with <code>fetch_dataset</code>, listed by <code>list_datasets</code> and
 shown by <code>show_overview</code>, for as long as the process runs.</p>
+<h2 id="properties">Properties<a class="headerlink" href="#properties" title="Permanent link">&para;</a></h2>
+<p><code>xaidata</code> downloads popular tabular datasets used in explainable AI papers, and returns each one as
+its source gives it, with what is declared about its columns. These are the properties that the
+package is designed to keep:</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Statement</th>
+<th>Enforced by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Raw</td>
+<td>The values <strong>and the order of the rows</strong> are the ones of the source. The loader only names and types the columns. A derived column exists only if it is what the dataset is known as.</td>
+<td><code>read</code>, the pinned fingerprints</td>
+</tr>
+<tr>
+<td>One name, one frame</td>
+<td>A dataset name and version give one frame. Sources that give different frames are different datasets.</td>
+<td>cache name, review</td>
+</tr>
+<tr>
+<td>Pinned</td>
+<td><strong>Every</strong> downloaded file is checked against a SHA-256 digest written in <code>xaidata</code> or in the user's class.</td>
+<td><code>RemoteFile</code>, <code>download_file</code></td>
+</tr>
+<tr>
+<td>Contained</td>
+<td>Nothing is written outside the data directory, whatever the name of a dataset or of a file.</td>
+<td><code>DatasetInfo</code>, <code>RemoteFile</code></td>
+</tr>
+<tr>
+<td>Declared, not guessed</td>
+<td>Types, roles, levels, positive classes and missing codes are written in the code. A column that declares nothing is <code>unknown</code>.</td>
+<td><code>Column</code></td>
+</tr>
+<tr>
+<td>Declared once</td>
+<td>Everything about a column is in its <code>Column</code>, and everything derived from it (features, tasks, levels) is computed by one implementation.</td>
+<td><code>Column</code>, <code>DatasetInfo</code></td>
+</tr>
+<tr>
+<td>Consistent declarations</td>
+<td>A declaration that contradicts itself or its frame raises when it is created, not later and never silently.</td>
+<td><code>Column</code>, <code>DatasetInfo</code>, <code>RawData</code></td>
+</tr>
+<tr>
+<td>Same checks on both ways</td>
+<td>A frame that <code>download</code> refuses to save is also refused by <code>load</code>: columns, types, rows, no null or <code>NaN</code> in a target, values within the declared levels.</td>
+<td>one check function</td>
+</tr>
+<tr>
+<td>Offline after download</td>
+<td>A downloaded dataset is loaded without the network, and <code>download=False</code> never uses it.</td>
+<td><code>BaseDataset</code></td>
+</tr>
+<tr>
+<td>No partial file</td>
+<td>The Parquet file is moved in place once complete and checked.</td>
+<td><code>BaseDataset</code></td>
+</tr>
+<tr>
+<td>Parquet only</td>
+<td>The data directory holds Parquet files. The files of the source are deleted once converted.</td>
+<td><code>BaseDataset</code></td>
+</tr>
+<tr>
+<td>Visible downloads</td>
+<td>An interactive session shows the progress on the standard error. Logs and pipes get nothing, and <code>progress=False</code> turns it off.</td>
+<td><code>download_file</code></td>
+</tr>
+<tr>
+<td>Immutable declarations</td>
+<td><code>DatasetInfo</code> and <code>Column</code> are frozen and the columns are a read-only mapping.</td>
+<td>dataclasses, <code>FrozenDict</code></td>
+</tr>
+<tr>
+<td>Light</td>
+<td>Importing the package imports no optional library, and a plain install loads <strong>every</strong> dataset.</td>
+<td>lazy imports, package checks</td>
+</tr>
+<tr>
+<td>Extensible</td>
+<td>A new dataset is one class with <code>info</code>, <code>files</code> and <code>read</code>. Once registered it works with <code>fetch_dataset</code>, <code>list_datasets</code> and <code>show_overview</code>.</td>
+<td>the registry</td>
+</tr>
+<tr>
+<td>Separated</td>
+<td>What builds a dataset is in <code>core</code>, the datasets are in <code>datasets</code>, and <code>core</code> never imports <code>datasets</code>.</td>
+<td>import-linter</td>
+</tr>
+<tr>
+<td>Early, clear errors</td>
+<td>A wrong class or object fails before any download. An error names the dataset, the column and what to do.</td>
+<td>constructors</td>
+</tr>
+<tr>
+<td>Documented configuration</td>
+<td>The data directory comes from the argument, else <code>XAI_DATA_DIR</code>, else the <code>.env</code> file of the current directory, else the default. Reading the file changes nothing in <code>os.environ</code>.</td>
+<td><code>get_data_dir</code></td>
+</tr>
+<tr>
+<td>Honest about licenses</td>
+<td><code>license</code> states only what the source declares, and the user is <strong>given the page of the original source</strong> to check it.</td>
+<td><code>DatasetInfo</code>, integration tests</td>
+</tr>
+</tbody>
+</table>
+<p>Not guaranteed:</p>
+<ul>
+<li><strong>The correctness of the declarations.</strong> Types and roles are a judgement.</li>
+<li><strong>The integrity of a file on the disk.</strong> <code>load</code> checks the schema and the rules above, not every
+  value. Anyone who can write in the data directory (or in a <code>.env</code> file that points to it) chooses
+  what is loaded.</li>
+<li><strong>The availability of a source.</strong> A file that moves or changes makes the download fail.</li>
+<li><strong>The immutability of the frame.</strong> <code>RawData</code> does not copy it.</li>
+<li><strong>Splits, encodings and tensors.</strong> They depend on the model and the experiment.</li>
+</ul>
 
 
 
