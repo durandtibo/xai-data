@@ -69,8 +69,10 @@ def register_dataset(cls: type[BaseDataset], *, exist_ok: bool = False) -> None:
             another ``name`` or ``version``, or ``force=True``.
 
     Raises:
-        TypeError: if ``cls`` is not a subclass of ``BaseDataset``, or
-            is abstract, for example without ``read``.
+        TypeError: if ``cls`` is not a subclass of ``BaseDataset``, is
+            abstract, for example without ``read``, or has an ``info``
+            or ``files`` of the wrong type, see
+            ``BaseDataset.validate_info``.
         coola.registry.AlreadyRegisteredError: if a dataset is already
             registered under the name and ``exist_ok`` is ``False``.
         ValueError: if ``cls`` does not declare what a dataset needs,

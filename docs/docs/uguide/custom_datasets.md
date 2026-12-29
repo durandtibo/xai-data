@@ -47,6 +47,8 @@ hexadecimal characters:
 
 ```
 
+`info` is a `DatasetInfo`, `files` a tuple of `RemoteFile` (write `(file,)` for one file) and `read`
+returns a `pl.DataFrame`, not a `LazyFrame`: a `TypeError` says what was expected otherwise.
 `register_dataset` raises a `TypeError` for an object that is not a subclass of `BaseDataset` or that
 does not implement `read`. Once registered, the dataset is used by its name with `fetch_dataset`, listed by `list_datasets` and
 part of the

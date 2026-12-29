@@ -184,6 +184,38 @@ def test_base_dataset_validate_info_repeated_filename() -> None:
         Invalid.validate_info()
 
 
+def test_base_dataset_validate_info_info_not_a_dataset_info() -> None:
+    invalid = type("Invalid", (FakeDataset,), {"info": {"name": "fake"}})
+    with pytest.raises(TypeError, match=r"info of Invalid must be an instance of .*DatasetInfo"):
+        invalid.validate_info()
+
+
+@pytest.mark.parametrize("files", [FILE, [FILE], "a", None])
+def test_base_dataset_validate_info_files_not_a_tuple(files: Any) -> None:
+    invalid = type("Invalid", (FakeDataset,), {"files": files})
+    with pytest.raises(TypeError, match=r"files of 'fake' must be an instance of tuple"):
+        invalid.validate_info()
+
+
+@pytest.mark.parametrize("files", [("a",), (FILE, None)])
+def test_base_dataset_validate_info_file_not_a_remote_file(files: tuple[Any, ...]) -> None:
+    invalid = type("Invalid", (FakeDataset,), {"files": files})
+    with pytest.raises(TypeError, match=r"a file of 'fake' must be an instance of .*RemoteFile"):
+        invalid.validate_info()
+
+
+@pytest.mark.parametrize("result", [None, pl.LazyFrame({"x": [1]}), {"x": [1]}])
+def test_base_dataset_download_read_not_a_frame(tmp_path: Path, result: Any) -> None:
+    invalid = type("Invalid", (FakeDataset,), {"read": lambda _self, _paths: result})
+    dataset = invalid(data_dir=tmp_path)
+    with (
+        patch("xaidata.core.base.download_file"),
+        pytest.raises(TypeError, match=r"frame returned by read of 'fake' must be an instance of"),
+    ):
+        dataset.download()
+    assert not dataset.is_downloaded()
+
+
 def test_base_dataset_init_invalid_info(tmp_path: Path) -> None:
     class Invalid(FakeDataset):
         files = ()

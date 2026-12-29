@@ -21,14 +21,13 @@ from coola.validation import validate_isinstance, validate_not_empty
 
 from xaidata.core.check import CheckReport, CheckResult, check_frame
 from xaidata.core.data_dir import get_data_dir
+from xaidata.core.info import DatasetInfo
 from xaidata.core.raw import RawData
 from xaidata.utils.columns import sort_columns
 from xaidata.utils.download import download_file
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
-
-    from xaidata.core.info import DatasetInfo
 
 
 logger: logging.Logger = logging.getLogger(__name__)
@@ -130,6 +129,8 @@ class BaseDataset(ABC):
             dataset.
 
     Raises:
+        TypeError: if ``info`` is not a ``DatasetInfo``, or ``files``
+            is not a tuple of ``RemoteFile``.
         ValueError: if the class has no ``info`` or no file, if two
             files have the same name, if no data directory is defined,
             or if ``data_dir`` is not a valid directory, see
@@ -176,6 +177,8 @@ class BaseDataset(ABC):
             The name of the dataset.
 
         Raises:
+            TypeError: if ``info`` is not a ``DatasetInfo``, or ``files``
+                is not a tuple of ``RemoteFile``.
             ValueError: if the class has no ``info`` or no file, or if
                 two files have the same name.
 
@@ -201,7 +204,11 @@ class BaseDataset(ABC):
         if not hasattr(cls, "info"):
             msg = f"{cls.__qualname__} has no info: set info = DatasetInfo(...)"
             raise ValueError(msg)
+        validate_isinstance(cls.info, DatasetInfo, name=f"info of {cls.__qualname__}")
         files = getattr(cls, "files", ())
+        validate_isinstance(files, tuple, name=f"files of {cls.info.name!r}")
+        for file in files:
+            validate_isinstance(file, RemoteFile, name=f"a file of {cls.info.name!r}")
         if not files:
             msg = f"The dataset {cls.info.name!r} has no file: set files = (RemoteFile(...),)"
             raise ValueError(msg)
@@ -329,6 +336,8 @@ class BaseDataset(ABC):
                 file written again.
 
         Raises:
+            TypeError: if ``read`` does not return a ``pl.DataFrame``. A
+                ``pl.LazyFrame`` is not collected.
             ValueError: if the URL of a file is not a URL, for example
                 without a scheme.
             OSError: if the data cannot be downloaded, or a file cannot
@@ -372,7 +381,11 @@ class BaseDataset(ABC):
                 download_file(file.url, paths[file.filename], sha256=file.sha256)
             logger.info("Reading the files of dataset %r", self.info.name)
             try:
-                frame = sort_columns(self.read(paths))
+                frame = self.read(paths)
+                validate_isinstance(
+                    frame, pl.DataFrame, name=f"frame returned by read of {self.info.name!r}"
+                )
+                frame = sort_columns(frame)
             except pl.exceptions.PolarsError as error:
                 # The message of the error quotes values of the data, so it is not chained.
                 msg = (
