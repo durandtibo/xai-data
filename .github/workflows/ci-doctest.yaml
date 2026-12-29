@@ -46,6 +46,19 @@ jobs:
         with:
           install-args: "--groups dev,docs"
 
+      # Configure git for mike (documentation versioning tool), shared with
+      # release-docs-publish.yaml so the two never drift.
+      - name: Setup doc deploy
+        uses: ./.github/actions/setup-doc-deploy
+        with:
+          ci-bot-email: ${{ secrets.CI_BOT_EMAIL }}
+
+      # Fail on any documentation warning
       - name: Build documentation
         run: |
           inv doc.build
+
+      # Build documentation to a temporary branch to verify no errors
+      - name: Deploy documentation to a temporary branch
+        run: |
+          mike deploy --config-file docs/mkdocs.yml --branch tmp-doc-build-1234 dev

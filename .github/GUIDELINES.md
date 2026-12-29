@@ -1,6 +1,31 @@
-# GitHub Actions guidelines
+# GitHub Actions workflows
 
-## Workflows
+This directory holds every workflow for the repository. There are no
+subdirectories: GitHub only discovers workflows placed directly under
+`workflows`, so reusable workflows live here too, alongside the
+top-level ones that trigger on events.
+
+## Naming convention
+
+Every file is prefixed by what it does:
+
+| Prefix      | Purpose                                                                                       |
+| ----------- | --------------------------------------------------------------------------------------------- |
+| `ci-`       | Quality/test checks, most of them reusable workflows called from `workflows/ci.yaml`.         |
+| `lib-`      | Reusable workflows that compute an output for other workflows (test matrix, metadata).        |
+| `bot-`      | Scheduled automation, mostly opening pull requests as the `ci-bot` GitHub App.                |
+| `nightly-`  | Scheduled checks against the _published_ PyPI package (`ci-*` checks the repository source).  |
+| `release-`  | Publishing: PyPI package, GitHub release assets, documentation.                               |
+| `security-` | Supply-chain/security scanning (Scorecard, dependency review, dependency audit).              |
+
+`workflows/ci.yaml` is the entry point for pull requests and pushes to `main`; it fans out
+to the `ci-*.yaml` reusable workflows so each check can also be run on its own.
+
+Two `ci-*` workflows are deliberately _not_ called from `ci.yaml`, each with its own trigger:
+`ci-downloads.yaml` runs weekly, because a check that depends on the sources of the datasets would
+make pull requests flaky; `ci-verify-workflows.yaml` lints the workflows themselves.
+
+## Catalogue of the workflows
 
 | File                                 | Role                                                     | Trigger                                                  |
 | ------------------------------------ | -------------------------------------------------------- | -------------------------------------------------------- |
@@ -38,21 +63,43 @@
 | `bot-sync-shared-makefile.yaml`      | Sync the shared Makefile subtree                         | weekly (Wednesday), manual                               |
 | `bot-update-deps.yaml`               | Update `uv.lock` and open a pull request                 | weekly (Saturday), manual                                |
 
-The composite actions are in `.github/actions/`: `setup-doc-deploy` (configure git for `mike`) and
-`verify-installed-package` (run `tests/package/checks.py`).
+## Composite actions vs. reusable workflows
 
-## Conventions
+- **`.github/actions/*`** (composite actions): used when the shared unit is a handful of _steps_
+  inside a single job: `setup-doc-deploy` (configure git for `mike`) and
+  `verify-installed-package` (run `tests/package/checks.py`). Composite actions cannot produce a
+  job-level output usable in a `strategy.matrix`.
+- **`.github/workflows/lib-*.yaml`** (reusable workflows): used when the output needs to feed a
+  matrix, or when the shared logic is naturally a whole job.
 
-- The file name starts with a prefix that gives the role of the workflow: `ci-` for the checks,
-  `lib-` for the reusable helpers, `nightly-` for the tests of the published package, `release-`
-  for publishing, `security-` for supply-chain scanning and `bot-` for the automation that opens
-  pull requests.
-- Each workflow has a header comment that says what it does and when it runs.
-- `permissions: {}` at the workflow level and the minimum permissions on every job.
-- `timeout-minutes` on every job.
-- Actions are pinned to a commit SHA with a `# ratchet:` comment.
-- The Python versions and OS come from `durandtibo/workflow-config-action`, and the name and extras
-  of the package from `durandtibo/extract-pyproject-metadata-action`.
+When adding new duplication, prefer extending an existing composite action or reusable workflow
+over copy-pasting steps.
+
+## Conventions applied to every workflow
+
+- **Header**: a comment that says what the workflow does and when it runs.
+- **Action pinning**: every action is pinned to a full commit SHA with a trailing
+  `# ratchet:owner/repo@vX.Y.Z` comment, maintained by `workflows/bot-pin-action.yaml`. Local
+  composite actions are referenced by path.
+- **Permissions**: `permissions: {}` at the workflow level, and the minimum permissions on every
+  job.
+- **Timeouts**: every job that runs steps sets `timeout-minutes`, sized to what the job does.
+- **Runners**: `ubuntu-slim` for lightweight jobs without Python tooling; otherwise
+  `ubuntu-latest`, or the OS matrix under test.
+
+## Shared configuration
+
+- The Python versions and OS matrix is the default config of
+  `durandtibo/workflow-config-action`, read by `lib-get-test-matrix.yaml`. The test matrices use
+  the standard Python versions only, because `polars` has no wheel for the free-threaded builds.
+- The name and extras of the package are read from `pyproject.toml` by
+  `durandtibo/extract-pyproject-metadata-action` (`lib-get-package-extras.yaml`).
+- `dev/config/package_versions.json` holds the dependency versions to test, read by
+  `lib-get-package-versions.yaml` and updated by `bot-generate-package-versions.yaml`.
+
+## Validating changes to this directory
+
+`workflows/ci-verify-workflows.yaml` lints the workflows. Locally, run `actionlint` before pushing.
 
 ## Setup of the repository
 
