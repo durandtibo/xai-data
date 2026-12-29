@@ -170,7 +170,8 @@ class RawData:
             The names, in the order of the frame.
 
         Raises:
-            TypeError: if ``types`` or ``exclude_roles`` is not a tuple.
+            TypeError: if ``types`` or ``exclude_roles`` is not a tuple,
+                or ``include_leakage`` is not a ``bool``.
             ValueError: if a type or a role is unknown.
 
         Example:
