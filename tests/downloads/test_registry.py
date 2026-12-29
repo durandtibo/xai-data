@@ -25,3 +25,15 @@ if TYPE_CHECKING:
 @pytest.mark.parametrize("name", list_datasets())
 def test_fetch_dataset_download(tmp_path: Path, name: str) -> None:
     assert fetch_dataset(name, data_dir=tmp_path).frame.height > 0
+
+
+@downloads_enabled
+@pytest.mark.parametrize("name", list_datasets())
+def test_fetch_dataset_constant_columns_are_redundant(tmp_path: Path, name: str) -> None:
+    raw = fetch_dataset(name, data_dir=tmp_path)
+    missed = [
+        series.name
+        for series in raw.frame.iter_columns()
+        if series.n_unique() == 1 and "redundant" not in raw.info.columns[series.name].roles
+    ]
+    assert missed == []
