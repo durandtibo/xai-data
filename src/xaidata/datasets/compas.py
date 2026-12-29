@@ -72,11 +72,12 @@ class CompasDataset(BaseDataset):
     ``decile_score`` and two named ``priors_count``: the second ones
     are suffixed with ``_duplicated_0``.
 
-    Four columns have the ``redundant`` role, so they are never
+    Five columns have the ``redundant`` role, so they are never
     features: ``decile_score_duplicated_0`` and
     ``priors_count_duplicated_0`` are copies of ``decile_score`` and
-    ``priors_count``, and ``type_of_assessment`` and
-    ``v_type_of_assessment`` are constant. The frame still has them.
+    ``priors_count``, and ``type_of_assessment``,
+    ``v_type_of_assessment`` and ``violent_recid`` are constant. The
+    frame still has them.
 
     Each column that is not an identifier, a date or free text has a
     column type, a judgement to check. The positive class of the target
@@ -176,7 +177,7 @@ class CompasDataset(BaseDataset):
             "r_charge_desc": Column(pl.String, roles=("text", "leakage")),
             "r_jail_in": Column(pl.Date, roles=("date", "leakage")),
             "r_jail_out": Column(pl.Date, roles=("date", "leakage")),
-            "violent_recid": Column(pl.Int64, "categorical", roles=("leakage",)),
+            "violent_recid": Column(pl.Int64, "categorical", roles=("leakage", "redundant")),
             "is_violent_recid": Column(pl.Int64, "categorical", roles=("leakage",)),
             "vr_case_number": Column(pl.String, roles=("identifier", "leakage")),
             "vr_charge_degree": Column(pl.Enum(CHARGE_DEGREES), "categorical", roles=("leakage",)),

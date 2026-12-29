@@ -205,9 +205,10 @@ them out by default. The scores of the COMPAS tool have no role and stay feature
 parsed: `dob` and the other date columns are `pl.Date`, and `c_jail_in` and `c_jail_out` are
 `pl.Datetime`.
 
-Four columns are never features, because they have the `redundant` role:
+Five columns are never features, because they have the `redundant` role:
 `decile_score_duplicated_0` and `priors_count_duplicated_0` are copies of `decile_score` and
-`priors_count`, and `type_of_assessment` and `v_type_of_assessment` are constant.
+`priors_count`, and `type_of_assessment`, `v_type_of_assessment` and `violent_recid` (only nulls) are
+constant.
 
 :warning: The data has sensitive attributes (`sex`, `race`, `age`) and the names and dates of birth
 of real people, and it is known to be biased. Do not use a model trained on it to make decisions about

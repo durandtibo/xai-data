@@ -64,7 +64,7 @@ examples below.
 >>> len(info.feature_names())  # no identifier, date, text, redundant or leaking column
 15
 >>> len(info.feature_names(include_leakage=True))
-24
+23
 >>> len(info.feature_names(exclude_roles=("sensitive",)))
 11
 

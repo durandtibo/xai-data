@@ -202,7 +202,6 @@ def test_compas_dataset_feature_names_include_leakage() -> None:
         "start",
         "v_decile_score",
         "v_score_text",
-        "violent_recid",
         "vr_charge_degree",
     )
 
@@ -236,7 +235,7 @@ def test_compas_dataset_every_role() -> None:
         "r_charge_desc": ("text", "leakage"),
         "r_jail_in": ("date", "leakage"),
         "r_jail_out": ("date", "leakage"),
-        "violent_recid": ("leakage",),
+        "violent_recid": ("leakage", "redundant"),
         "is_violent_recid": ("leakage",),
         "vr_case_number": ("identifier", "leakage"),
         "vr_charge_degree": ("leakage",),
@@ -265,6 +264,7 @@ def test_compas_dataset_redundant_columns() -> None:
         "priors_count_duplicated_0",
         "type_of_assessment",
         "v_type_of_assessment",
+        "violent_recid",
     ]
 
 

@@ -125,7 +125,7 @@ it adds to what is left out, so it cannot bring the leaking columns back:
 >>> len(raw.feature_names())  # doctest: +SKIP
 15
 >>> len(raw.feature_names(include_leakage=True))  # doctest: +SKIP
-24
+23
 >>> features = raw.feature_names(exclude_roles=("sensitive",))  # doctest: +SKIP
 >>> [name for name, c in raw.info.columns.items() if "sensitive" in c.roles]  # doctest: +SKIP
 
