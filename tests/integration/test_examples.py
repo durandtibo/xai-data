@@ -4,13 +4,18 @@ from __future__ import annotations
 
 import importlib.util
 import logging
-import runpy
+from io import StringIO
 from pathlib import Path
 
 import polars as pl
 import pytest
+from coola.utils.imports import is_rich_available
 
+from tests.conftest import rich_available
 from xaidata.datasets import CaliforniaHousingDataset
+
+if is_rich_available():
+    from rich.console import Console
 
 SCRIPT = Path(__file__).resolve().parents[2] / "examples" / "california_housing.py"
 
@@ -37,10 +42,25 @@ def test_california_housing_example(tmp_path: Path, caplog: pytest.LogCaptureFix
 OVERVIEW_SCRIPT = SCRIPT.with_name("datasets_overview.py")
 
 
+@rich_available
 @pytest.mark.skipif(
     not OVERVIEW_SCRIPT.is_file(), reason="the source distribution has no examples/"
 )
-def test_datasets_overview_example(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO)
-    runpy.run_path(str(OVERVIEW_SCRIPT), run_name="__main__")
-    assert "=== california_housing ===" in caplog.text
+def test_datasets_overview_example(tmp_path: Path) -> None:
+    spec = importlib.util.spec_from_file_location("datasets_overview_example", OVERVIEW_SCRIPT)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    dataset = CaliforniaHousingDataset(data_dir=tmp_path)
+    dataset.path.mkdir()
+    rows = dataset.info.num_rows
+    assert rows is not None
+    frame = pl.DataFrame({name: range(rows) for name in dataset.info.columns})
+    frame.cast(pl.Schema(dataset.info.schema)).write_parquet(dataset.cache_path)
+    console = Console(file=StringIO(), width=200)
+    module.main(data_dir=tmp_path, console=console)
+    assert isinstance(console.file, StringIO)
+    output = console.file.getvalue()
+    assert "california_housing: 5 of 5 checks passed" in output
+    assert "20,640 rows, 9 columns" in output
