@@ -46,10 +46,10 @@ examples below.
 **Know what a dataset contains before downloading it:**
 
 ```pycon
->>> from xaidata.datasets import get_dataset_class, list_datasets
+>>> from xaidata.datasets import get_dataset_info, list_datasets
 >>> "compas" in list_datasets()
 True
->>> info = get_dataset_class("compas").info
+>>> info = get_dataset_info("compas")
 >>> info.num_rows
 7214
 >>> {name: str(task) for name, task in info.tasks.items()}

@@ -25,7 +25,7 @@
 | `display.stats`         | The values that the displays show, and the builders of the reports            |
 | `display.text`          | The `format_*` functions: the reports in plain text                           |
 | `display.rich`          | The `print_*` functions: the same reports with `rich`, an optional dependency |
-| `datasets.registry`     | The names of the datasets, `resolve_names` and `fetch_dataset`                |
+| `datasets.registry`     | The names of the datasets, `get_dataset_info` and `fetch_dataset`             |
 | `datasets.<dataset>`    | One module per dataset: its declaration, its files and its `read`             |
 | `utils.columns`, `rows` | The canonical order of the columns and rows                                   |
 | `utils.csv`             | The reading of a CSV file with the types of a schema                          |
