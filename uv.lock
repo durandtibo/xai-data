@@ -1850,9 +1850,6 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
-all = [
-    { name = "rich" },
-]
 rich = [
     { name = "rich" },
 ]
@@ -1898,9 +1895,8 @@ requires-dist = [
     { name = "coola", specifier = ">=2.0,<3.0" },
     { name = "polars", specifier = ">=2.0,<3.0" },
     { name = "rich", marker = "extra == 'rich'", specifier = ">=15.0,<16.0" },
-    { name = "xaidata", extras = ["rich"], marker = "extra == 'all'" },
 ]
-provides-extras = ["all", "rich"]
+provides-extras = ["rich"]
 
 [package.metadata.requires-dev]
 dev = [

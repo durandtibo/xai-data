@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.33"]
+requires = ["hatchling>=1.33", "hatchling-autoextras-hook>=0.2.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.sdist]
@@ -10,6 +10,8 @@ exclude = ["tests/unit/dev", "tests/unit/examples", "tests/unit/test_tasks.py"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/xaidata"]
+
+[tool.hatch.metadata.hooks.autoextras]
 
 [project]
 name = "xaidata"
@@ -52,7 +54,6 @@ requires-python = ">=3.11"
 dependencies = ["coola>=2.0,<3.0", "polars>=2.0,<3.0"]
 
 [project.optional-dependencies]
-all = ["xaidata[rich]"]
 rich = ["rich>=15.0,<16.0"]
 
 [dependency-groups]
