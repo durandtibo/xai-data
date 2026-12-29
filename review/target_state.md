@@ -229,7 +229,7 @@ the properties and the tests.
 | Step | Branch                         | Change                     | Findings | Breaking | After | PR   |
 | ---- | ------------------------------ | -------------------------- | -------- | -------- | ----- | ---- |
 | 1    | `docs/clarify-row-order`       | §4.1                       | F1       | no       |       | #175 |
-| 2    | `bugfix/check-frame-arguments` | §4.2, arguments            | F2       | yes      |       |      |
+| 2    | `bugfix/check-frame-arguments` | §4.2, arguments            | F2       | yes      |       | #177 |
 | 3    | `bugfix/check-column-levels`   | §4.2, declarations         | F3       | yes      |       | #176 |
 | 4    | `feat/compas-redundant-bins`   | §4.3                       | F4       | yes      |       |      |
 | 5    | `refactor/single-cache-file`   | §4.4                       | F5       | yes      |       |      |

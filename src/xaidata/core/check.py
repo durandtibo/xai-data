@@ -12,11 +12,13 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import polars as pl
+from coola.validation import validate_isinstance
 
+from xaidata.core.info import DatasetInfo
 from xaidata.utils.dtype import describe_schema_differences
 
 if TYPE_CHECKING:
-    from xaidata.core.info import Column, DatasetInfo
+    from xaidata.core.info import Column
 
 
 @dataclass(frozen=True)
@@ -146,6 +148,11 @@ def check_frame(frame: pl.DataFrame, info: DatasetInfo) -> CheckReport:
     Returns:
         The report. Nothing is raised for data that does not pass.
 
+    Raises:
+        TypeError: if ``frame`` is not a ``pl.DataFrame`` (a
+            ``pl.LazyFrame`` is not collected) or ``info`` is not a
+            ``DatasetInfo``.
+
     Example:
         ```pycon
         >>> import polars as pl
@@ -159,6 +166,8 @@ def check_frame(frame: pl.DataFrame, info: DatasetInfo) -> CheckReport:
 
         ```
     """
+    validate_isinstance(frame, pl.DataFrame, name="frame")
+    validate_isinstance(info, DatasetInfo, name="info")
     return CheckReport(
         dataset=info.name,
         results=(

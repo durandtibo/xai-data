@@ -11,13 +11,14 @@ import polars as pl
 from coola.validation import validate_isinstance
 
 from xaidata.core.check import check_frame
+from xaidata.core.info import DatasetInfo
 from xaidata.utils.columns import sort_columns
 from xaidata.utils.dtype import describe_schema_differences
 from xaidata.utils.rows import sort_rows
 
 if TYPE_CHECKING:
     from xaidata.core.check import CheckReport
-    from xaidata.core.info import ColumnRole, ColumnType, DatasetInfo
+    from xaidata.core.info import ColumnRole, ColumnType
 
 
 @dataclass(frozen=True)
@@ -53,7 +54,8 @@ class RawData:
             ``check``.
 
     Raises:
-        TypeError: if ``frame`` is not a ``pl.DataFrame``.
+        TypeError: if ``frame`` is not a ``pl.DataFrame`` or ``info``
+            is not a ``DatasetInfo``.
         ValueError: if a column of ``info.columns`` is not in the
             frame, if the frame has another column or if a column does
             not have its declared ``dtype``. The message does not show
@@ -86,6 +88,7 @@ class RawData:
 
     def __post_init__(self) -> None:
         validate_isinstance(self.frame, pl.DataFrame, name="frame")
+        validate_isinstance(self.info, DatasetInfo, name="info")
         frame = sort_columns(self.frame)
         differences = describe_schema_differences(frame.schema, self.info.schema)
         if differences:

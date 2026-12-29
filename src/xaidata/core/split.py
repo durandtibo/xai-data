@@ -9,7 +9,7 @@ import random
 from typing import TYPE_CHECKING
 
 import polars as pl
-from coola.validation import validate_ge, validate_int, validate_range
+from coola.validation import validate_ge, validate_int, validate_isinstance, validate_range
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -36,8 +36,10 @@ def shuffle_rows(frame: pl.DataFrame, *, seed: int | None = None) -> pl.DataFram
             ``RawData``, which would sort it again.
 
     Raises:
-        TypeError: if ``seed`` is neither an ``int`` nor ``None``. A
-            ``bool`` is refused.
+        TypeError: if ``frame`` is not a ``pl.DataFrame``, such as a
+            ``RawData`` (give its ``frame``) or a ``pl.LazyFrame``
+            (collect it), or if ``seed`` is neither an ``int`` nor
+            ``None``. A ``bool`` is refused.
 
     Example:
         ```pycon
@@ -48,6 +50,7 @@ def shuffle_rows(frame: pl.DataFrame, *, seed: int | None = None) -> pl.DataFram
 
         ```
     """
+    validate_isinstance(frame, pl.DataFrame, name="frame")
     if seed is not None:
         validate_int(seed, name="seed")
     # S311 is silenced: the generator must be reproducible, nothing here needs to be secret.
@@ -76,7 +79,9 @@ def split_frame(
         The parts, in the order of ``sizes``.
 
     Raises:
-        TypeError: if a size is not an ``int``, or if ``seed`` is
+        TypeError: if ``frame`` is not a ``pl.DataFrame``, such as a
+            ``RawData`` (give its ``frame``) or a ``pl.LazyFrame``
+            (collect it), if a size is not an ``int``, or if ``seed`` is
             neither an ``int`` nor ``None``. A ``bool`` is refused.
         ValueError: if a size is negative or the sizes do not sum to
             the number of rows.
@@ -93,6 +98,7 @@ def split_frame(
 
         ```
     """
+    validate_isinstance(frame, pl.DataFrame, name="frame")
     # A generator can be read only once.
     sizes = tuple(sizes)
     for size in sizes:

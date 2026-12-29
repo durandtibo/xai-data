@@ -299,6 +299,12 @@ def test_raw_data_frame_not_a_dataframe(frame: Any) -> None:
         RawData(frame, make_info())
 
 
+@pytest.mark.parametrize("info", ["toy", {}, None])
+def test_raw_data_info_not_a_dataset_info(info: Any) -> None:
+    with pytest.raises(TypeError, match=r"info must be an instance of DatasetInfo"):
+        RawData(pl.DataFrame({"x": [1.0], "y": [0]}), info)
+
+
 @pytest.mark.parametrize(
     ("dtype", "match"),
     [

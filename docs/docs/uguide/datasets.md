@@ -64,7 +64,7 @@ it is not covered by this property. It is kept wherever you send it.
 | Failures are not crashes | A file that cannot be read gives a `RuntimeError` from `load` and a failed report from `check`.              | the same method                  |
 | Complete report          | A failure does not hide another one: every check runs, and a check that cannot run fails.                    | `check_frame`                    |
 | No value shown           | A report, a `repr` and an error raised by `xaidata` give names, types and counts, never a value of the data. | `describe_dtype`, `download`     |
-| Actionable errors        | An error names what is wrong and what to do, the same way in every function that takes the same argument.    | all public functions             |
+| Actionable errors        | A wrong argument raises a `TypeError` or a `ValueError` that names it and says what to give, never an `AttributeError` from inside. | all public functions             |
 
 ### The displays
 
