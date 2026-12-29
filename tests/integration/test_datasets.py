@@ -246,7 +246,7 @@ def test_dataset_class_default_features_do_not_leak(cls: type[BaseDataset]) -> N
 
 @pytest.mark.parametrize("cls", DATASET_CLASSES)
 def test_dataset_class_has_a_task_for_every_target(cls: type[BaseDataset]) -> None:
-    assert set(make_empty_raw(cls).tasks) == set(cls.info.targets)
+    assert set(cls.info.tasks) == set(cls.info.targets)
 
 
 @pytest.mark.parametrize("cls", DATASET_CLASSES)

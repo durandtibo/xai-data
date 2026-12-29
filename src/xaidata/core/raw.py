@@ -15,12 +15,10 @@ from xaidata.utils.dtype import describe_schema_differences
 from xaidata.utils.rows import sort_rows
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
-
     import polars as pl
 
     from xaidata.core.check import CheckReport
-    from xaidata.core.info import Column, ColumnRole, ColumnType, DatasetInfo, TaskType
+    from xaidata.core.info import ColumnRole, ColumnType, DatasetInfo
 
 
 logger: logging.Logger = logging.getLogger(__name__)
@@ -44,6 +42,11 @@ class RawData:
     not protect its frame: a change of ``frame`` in place changes the
     object. The representation gives only the name, the shape and the
     targets, so no value of the data is shown.
+
+    What is declared about the data, such as its license, its columns and
+    its tasks, is read on ``info``. ``feature_names`` and
+    ``target_names`` are on the object too, because they select columns of
+    ``frame``.
 
     Args:
         frame: The source values, one row per example.
@@ -113,22 +116,6 @@ class RawData:
         )
 
     @property
-    def license(self) -> str:
-        r"""The license of the data, see ``DatasetInfo``.
-
-        Example:
-            ```pycon
-            >>> import polars as pl
-            >>> from xaidata.core import Column, DatasetInfo, RawData
-            >>> info = DatasetInfo(license="CC0 1.0", name="toy", columns={"age": Column(pl.Int64)})
-            >>> RawData(pl.DataFrame({"age": [20]}), info).license
-            'CC0 1.0'
-
-            ```
-        """
-        return self.info.license
-
-    @property
     def target_names(self) -> tuple[str, ...]:
         r"""The names of the target columns.
 
@@ -145,54 +132,6 @@ class RawData:
             ```
         """
         return self.info.targets
-
-    @property
-    def columns(self) -> Mapping[str, Column]:
-        r"""The declaration of each column of the frame, in its order:
-        ``info.columns``.
-
-        The types and roles are a judgement, which may be wrong or
-        incomplete: a column without the ``leakage`` role can still give
-        the target away.
-
-        Example:
-            ```pycon
-            >>> import polars as pl
-            >>> from xaidata.core import Column, DatasetInfo, RawData
-            >>> info = DatasetInfo(license="CC0 1.0", name="toy", columns={"age": Column(pl.Int64)})
-            >>> raw = RawData(pl.DataFrame({"age": [20]}), info)
-            >>> str(raw.columns["age"].type)
-            'unknown'
-
-            ```
-        """
-        return self.info.columns
-
-    @property
-    def tasks(self) -> dict[str, TaskType]:
-        r"""The task of each target.
-
-        A target whose task cannot be told (``unknown`` or ``mixed``
-        type, or categorical without known levels) is not in the
-        dictionary, so asking for its task raises a ``KeyError``.
-
-        Example:
-            ```pycon
-            >>> import polars as pl
-            >>> from xaidata.core import Column, DatasetInfo, RawData
-            >>> info = DatasetInfo(
-            ...     license="CC0 1.0",
-            ...     name="toy",
-            ...     columns={"y": Column(pl.Int64, "numerical")},
-            ...     targets=("y",),
-            ... )
-            >>> raw = RawData(pl.DataFrame({"y": [1]}), info)
-            >>> {name: str(task) for name, task in raw.tasks.items()}
-            {'y': 'regression'}
-
-            ```
-        """
-        return self.info.tasks
 
     def feature_names(
         self,

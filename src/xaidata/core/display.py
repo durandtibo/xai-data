@@ -59,7 +59,7 @@ def make_summary(raw: RawData) -> str:
 
         ```
     """
-    columns = raw.columns
+    columns = raw.info.columns
     rows = []
     for series in raw.frame.iter_columns():
         minimum, maximum = _format_range(series)
@@ -81,8 +81,8 @@ def make_summary(raw: RawData) -> str:
         [
             f"{raw.frame.height:,} rows, {raw.frame.width} columns",
             f"targets: {', '.join(raw.target_names)}",
-            *(_format_task(raw.frame[name], task) for name, task in raw.tasks.items()),
-            f"license: {raw.license}",
+            *(_format_task(raw.frame[name], task) for name, task in raw.info.tasks.items()),
+            f"license: {raw.info.license}",
             *([] if raw.info.source is None else [f"source: {raw.info.source}"]),
             "The license may be inaccurate or out of date: check the original source.",
             format_table(["column", "type", "column type", *numbers], rows, right=numbers),

@@ -116,16 +116,8 @@ def test_raw_data_repr() -> None:
     assert repr(make_raw()) == "RawData(name='toy', shape=(3, 2), target_names=('y',))"
 
 
-def test_raw_data_license() -> None:
-    assert make_raw().license == "CC0 1.0"
-
-
 def test_raw_data_target_names() -> None:
     assert make_raw().target_names == ("y",)
-
-
-def test_raw_data_columns() -> None:
-    assert list(make_raw().columns.items()) == list(COLUMNS.items())
 
 
 def make_typed_raw() -> RawData:
@@ -142,23 +134,6 @@ def make_typed_raw() -> RawData:
     }
     frame = pl.DataFrame({name: [1] for name in columns})
     return RawData(frame, make_info(columns=columns))
-
-
-def test_raw_data_tasks() -> None:
-    assert make_typed_raw().tasks == {"y": "binary_classification"}
-
-
-def test_raw_data_tasks_multiclass_enum() -> None:
-    dtype = pl.Enum(["a", "b", "c"])
-    info = make_info(columns={"y": Column(dtype, "categorical")})
-    raw = RawData(pl.DataFrame({"y": ["a"]}, schema={"y": dtype}), info)
-    assert raw.tasks == {"y": "multiclass_classification"}
-
-
-@pytest.mark.parametrize("column_type", ["unknown", "mixed", "categorical"])
-def test_raw_data_tasks_cannot_be_told(column_type: str) -> None:
-    info = make_info(columns=COLUMNS | {"y": Column(pl.Int64, column_type)})
-    assert make_raw(info).tasks == {}
 
 
 def test_raw_data_feature_names() -> None:
@@ -241,11 +216,6 @@ def test_raw_data_show_summary(caplog: pytest.LogCaptureFixture) -> None:
     assert "1 rows, 9 columns" in caplog.text
 
 
-def test_raw_data_columns_are_the_ones_of_info() -> None:
-    raw = make_raw()
-    assert raw.columns is raw.info.columns
-
-
 def test_raw_data_frozen() -> None:
     raw = make_raw()
     with pytest.raises(FrozenInstanceError, match=r"frame"):
@@ -311,7 +281,7 @@ def test_raw_data_sorts_the_columns_of_the_frame() -> None:
 
 def test_raw_data_sorts_the_columns_of_info() -> None:
     raw = make_frame_raw(pl.DataFrame({"b": [1], "a": [2]}))
-    assert list(raw.columns) == ["a", "b"]
+    assert list(raw.info.columns) == ["a", "b"]
 
 
 def test_raw_data_sorts_the_rows_by_the_first_column_by_name() -> None:

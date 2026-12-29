@@ -82,7 +82,7 @@ def replace_missing_values(raw: RawData, *, include_targets: bool = False) -> pl
         .then(None)
         .otherwise(pl.col(name))
         .alias(name)
-        for name, column in raw.columns.items()
+        for name, column in raw.info.columns.items()
         if column.missing_codes and (include_targets or name not in raw.target_names)
     ]
     return raw.frame.with_columns(expressions)
