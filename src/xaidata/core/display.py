@@ -41,8 +41,9 @@ def make_summary(raw: RawData) -> str:
     (nulls and codes of ``missing_codes``) and of distinct values
     and, for numbers and dates, its minimum and maximum. For each target
     with a task, the task is shown and, for a classification, the number
-    of rows of each level, and of nulls if the target has some. No value
-    of the other columns is shown.
+    of rows of each level, and of nulls if the target has some. Apart
+    from these minima and maxima and the levels of these targets, no
+    value of the data is shown.
 
     Args:
         raw: The dataset.

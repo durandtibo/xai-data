@@ -15,6 +15,14 @@ def downloads(c: Context) -> None:
 
     Args:
         c: The context of ``invoke``, which runs the command.
+
+    Example:
+        ```pycon
+        >>> from invoke import Context
+        >>> from tasks import downloads
+        >>> downloads(Context())  # doctest: +SKIP
+
+        ```
     """
     c.run(
         "python -m pytest tests/downloads",
