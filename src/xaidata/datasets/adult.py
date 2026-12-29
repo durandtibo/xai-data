@@ -227,7 +227,10 @@ class AdultDataset(BaseDataset):
                 description="Highest level of education.",
             ),
             "education-num": Column(
-                pl.Int64, "ordinal", description="Highest level of education, as an integer."
+                pl.Int64,
+                "ordinal",
+                levels=tuple(range(1, 17)),
+                description="Highest level of education, as an integer.",
             ),
             "marital-status": Column(
                 pl.Enum(MARITAL_STATUSES), "categorical", description="Marital status."

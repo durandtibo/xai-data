@@ -113,3 +113,13 @@ def test_adult_dataset_target() -> None:
     assert info.targets == ("income",)
     assert info.columns["income"].positive_class == ">50K"
     assert info.num_rows == 48842
+
+
+@pytest.mark.parametrize(
+    ("name", "levels"),
+    [
+        ("education-num", (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)),
+    ],
+)
+def test_adult_dataset_levels(name: str, levels: tuple[int, ...]) -> None:
+    assert AdultDataset.info.columns[name].levels == levels
