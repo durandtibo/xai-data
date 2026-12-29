@@ -12,8 +12,10 @@ from __future__ import annotations
 __all__ = [
     "CatalogRow",
     "ColumnStats",
+    "DatasetStatus",
     "SummaryStats",
     "compute_catalog",
+    "compute_status",
     "compute_summary",
     "resolve_infos",
 ]
@@ -26,6 +28,8 @@ from xaidata.datasets import get_dataset_class, list_datasets
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+    from datetime import datetime
+    from pathlib import Path
 
     import polars as pl
 
@@ -122,6 +126,86 @@ class CatalogRow:
     num_features: int
     num_leaking: int
     tasks: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class DatasetStatus:
+    r"""The values shown for the status of one dataset on the disk.
+
+    Args:
+        name: The name of the dataset.
+        downloaded: ``True`` if its Parquet file exists.
+        downloaded_at: When the download was completed, in UTC,
+            ``"unknown"`` if it is not recorded, or an empty string if
+            the dataset is not downloaded.
+        version: The version of the frame that the dataset builds.
+        size: The size of the Parquet file, or an empty string if the
+            dataset is not downloaded.
+        path: The path of the Parquet file, where it is or will be.
+
+    Example:
+        ```pycon
+        >>> from xaidata.display.stats import DatasetStatus
+        >>> DatasetStatus("toy", False, "", 1, "", "/data/toy.parquet").downloaded
+        False
+
+        ```
+    """
+
+    name: str
+    downloaded: bool
+    downloaded_at: str
+    version: int
+    size: str
+    path: str
+
+
+def compute_status(
+    names: Iterable[str] | None = None, *, data_dir: Path | str | None = None
+) -> tuple[DatasetStatus, ...]:
+    r"""Compute the status of datasets on the disk.
+
+    Nothing is downloaded, and the Parquet files are not read.
+
+    Args:
+        names: The names of the datasets. ``None`` means the ones of
+            the registered datasets.
+        data_dir: The directory of the datasets, see ``get_data_dir``.
+
+    Returns:
+        One status per name, in the order of ``names``.
+
+    Raises:
+        ValueError: if a name is unknown, if ``data_dir`` is ``None``
+            and ``XAI_DATA_DIR`` is not defined, or if ``data_dir`` is
+            not a valid directory, see ``get_data_dir``.
+
+    Example:
+        ```pycon
+        >>> from tempfile import TemporaryDirectory
+        >>> from xaidata.display.stats import compute_status
+        >>> with TemporaryDirectory() as directory:
+        ...     compute_status(["compas"], data_dir=directory)[0].downloaded
+        ...
+        False
+
+        ```
+    """
+    rows = []
+    for name in list_datasets() if names is None else names:
+        dataset = get_dataset_class(name)(data_dir=data_dir)
+        downloaded = dataset.is_downloaded()
+        rows.append(
+            DatasetStatus(
+                name=name,
+                downloaded=downloaded,
+                downloaded_at=_format_time(dataset.download_time()) if downloaded else "",
+                version=dataset.info.version,
+                size=_format_size(dataset.cache_path.stat().st_size) if downloaded else "",
+                path=str(dataset.cache_path),
+            )
+        )
+    return tuple(rows)
 
 
 def compute_summary(raw: RawData) -> SummaryStats:
@@ -320,3 +404,53 @@ def _format_range(series: pl.Series) -> tuple[str, str]:
     if series.dtype.is_float():
         return f"{minimum:.6g}", f"{maximum:.6g}"
     return str(minimum), str(maximum)
+
+
+def _format_time(time: datetime | None) -> str:
+    r"""Format the time of a download.
+
+    Args:
+        time: The time, in UTC, or ``None`` if it is not known.
+
+    Returns:
+        The date and the time to the second, or ``"unknown"``.
+
+    Example:
+        ```pycon
+        >>> from datetime import datetime, timezone
+        >>> from xaidata.display.stats import _format_time
+        >>> _format_time(datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc))
+        '2026-01-02 03:04:05'
+
+        ```
+    """
+    return "unknown" if time is None else f"{time:%Y-%m-%d %H:%M:%S}"
+
+
+def _format_size(size: int) -> str:
+    r"""Format the size of a file, with decimal units.
+
+    Args:
+        size: The number of bytes.
+
+    Returns:
+        The size in bytes below 1,000, else in kB, MB or GB with one
+            decimal.
+
+    Example:
+        ```pycon
+        >>> from xaidata.display.stats import _format_size
+        >>> _format_size(1_500_000)
+        '1.5 MB'
+
+        ```
+    """
+    if size < 1000:
+        return f"{size} B"
+    value = size / 1000
+    for unit in ("kB", "MB"):
+        # The rounded value, so that 999,999 bytes is not shown as 1000.0 kB.
+        if round(value, 1) < 1000:
+            return f"{value:.1f} {unit}"
+        value /= 1000
+    return f"{value:.1f} GB"

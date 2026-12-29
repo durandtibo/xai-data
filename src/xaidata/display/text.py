@@ -8,15 +8,21 @@ use case.
 
 from __future__ import annotations
 
-__all__ = ["format_catalog", "format_check_report", "format_summary"]
+__all__ = ["format_catalog", "format_check_report", "format_status", "format_summary"]
 
 from typing import TYPE_CHECKING
 
-from xaidata.display.stats import compute_catalog, compute_summary, resolve_infos
+from xaidata.display.stats import (
+    compute_catalog,
+    compute_status,
+    compute_summary,
+    resolve_infos,
+)
 from xaidata.utils.table import format_table
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+    from pathlib import Path
 
     from xaidata.core.check import CheckReport
     from xaidata.core.info import DatasetInfo
@@ -139,6 +145,56 @@ def format_catalog(infos: Iterable[DatasetInfo] | None = None) -> str:
             *licenses,
         ]
     )
+
+
+def format_status(names: Iterable[str] | None = None, *, data_dir: Path | str | None = None) -> str:
+    r"""Format the status of datasets on the disk.
+
+    For each dataset, it gives its name, if it is downloaded, when the
+    download was completed (in UTC), the version of its frame, the size
+    of its Parquet file and the path of this file, where it is or will
+    be. Nothing is downloaded, and the files are not read: a downloaded
+    file can be damaged, see ``BaseDataset.check``.
+
+    Args:
+        names: The names of the datasets. ``None`` means the ones of
+            the registered datasets.
+        data_dir: The directory of the datasets, see ``get_data_dir``.
+
+    Returns:
+        The status, on several lines.
+
+    Raises:
+        ValueError: if a name is unknown, if ``data_dir`` is ``None``
+            and ``XAI_DATA_DIR`` is not defined, or if ``data_dir`` is
+            not a valid directory, see ``get_data_dir``.
+
+    Example:
+        ```pycon
+        >>> from tempfile import TemporaryDirectory
+        >>> from xaidata.display import format_status
+        >>> with TemporaryDirectory() as directory:
+        ...     text = format_status(data_dir=directory)
+        ...
+
+        ```
+    """
+    statuses = compute_status(names, data_dir=data_dir)
+    rows = [
+        [
+            status.name,
+            "yes" if status.downloaded else "no",
+            status.downloaded_at,
+            str(status.version),
+            status.size,
+            status.path,
+        ]
+        for status in statuses
+    ]
+    downloaded = sum(status.downloaded for status in statuses)
+    headers = ["name", "downloaded", "downloaded at (UTC)", "version", "size", "path"]
+    title = f"{downloaded} of {len(statuses)} datasets downloaded"
+    return f"{title}\n{format_table(headers, rows, right=('version', 'size'))}"
 
 
 def format_check_report(report: CheckReport) -> str:

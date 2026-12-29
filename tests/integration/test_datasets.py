@@ -7,6 +7,7 @@ import inspect
 import os
 import pickle
 import traceback
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 import polars as pl
@@ -170,7 +171,10 @@ def test_load_refuses_invalid_values(tmp_path: Path, value: float) -> None:
 def test_download_keeps_only_the_parquet_file(tmp_path: Path) -> None:
     dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
     dataset.download()
-    assert [path.name for path in dataset.path.iterdir()] == ["data-v1-31b1ab2d.parquet"]
+    assert sorted(path.name for path in dataset.path.iterdir()) == [
+        "data-v1-31b1ab2d.json",
+        "data-v1-31b1ab2d.parquet",
+    ]
 
 
 def test_fetch_no_download_does_not_rebuild(tmp_path: Path) -> None:
@@ -348,3 +352,12 @@ def test_download_that_cannot_write_leaves_no_partial_file(tmp_path: Path) -> No
     with pytest.raises(OSError, match=r"[Dd]irectory"):
         dataset.download()
     assert list(dataset.path.iterdir()) == [dataset.cache_path]
+
+
+def test_download_records_the_time_of_completion(tmp_path: Path) -> None:
+    dataset = make_dataset(tmp_path, hashlib.sha256(CONTENT).hexdigest())
+    before = datetime.now(tz=UTC)
+    dataset.download()
+    time_ = dataset.download_time()
+    assert time_ is not None
+    assert before <= time_ <= datetime.now(tz=UTC)

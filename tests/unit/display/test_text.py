@@ -2,13 +2,22 @@ from __future__ import annotations
 
 import re
 from dataclasses import replace
+from typing import TYPE_CHECKING
 
 import polars as pl
 import pytest
 
 from xaidata.core import CheckReport, CheckResult, Column, DatasetInfo, RawData
-from xaidata.datasets import get_dataset_class, list_datasets
-from xaidata.display.text import format_catalog, format_check_report, format_summary
+from xaidata.datasets import CompasDataset, get_dataset_class, list_datasets
+from xaidata.display.text import (
+    format_catalog,
+    format_check_report,
+    format_status,
+    format_summary,
+)
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 INFO = DatasetInfo(
     name="toy",
@@ -322,3 +331,37 @@ def test_format_check_report_brackets() -> None:
 
 def test_format_check_report_no_result() -> None:
     assert render_check_report().startswith("toy: 0 of 0 checks passed\n")
+
+
+###################################
+#     Tests for format_status     #
+###################################
+
+
+def test_format_status_downloaded(tmp_path: Path) -> None:
+    dataset = CompasDataset(data_dir=tmp_path)
+    dataset.path.mkdir()
+    dataset.cache_path.write_bytes(b"x")
+    dataset.metadata_path.write_text('{"downloaded_at": "2026-01-02T03:04:05+00:00"}')
+    lines = format_status(["compas"], data_dir=tmp_path).splitlines()
+    assert lines[0] == "1 of 1 datasets downloaded"
+    assert lines[-1].split() == [
+        "compas",
+        "yes",
+        "2026-01-02",
+        "03:04:05",
+        "1",
+        "1",
+        "B",
+        str(dataset.cache_path),
+    ]
+
+
+def test_format_status_not_downloaded(tmp_path: Path) -> None:
+    lines = format_status(["compas"], data_dir=tmp_path).splitlines()
+    assert lines[-1].split() == [
+        "compas",
+        "no",
+        "1",
+        str(CompasDataset(data_dir=tmp_path).cache_path),
+    ]

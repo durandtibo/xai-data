@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import FrozenInstanceError
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -11,15 +11,24 @@ from coola.registry import Registry
 
 from xaidata.core import BaseDataset, Column, DatasetInfo, RawData, RemoteFile
 from xaidata.core.info import TaskType
-from xaidata.datasets import get_dataset_class, list_datasets, register_dataset
+from xaidata.datasets import (
+    CompasDataset,
+    get_dataset_class,
+    list_datasets,
+    register_dataset,
+)
 from xaidata.display.stats import (
     CatalogRow,
     ColumnStats,
+    DatasetStatus,
     SummaryStats,
     _format_range,
+    _format_size,
     _format_task,
+    _format_time,
     _format_type,
     compute_catalog,
+    compute_status,
     compute_summary,
     resolve_infos,
 )
@@ -239,3 +248,106 @@ def test_format_task_target_named_count() -> None:
 )
 def test_format_range(series: pl.Series, expected: tuple[str, str]) -> None:
     assert _format_range(series) == expected
+
+
+####################################
+#     Tests for compute_status     #
+####################################
+
+
+def make_downloaded(data_dir: Path) -> CompasDataset:
+    dataset = CompasDataset(data_dir=data_dir)
+    dataset.path.mkdir()
+    dataset.cache_path.write_bytes(b"x" * 1500)
+    return dataset
+
+
+def test_compute_status_downloaded(tmp_path: Path) -> None:
+    dataset = make_downloaded(tmp_path)
+    dataset.metadata_path.write_text('{"downloaded_at": "2026-01-02T03:04:05+00:00"}')
+    assert compute_status(["compas"], data_dir=tmp_path) == (
+        DatasetStatus(
+            name="compas",
+            downloaded=True,
+            downloaded_at="2026-01-02 03:04:05",
+            version=1,
+            size="1.5 kB",
+            path=str(dataset.cache_path),
+        ),
+    )
+
+
+def test_compute_status_unknown_time(tmp_path: Path) -> None:
+    make_downloaded(tmp_path)
+    assert compute_status(["compas"], data_dir=tmp_path)[0].downloaded_at == "unknown"
+
+
+def test_compute_status_not_downloaded(tmp_path: Path) -> None:
+    assert compute_status(["compas"], data_dir=tmp_path) == (
+        DatasetStatus(
+            name="compas",
+            downloaded=False,
+            downloaded_at="",
+            version=1,
+            size="",
+            path=str(CompasDataset(data_dir=tmp_path).cache_path),
+        ),
+    )
+
+
+def test_compute_status_default_has_every_dataset(tmp_path: Path) -> None:
+    names = tuple(status.name for status in compute_status(data_dir=tmp_path))
+    assert names == list_datasets()
+
+
+def test_compute_status_keeps_the_order(tmp_path: Path) -> None:
+    statuses = compute_status(iter(["fico_heloc", "compas"]), data_dir=tmp_path)
+    assert [status.name for status in statuses] == ["fico_heloc", "compas"]
+
+
+def test_compute_status_empty(tmp_path: Path) -> None:
+    assert compute_status([], data_dir=tmp_path) == ()
+
+
+def test_compute_status_unknown_name(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match=r"name"):
+        compute_status(["missing"], data_dir=tmp_path)
+
+
+def test_compute_status_without_data_dir(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("XAI_DATA_DIR")
+    with pytest.raises(ValueError, match=r"No data directory"):
+        compute_status()
+
+
+##################################
+#     Tests for _format_time     #
+##################################
+
+
+def test_format_time() -> None:
+    assert _format_time(datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC)) == "2026-01-02 03:04:05"
+
+
+def test_format_time_unknown() -> None:
+    assert _format_time(None) == "unknown"
+
+
+##################################
+#     Tests for _format_size     #
+##################################
+
+
+@pytest.mark.parametrize(
+    ("size", "expected"),
+    [
+        (0, "0 B"),
+        (999, "999 B"),
+        (1000, "1.0 kB"),
+        (999_999, "1.0 MB"),
+        (1_500_000, "1.5 MB"),
+        (2_300_000_000, "2.3 GB"),
+    ],
+)
+def test_format_size(size: int, expected: str) -> None:
+    assert _format_size(size) == expected
