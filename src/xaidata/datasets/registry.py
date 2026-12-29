@@ -37,7 +37,7 @@ if TYPE_CHECKING:
 # The name of each dataset and its class.
 _REGISTRY: Registry[str, type[BaseDataset]] = Registry(
     {
-        cls.check_info(): cls
+        cls.validate_info(): cls
         for cls in (
             CaliforniaHousingDataset,
             CompasDataset,
@@ -65,7 +65,7 @@ def register_dataset(cls: type[BaseDataset], *, exist_ok: bool = False) -> None:
         coola.registry.AlreadyRegisteredError: if a dataset is already
             registered under the name and ``exist_ok`` is ``False``.
         ValueError: if ``cls`` does not declare what a dataset needs,
-            see ``BaseDataset.check_info``.
+            see ``BaseDataset.validate_info``.
 
     Example:
         ```pycon
@@ -87,7 +87,7 @@ def register_dataset(cls: type[BaseDataset], *, exist_ok: bool = False) -> None:
 
         ```
     """
-    _REGISTRY.register(cls.check_info(), cls, exist_ok=exist_ok)
+    _REGISTRY.register(cls.validate_info(), cls, exist_ok=exist_ok)
 
 
 def get_dataset_class(name: str) -> type[BaseDataset]:

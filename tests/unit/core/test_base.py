@@ -106,8 +106,8 @@ def test_remote_file_sha256_invalid(sha256: str) -> None:
 #################################
 
 
-def test_base_dataset_check_info() -> None:
-    assert FakeDataset.check_info() == "fake"
+def test_base_dataset_validate_info() -> None:
+    assert FakeDataset.validate_info() == "fake"
 
 
 @pytest.mark.parametrize(
@@ -118,24 +118,24 @@ def test_base_dataset_check_info() -> None:
         ({"columns": {"y": Column()}}, r"column 'y' of 'fake' has no dtype"),
     ],
 )
-def test_base_dataset_check_info_invalid(changes: dict[str, Any], match: str) -> None:
+def test_base_dataset_validate_info_invalid(changes: dict[str, Any], match: str) -> None:
     class Invalid(FakeDataset):
         info = replace(INFO, **changes)
 
     with pytest.raises(ValueError, match=match):
-        Invalid.check_info()
+        Invalid.validate_info()
 
 
-def test_base_dataset_check_info_without_info() -> None:
+def test_base_dataset_validate_info_without_info() -> None:
     class Invalid(BaseDataset):
         def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
             raise NotImplementedError
 
     with pytest.raises(ValueError, match=r"Invalid has no info"):
-        Invalid.check_info()
+        Invalid.validate_info()
 
 
-def test_base_dataset_check_info_without_files() -> None:
+def test_base_dataset_validate_info_without_files() -> None:
     class Invalid(BaseDataset):
         info = INFO
 
@@ -143,23 +143,23 @@ def test_base_dataset_check_info_without_files() -> None:
             raise NotImplementedError
 
     with pytest.raises(ValueError, match=r"'fake' has no file"):
-        Invalid.check_info()
+        Invalid.validate_info()
 
 
-def test_base_dataset_check_info_empty_files() -> None:
+def test_base_dataset_validate_info_empty_files() -> None:
     class Invalid(FakeDataset):
         files = ()
 
     with pytest.raises(ValueError, match=r"'fake' has no file"):
-        Invalid.check_info()
+        Invalid.validate_info()
 
 
-def test_base_dataset_check_info_repeated_filename() -> None:
+def test_base_dataset_validate_info_repeated_filename() -> None:
     class Invalid(FakeDataset):
         files = (FILE, RemoteFile("data.csv", url="https://example.com/b.csv", sha256="0" * 64))
 
     with pytest.raises(ValueError, match=r"files of 'fake' have the same name"):
-        Invalid.check_info()
+        Invalid.validate_info()
 
 
 def test_base_dataset_init_invalid_info(tmp_path: Path) -> None:
