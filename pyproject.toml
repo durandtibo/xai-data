@@ -4,9 +4,9 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.sdist]
 # The tests of the package run from the source distribution, in the layout of the repository. The
-# tests of ``dev/``, which is not shipped, are left out.
+# tests of ``dev/`` and ``examples/``, which are not shipped, are left out.
 only-include = ["src", "tests"]
-exclude = ["tests/unit/dev"]
+exclude = ["tests/unit/dev", "tests/unit/examples"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/xaidata"]
@@ -249,7 +249,7 @@ venvPath = "."
 venv = ".venv"
 
 [tool.ty.src]
-include = ["src", "tests", "dev"]
+include = ["src", "tests", "dev", "examples"]
 
 [tool.ty.environment]
 python-version = "3.11"
