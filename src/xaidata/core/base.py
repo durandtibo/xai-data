@@ -122,9 +122,6 @@ class BaseDataset(ABC):
             no file or if two files have the same name, if no data
             directory is defined, or if ``data_dir``
             is not a valid directory, see ``get_data_dir``.
-        MissingPackageError: if ``data_dir`` is ``None`` and reading the
-            ``.env`` file needs ``python-dotenv``, which is not
-            installed, see ``get_data_dir``.
 
     Example:
         ```pycon

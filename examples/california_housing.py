@@ -4,11 +4,11 @@ It loads the dataset, which is downloaded the first time, shows the
 checks of its data, splits it and shows what a model has to do better
 than: the error of always predicting the mean of the training target.
 
-Run it from the root of the repository:
+Run it from the root of the repository, with the ``dotenv`` extra. The
+data directory is given by ``XAI_DATA_DIR``, in the environment or in a
+``.env`` file of the current working directory:
 
-```shell
-XAI_DATA_DIR=~/data/xaidata python examples/california_housing.py
-```
+```shell uv run --extra dotenv python examples/california_housing.py ```
 
 The license and the other information about the dataset may be
 inaccurate or out of date: check the original source, and that its terms
@@ -17,13 +17,14 @@ allow your use case.
 
 from __future__ import annotations
 
-__all__ = ["compute_baseline_rmse", "compute_correlations", "main"]
+__all__ = []
 
 import logging
 from typing import TYPE_CHECKING
 
 import polars as pl
 from coola.display.colorlog import configure_colorlog_logging
+from dotenv import load_dotenv
 
 from xaidata.datasets import fetch_dataset
 from xaidata.utils.rows import split_frame
@@ -139,4 +140,5 @@ def main(
 
 if __name__ == "__main__":
     configure_colorlog_logging(level=logging.INFO)
+    load_dotenv(".env")
     main()

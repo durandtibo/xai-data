@@ -21,7 +21,7 @@ downloads_enabled = pytest.mark.skipif(
 )
 
 
-# The tests run from the repository, where the developer can have a ``.env`` file.
+# The developer can have ``XAI_DATA_DIR`` set, and there is no default directory.
 @pytest.fixture(autouse=True)
 def _isolate_data_dir(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("XAI_DATA_DIR", str(tmp_path / "xaidata"))
