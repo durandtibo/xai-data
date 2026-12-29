@@ -136,6 +136,7 @@ def fetch_dataset(
     *,
     data_dir: Path | str | None = None,
     download: bool = True,
+    force: bool = False,
     progress: bool = True,
 ) -> RawData:
     r"""Load a dataset by name, after downloading it if it is not
@@ -149,6 +150,8 @@ def fetch_dataset(
         name: The name of the dataset, see ``list_datasets``.
         data_dir: The directory of the datasets, see ``get_data_dir``.
         download: If ``False``, nothing is downloaded.
+        force: If ``True``, the data is downloaded and the Parquet file
+            written again, for example after it was damaged.
         progress: If ``True``, an interactive session shows the progress
             of a download on the standard error.
 
@@ -156,7 +159,8 @@ def fetch_dataset(
         The dataset.
 
     Raises:
-        ValueError: if the name is unknown.
+        ValueError: if the name is unknown, or if ``force`` is ``True``
+            and ``download`` is ``False``.
         MissingPackageError: if an optional package that is needed is
             not installed.
         OSError: if the data cannot be downloaded.
@@ -171,7 +175,8 @@ def fetch_dataset(
 
         ```
     """
-    return get_dataset_class(name)(data_dir=data_dir).fetch(download=download, progress=progress)
+    dataset = get_dataset_class(name)(data_dir=data_dir)
+    return dataset.fetch(download=download, force=force, progress=progress)
 
 
 def show_overview(*, console: Console | None = None) -> None:

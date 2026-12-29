@@ -73,6 +73,14 @@ def test_fetch_dataset_registered(tmp_path: Path) -> None:
     assert raw.frame.to_dicts() == [{"y": 0}]
 
 
+@pytest.mark.usefixtures("local_dataset")
+def test_fetch_dataset_force_builds_a_damaged_file_again(tmp_path: Path) -> None:
+    data_dir = tmp_path / "data"
+    fetch_dataset("local", data_dir=data_dir)
+    next((data_dir / "local").iterdir()).write_bytes(b"PAR1junk")
+    assert fetch_dataset("local", data_dir=data_dir, force=True).frame.to_dicts() == [{"y": 0}]
+
+
 ######################################
 #     Tests for register_dataset     #
 ######################################

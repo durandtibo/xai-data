@@ -129,7 +129,13 @@ def test_fetch_dataset_calls_fetch(tmp_path: Path, download: bool) -> None:
         raw = fetch_dataset("fico_heloc", data_dir=tmp_path, download=download, progress=False)
     assert raw is fetch.return_value
     assert fetch.call_args.args[0].path == tmp_path / "fico_heloc"
-    assert fetch.call_args.kwargs == {"download": download, "progress": False}
+    assert fetch.call_args.kwargs == {"download": download, "force": False, "progress": False}
+
+
+def test_fetch_dataset_force(tmp_path: Path) -> None:
+    with patch.object(FicoHelocDataset, "fetch", autospec=True) as fetch:
+        fetch_dataset("fico_heloc", data_dir=tmp_path, force=True)
+    assert fetch.call_args.kwargs == {"download": True, "force": True, "progress": True}
 
 
 def test_fetch_dataset_unknown_name() -> None:
