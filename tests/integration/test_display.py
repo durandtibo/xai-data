@@ -2,6 +2,7 @@ r"""Test the displays with real objects, without patching."""
 
 from __future__ import annotations
 
+from io import StringIO
 from typing import TYPE_CHECKING
 
 import polars as pl
@@ -26,6 +27,7 @@ from xaidata.display import (
 
 if is_rich_available():
     from rich import get_console
+    from rich.console import Console
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -125,6 +127,18 @@ def test_print_status_shows_the_values_of_format_status(value: str) -> None:
 ##############################################
 #     Tests for every registered dataset     #
 ##############################################
+
+
+@rich_available
+@pytest.mark.parametrize("value", ["description", "Median income in the block group."])
+def test_overview_shows_the_descriptions(value: str) -> None:
+    info = CaliforniaHousingDataset.info
+    assert value in format_overview(info)
+    console = Console(file=StringIO(), width=200)
+    print_overview(info, console=console)
+    file = console.file
+    assert isinstance(file, StringIO)
+    assert value in file.getvalue()
 
 
 @rich_available

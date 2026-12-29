@@ -216,7 +216,8 @@ def make_overview_report(info: DatasetInfo) -> Report:
 
     Returns:
         The description, with one row per column, in the order of the
-            declaration.
+            declaration. The table has a ``description`` column if at
+            least one column has a description.
 
     Example:
         ```pycon
@@ -233,12 +234,14 @@ def make_overview_report(info: DatasetInfo) -> Report:
     """
     tasks = info.tasks
     targets = ", ".join(f"{name} ({tasks[name]})" for name in info.targets)
+    described = any(column.description is not None for column in info.columns.values())
     rows = tuple(
         (
             Cell(name),
             Cell(info.schema[name].base_type().__name__),
             Cell(_format_type(column)),
             Cell(", ".join(column.roles)),
+            *((Cell(column.description or ""),) if described else ()),
         )
         for name, column in info.columns.items()
     )
@@ -250,7 +253,18 @@ def make_overview_report(info: DatasetInfo) -> Report:
             ("license", info.license),
             *(() if info.source is None else (("source", info.source),)),
         ),
-        tables=(Table(("column", "type", "column type", "roles"), rows),),
+        tables=(
+            Table(
+                (
+                    "column",
+                    "type",
+                    "column type",
+                    "roles",
+                    *(("description",) if described else ()),
+                ),
+                rows,
+            ),
+        ),
         notes=(_WARNING,),
     )
 
