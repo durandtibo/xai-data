@@ -9,11 +9,13 @@ import pytest
 
 from xaidata.core import CheckReport, CheckResult, Column, DatasetInfo, RawData
 from xaidata.datasets import CompasDataset, get_dataset_class, list_datasets
+from xaidata.display.report import Cell, Report, Table
 from xaidata.display.text import (
     format_catalog,
     format_check_report,
     format_status,
     format_summary,
+    to_text,
 )
 
 if TYPE_CHECKING:
@@ -57,6 +59,37 @@ def summarize(
     )
     info = DatasetInfo(license=license_info, name="toy", targets=targets, columns=declared)
     return format_summary(RawData(frame, info))
+
+
+#############################
+#     Tests for to_text     #
+#############################
+
+TOY = Report(
+    title="toy",
+    fields=(("license", "CC0 [1]"), ("rows", "3")),
+    notes=("careful",),
+    tables=(
+        Table(("name", "rows"), ((Cell("a"), Cell("5")),), right=("rows",)),
+        Table(("x",), ()),
+    ),
+)
+
+
+def test_to_text() -> None:
+    assert to_text(TOY) == (
+        "toy\nlicense: CC0 [1]\nrows: 3\ncareful\nname  rows\n----  ----\na        5\nx\n-"
+    )
+
+
+def test_to_text_title_only() -> None:
+    assert to_text(Report("toy")) == "toy"
+
+
+@pytest.mark.parametrize("tone", ["", "good", "bad", "notice"])
+def test_to_text_ignores_the_tones(tone: str) -> None:
+    report = Report("toy", tables=(Table(("x",), ((Cell("a", tone),),)),), tone=tone)
+    assert to_text(report) == "toy\nx\n-\na"
 
 
 ####################################
