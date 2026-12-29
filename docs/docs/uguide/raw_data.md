@@ -71,7 +71,7 @@ column or a column that gives the target away (`leakage`, see below).
 
 A binary column is `categorical`. A `mixed` column has values of more than one type, see the
 dataset. `raw.info.tasks` gives the task of each target (`regression`, `binary_classification`,
-`multiclass_classification` or `ordinal_regression`) and the `positive_class` of a column
+`multiclass_classification` or `ordinal_regression`), in the order of `targets`, and the `positive_class` of a column
 gives the positive class of a binary target.
 
 A `Column` refuses a declaration that contradicts itself: the levels of a `pl.Enum` are its

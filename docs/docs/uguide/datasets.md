@@ -52,6 +52,7 @@ it is not covered by this property. It is kept wherever you send it.
 | Consistent declarations | A declaration that is contradictory or of the wrong type raises when it is created. It is never silently reinterpreted. | `Column`, `DatasetInfo`, `RemoteFile`, `RawData` |
 | Safe features           | The default features have no column declared as leaking the target, constant or a copy of another feature.              | `DatasetInfo.feature_names`                      |
 | Honest about licenses   | `license` states only what the source declares, and every display of it gives the page of the original source.          | `DatasetInfo`, the displays                      |
+| Stated order            | The targets and their tasks are in the declared order of `targets`; the other columns are sorted by name.              | `DatasetInfo`                                    |
 | Immutable declarations  | `DatasetInfo`, `Column` and the check reports are frozen and hashable.                                                  | dataclasses, `FrozenDict`                        |
 | Described when known    | A column has the description that a cited source gives. It is never guessed: none means not known.                      | `Column`, the dataset rules                      |
 

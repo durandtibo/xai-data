@@ -431,7 +431,8 @@ class DatasetInfo:
             in any order, at least one. They are copied in a read-only
             mapping, sorted by name, see
             ``xaidata.utils.columns.sort_columns``.
-        targets: The names of the target columns, in a tuple.
+        targets: The names of the target columns, in a tuple. Their order
+            is kept, in ``tasks`` too.
         num_rows: The number of rows, at least 1.
         source: The page of the original source, where the license is
             checked, not the URL of a file. ``None`` means that it is
@@ -575,7 +576,7 @@ class DatasetInfo:
 
     @property
     def tasks(self) -> dict[str, TaskType]:
-        r"""The task of each target, in the order of the columns.
+        r"""The task of each target, in the order of ``targets``.
 
         Every target has a task.
 
@@ -594,11 +595,9 @@ class DatasetInfo:
 
             ```
         """
-        return {
-            name: column.task
-            for name, column in self.columns.items()
-            if name in self.targets and column.task is not None  # always true for a target
-        }
+        tasks = {name: self.columns[name].task for name in self.targets}
+        # A target always has a task.
+        return {name: task for name, task in tasks.items() if task is not None}
 
     def feature_names(
         self,
