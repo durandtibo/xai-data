@@ -228,7 +228,7 @@ Each step updates the docstrings, the guides, the properties of the user guide a
 | 3    | `bugfix/check-object-arguments` | §4.3    | F3       | yes      |       | #166 |
 | 4    | `bugfix/order-target-tasks`     | §4.5    | F5       | yes      |       | #167 |
 | 5    | `feat/complete-overview`        | §4.4    | F4       | yes      | 4     | #168 |
-| 6    | `refactor/move-split-functions` | §4.6, 1 | F6       | yes      |       |      |
+| 6    | `refactor/move-split-functions` | §4.6, 1 | F6       | yes      |       | #169 |
 | 7    | `feat/get-dataset-info`         | §4.6, 2 | F6       | no       |       |      |
 | 8    | `feat/compas-levels`            | §4.7    | F7       | no       |       |      |
 | 9    | `docs/fix-display-docstrings`   | §4.8    | F8       | no       | 3     |      |
