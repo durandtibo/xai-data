@@ -9,7 +9,7 @@ cd xai-tabular-data
 uv sync
 ```
 
-To set the data directory in a `.env` file, add the `dotenv` extra:
+To load a `.env` file with `load_dotenv`, add the `dotenv` extra:
 
 ```shell
 uv sync --extra dotenv

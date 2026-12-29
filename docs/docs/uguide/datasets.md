@@ -53,21 +53,31 @@ Credit Card Fraud are frauds.
 ## Where the files are stored
 
 The files are stored in the data directory, in one subdirectory per dataset, named after it. There
-is no default directory: set the argument `data_dir`, the environment variable `XAI_DATA_DIR`, or
-this variable in a `.env` file of the current working directory (the parent directories are not
-searched). Otherwise, loading a dataset raises a `ValueError`. The examples of this page that give no
-`data_dir` expect `XAI_DATA_DIR` to be defined:
+is no default directory: set the argument `data_dir` or the environment variable `XAI_DATA_DIR`.
+Otherwise, loading a dataset raises a `ValueError`. The argument has the priority over the
+environment variable. The examples of this page that give no `data_dir` expect `XAI_DATA_DIR` to be
+defined.
+
+No `.env` file is read automatically. To define `XAI_DATA_DIR` in a `.env` file:
 
 ```text
 XAI_DATA_DIR=~/data/xaidata
 ```
 
-The argument has the priority over the environment variable, which has the priority over the
-`.env` file. The `.env` file is read with [`python-dotenv`](https://pypi.org/project/python-dotenv/),
-which the `dotenv` extra installs (`xaidata[dotenv]`). Without it, a `.env` file that contains
-`XAI_DATA_DIR` raises an error, rather than being ignored, and the other `.env` files are not a
-problem. The variables in a value, such as `${HOME}`, are not expanded, and only `XAI_DATA_DIR` is
-read: the environment is not changed. A file downloaded from a URL is
+add the `dotenv` extra (`xaidata[dotenv]`), which installs
+[`python-dotenv`](https://pypi.org/project/python-dotenv/), and load the file before the datasets:
+
+```pycon
+>>> from dotenv import load_dotenv
+>>> load_dotenv(".env")  # doctest: +SKIP
+
+```
+
+It loads all the variables of the file in the environment. A variable that is already in the
+environment is kept, unless `override=True`. Give the path: without it, `load_dotenv` does not
+necessarily read the file of the current working directory.
+
+A file downloaded from a URL is
 checked against its SHA-256 digest, and `download=False` prevents any download. A download that
 fails for a temporary reason, such as a timeout or a server error, is tried again twice.
 
@@ -521,7 +531,7 @@ is not covered by this property. It is kept wherever the logs go.
 | No partial file        | The Parquet file is moved in place once complete and checked.                                    | `BaseDataset`               |
 | Parquet only           | After a download, its directory holds no file of the source.                                     | `BaseDataset`               |
 | Logged steps           | Downloads, the cache and loading are logged, without data values or secrets of a URL.              | `download_file`, `BaseDataset` |
-| Configurable directory | The data directory is the argument, else `XAI_DATA_DIR`, else the `.env` file. There is no default.  | `get_data_dir`              |
+| Configurable directory | The data directory is the argument, else `XAI_DATA_DIR`. There is no default.                    | `get_data_dir`              |
 | Light                  | Importing the package imports no optional library, and a plain install loads every dataset.      | lazy imports, package checks |
 | Extensible             | A new dataset is one class with `info`, `files` and `read`. It gets the checks for free.         | `BaseDataset`, the registry |
 | Layered                | `datasets` uses `core`, which uses `utils`, never the reverse.                                   | import-linter               |
@@ -531,7 +541,7 @@ is not covered by this property. It is kept wherever the logs go.
 - **The correctness of the declarations.** Types and roles, including `leakage`, are a judgement.
 - **The values of a file on the disk.** A changed value that keeps the shape, types, targets and
   levels is not seen. `force=True` builds the file again from the pinned source. Anyone who can write
-  in the data directory (or in a `.env` file that points to it) chooses what is loaded.
+  in the data directory (or in a `.env` file that is loaded and points to it) chooses what is loaded.
 - **That every damaged file is reported.** The Parquet reader of `polars` can abort the process on a
   corrupted file, and Python cannot catch it. Removing the file and fetching again repairs it.
 - **That a second source is right.** Two sources can be copies of one wrong file. COMPAS has no

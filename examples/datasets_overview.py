@@ -7,7 +7,7 @@ reads what the datasets declare: nothing is downloaded.
 Run it from the root of the repository:
 
 ```shell
-python examples/datasets_overview.py
+uv run --extra dotenv python examples/datasets_overview.py
 ```
 
 The license and the other information about the datasets may be
@@ -17,12 +17,13 @@ terms allow your use case.
 
 from __future__ import annotations
 
-__all__ = ["main", "make_dataset_overview"]
+__all__ = []
 
 import logging
 from typing import TYPE_CHECKING
 
 from coola.display.colorlog import configure_colorlog_logging
+from dotenv import load_dotenv
 
 from xaidata.datasets import get_dataset_class, list_datasets, show_overview
 from xaidata.utils.table import format_table
@@ -102,4 +103,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     configure_colorlog_logging(level=logging.INFO)
+    load_dotenv(".env")
     main()
