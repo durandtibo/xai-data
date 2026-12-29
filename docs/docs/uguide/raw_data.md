@@ -126,8 +126,8 @@ declares every column too. `raw.feature_names` is `raw.info.feature_names`:
 
 ## Column roles
 
-A column can have roles: `identifier`, `date`, `text`, `redundant` (it is constant or a copy of
-another column), `leakage` (it gives the target away) and `sensitive` (a personal attribute, such as
+A column can have roles: `identifier`, `date`, `text`, `redundant` (it is constant, or a copy or
+a function of another column, such as its binning), `leakage` (it gives the target away) and `sensitive` (a personal attribute, such as
 the sex or the race). `feature_names` never returns an `identifier`, `date`, `text` or `redundant`
 column.
 
@@ -139,9 +139,9 @@ it adds to what is left out, so it cannot bring the leaking columns back:
 ```pycon
 >>> raw = fetch_dataset("compas")  # doctest: +SKIP
 >>> len(raw.feature_names())  # doctest: +SKIP
-15
+12
 >>> len(raw.feature_names(include_leakage=True))  # doctest: +SKIP
-23
+20
 >>> features = raw.feature_names(exclude_roles=("sensitive",))  # doctest: +SKIP
 >>> [name for name, c in raw.info.columns.items() if "sensitive" in c.roles]  # doctest: +SKIP
 

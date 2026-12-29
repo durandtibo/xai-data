@@ -57,9 +57,9 @@ class ColumnRole(StrEnum):
     r"""What a column is, besides its type.
 
     ``IDENTIFIER``, ``DATE`` and ``TEXT`` columns are not features by
-    themselves. A ``REDUNDANT`` column is constant or a copy of another
-    column, so it says nothing more to a model: it is never a feature
-    either. A ``LEAKAGE`` column gives the target away, because it
+    themselves. A ``REDUNDANT`` column is constant, a copy or a function
+    of another column (such as its binning), so it says nothing more to
+    a model: it is never a feature either. A ``LEAKAGE`` column gives the target away, because it
     is only known with it or after the moment of the prediction. A
     ``SENSITIVE`` column is an attribute of a person that a model may
     need to leave out, such as the name, the sex or the race. A column
