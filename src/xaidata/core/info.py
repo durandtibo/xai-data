@@ -25,7 +25,7 @@ from xaidata.utils.mapping import FrozenDict
 
 if TYPE_CHECKING:
     import builtins
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Mapping
 
 
 class ColumnType(StrEnum):
@@ -120,7 +120,7 @@ class Column:
         type: The type of the column, as ``ColumnType`` or its value.
         roles: The roles of the column, as ``ColumnRole`` or their
             values, in a tuple.
-        levels: The levels, at least two. The levels of a ``pl.Enum``
+        levels: The levels, at least two, in a tuple. The levels of a ``pl.Enum``
             column are its categories: they are filled from them, and
             other levels are refused. With a ``dtype``, the levels are
             values of it.
@@ -131,6 +131,8 @@ class Column:
             code.
 
     Raises:
+        TypeError: if ``roles``, ``levels`` or ``missing_codes`` is not
+            a tuple, so that a string is not read as its characters.
         ValueError: if the type or a role is unknown, if the column has
             less than two levels or a repeated level, if the levels of a
             ``pl.Enum`` are not its categories, if a level or a code is
@@ -155,22 +157,24 @@ class Column:
     missing_codes: tuple[Any, ...] = ()
 
     def __post_init__(self) -> None:
+        validate_isinstance(self.roles, tuple, name="roles")
+        validate_isinstance(self.missing_codes, tuple, name="missing_codes")
+        if self.levels is not None:
+            validate_isinstance(self.levels, tuple, name="levels")
         # The values are converted, so an unknown one raises.
         object.__setattr__(self, "type", ColumnType(self.type))
         object.__setattr__(self, "roles", tuple(ColumnRole(role) for role in self.roles))
-        object.__setattr__(self, "missing_codes", tuple(self.missing_codes))
         if any(isinstance(code, float) and math.isnan(code) for code in self.missing_codes):
             msg = f"NaN cannot be a code of a missing value: {self.missing_codes}"
             raise ValueError(msg)
         if isinstance(self.dtype, pl.Enum):
             categories = tuple(self.dtype.categories)
-            if self.levels is not None and tuple(self.levels) != categories:
+            if self.levels is not None and self.levels != categories:
                 # The categories can be values of the data, so they are not shown.
-                msg = f"The levels of a pl.Enum are its categories, not {tuple(self.levels)}"
+                msg = f"The levels of a pl.Enum are its categories, not {self.levels}"
                 raise ValueError(msg)
             object.__setattr__(self, "levels", categories)
         elif self.levels is not None:
-            object.__setattr__(self, "levels", tuple(self.levels))
             validate_ge(len(self.levels), 2, name="number of levels")
             if len(set(self.levels)) != len(self.levels):
                 msg = f"The levels are repeated: {self.levels}"
@@ -188,6 +192,14 @@ class Column:
                 f"got {self.positive_class!r}"
             )
             raise ValueError(msg)
+
+    def __hash__(self) -> int:
+        # A type without parameters, such as ``pl.Datetime``, is equal to the ones with
+        # parameters but has another hash, so only the base type is hashed.
+        dtype = None if self.dtype is None else self.dtype.base_type()
+        return hash(
+            (dtype, self.type, self.roles, self.levels, self.positive_class, self.missing_codes)
+        )
 
     def _check_values(self, values: tuple[Any, ...], *, name: str) -> None:
         r"""Check that values are values of the type of the column.
@@ -368,8 +380,8 @@ class DatasetInfo:
     def feature_names(
         self,
         *,
-        types: Iterable[ColumnType | str] | None = None,
-        exclude_roles: Iterable[ColumnRole | str] = (),
+        types: tuple[ColumnType | str, ...] | None = None,
+        exclude_roles: tuple[ColumnRole | str, ...] = (),
     ) -> tuple[str, ...]:
         r"""Return the names of the features.
 
@@ -377,15 +389,16 @@ class DatasetInfo:
         ``identifier``, ``date`` or ``text`` role.
 
         Args:
-            types: The types to keep, as ``ColumnType`` or their values.
-                ``None`` means all the types.
+            types: The types to keep, as ``ColumnType`` or their values,
+                in a tuple. ``None`` means all the types.
             exclude_roles: The roles of the features to leave out, as
-                ``ColumnRole`` or their values.
+                ``ColumnRole`` or their values, in a tuple.
 
         Returns:
             The names, in the order of the columns.
 
         Raises:
+            TypeError: if ``types`` or ``exclude_roles`` is not a tuple.
             ValueError: if a type or a role is unknown.
 
         Example:
@@ -399,6 +412,9 @@ class DatasetInfo:
 
             ```
         """
+        if types is not None:
+            validate_isinstance(types, tuple, name="types")
+        validate_isinstance(exclude_roles, tuple, name="exclude_roles")
         kept = None if types is None else {ColumnType(value) for value in types}
         excluded = NON_FEATURE_ROLES | {ColumnRole(role) for role in exclude_roles}
         return tuple(

@@ -18,7 +18,7 @@ from xaidata.utils.dtype import describe_dtype
 from xaidata.utils.rows import sort_rows
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Mapping
 
     import polars as pl
 
@@ -203,8 +203,8 @@ class RawData:
     def feature_names(
         self,
         *,
-        types: Iterable[ColumnType | str] | None = None,
-        exclude_roles: Iterable[ColumnRole | str] = (),
+        types: tuple[ColumnType | str, ...] | None = None,
+        exclude_roles: tuple[ColumnRole | str, ...] = (),
     ) -> tuple[str, ...]:
         r"""Return the names of the features.
 
@@ -212,15 +212,16 @@ class RawData:
         ``identifier``, ``date`` or ``text`` role.
 
         Args:
-            types: The types to keep, as ``ColumnType`` or their values.
-                ``None`` means all the types.
+            types: The types to keep, as ``ColumnType`` or their values,
+                in a tuple. ``None`` means all the types.
             exclude_roles: The roles of the features to leave out, as
-                ``ColumnRole`` or their values.
+                ``ColumnRole`` or their values, in a tuple.
 
         Returns:
             The names, in the order of the frame.
 
         Raises:
+            TypeError: if ``types`` or ``exclude_roles`` is not a tuple.
             ValueError: if a type or a role is unknown.
 
         Example:

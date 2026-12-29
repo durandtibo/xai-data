@@ -16,12 +16,14 @@ __all__ = [
     "show_overview",
 ]
 
+import inspect
 from typing import TYPE_CHECKING
 
 from coola.registry import Registry
 from coola.validation import validate_in
 from rich.console import Console
 
+from xaidata.core.base import BaseDataset
 from xaidata.core.display import make_overview
 from xaidata.datasets.california import CaliforniaHousingDataset
 from xaidata.datasets.compas import CompasDataset
@@ -31,7 +33,6 @@ from xaidata.datasets.fico import FicoHelocDataset
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from xaidata.core.base import BaseDataset
     from xaidata.core.raw import RawData
 
 # The name of each dataset and its class.
@@ -62,6 +63,8 @@ def register_dataset(cls: type[BaseDataset], *, exist_ok: bool = False) -> None:
             is replaced.
 
     Raises:
+        TypeError: if ``cls`` is not a subclass of ``BaseDataset``, or
+            is abstract, for example without ``read``.
         coola.registry.AlreadyRegisteredError: if a dataset is already
             registered under the name and ``exist_ok`` is ``False``.
         ValueError: if ``cls`` does not declare what a dataset needs,
@@ -87,6 +90,9 @@ def register_dataset(cls: type[BaseDataset], *, exist_ok: bool = False) -> None:
 
         ```
     """
+    if not (isinstance(cls, type) and issubclass(cls, BaseDataset)) or inspect.isabstract(cls):
+        msg = f"Cannot register {cls!r}: it must be a subclass of BaseDataset that implements read"
+        raise TypeError(msg)
     _REGISTRY.register(cls.validate_info(), cls, exist_ok=exist_ok)
 
 

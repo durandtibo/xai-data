@@ -130,7 +130,9 @@ dataset. `raw.tasks` gives the task of each target (`regression`, `binary_classi
 positive class of a binary target.
 
 A `Column` refuses a declaration that contradicts itself: the levels of a `pl.Enum` are its
-categories, the `levels` and `missing_codes` are values of the `dtype`, and `NaN` is not a code. A
+categories, the `levels` and `missing_codes` are values of the `dtype`, and `NaN` is not a code.
+`roles`, `levels`, `missing_codes`, `types` and `exclude_roles` are tuples: a string or a list raises
+a `TypeError`. A
 `RawData` completes its `info` with a `Column` for each column of the frame and refuses a `dtype`
 that is not the one of the frame. `raw.info.tasks` and `raw.info.feature_names` are the same as the
 ones of `raw`. A `RawData` that you build declares only what its `DatasetInfo` says, so the other
@@ -336,7 +338,8 @@ hexadecimal characters:
 
 ```
 
-Once registered, the dataset is used by its name with `fetch_dataset`, listed by `list_datasets` and
+`register_dataset` raises a `TypeError` for an object that is not a subclass of `BaseDataset` or that
+does not implement `read`. Once registered, the dataset is used by its name with `fetch_dataset`, listed by `list_datasets` and
 shown by `show_overview`, for as long as the process runs.
 
 ## Checking a dataset

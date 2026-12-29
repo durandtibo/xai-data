@@ -19,7 +19,8 @@ class FrozenDict(Mapping[K, V]):
 
     It keeps the order of the keys. As for a ``dict``, the equality of
     two mappings ignores it. Unlike ``types.MappingProxyType``, it can
-    be pickled and copied. The values are not copied.
+    be pickled and copied. The values are not copied. It is hashable if
+    its values are, and equal mappings have the same hash.
 
     Args:
         data: The items, which are copied.
@@ -44,6 +45,10 @@ class FrozenDict(Mapping[K, V]):
 
     def __iter__(self) -> Iterator[K]:
         return iter(self._data)
+
+    def __hash__(self) -> int:
+        # The equality ignores the order of the keys, so the hash does too.
+        return hash(frozenset(self._data.items()))
 
     def __len__(self) -> int:
         return len(self._data)

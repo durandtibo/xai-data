@@ -33,13 +33,12 @@ def test_column_converts_the_roles() -> None:
     assert Column(roles=("identifier", "text")).roles == (ColumnRole.IDENTIFIER, ColumnRole.TEXT)
 
 
-def test_column_converts_the_levels() -> None:
-    assert Column(levels=[0, 1]).levels == (0, 1)  # ty: ignore[invalid-argument-type]
-
-
-def test_column_converts_the_codes() -> None:
-    codes: Any = [-9]
-    assert Column(missing_codes=codes).missing_codes == (-9,)
+@pytest.mark.parametrize("name", ["roles", "levels", "missing_codes"])
+@pytest.mark.parametrize("value", ["-9", ["a", "b"]])
+def test_column_not_a_tuple(name: str, value: Any) -> None:
+    kwargs: dict[str, Any] = {name: value}
+    with pytest.raises(TypeError, match=rf"{name} must be an instance of tuple"):
+        Column(**kwargs)
 
 
 def test_column_frozen() -> None:
@@ -188,6 +187,26 @@ def test_column_positive_class_of_an_enum_shows_no_category() -> None:
     assert "s3cret" not in str(error.value)
 
 
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {},
+        {"dtype": pl.Int64, "type": "ordinal", "roles": ("sensitive",), "levels": (0, 1)},
+        {"dtype": pl.Enum(["a", "b"]), "positive_class": "a", "missing_codes": ("b",)},
+    ],
+)
+def test_column_hash(kwargs: dict[str, Any]) -> None:
+    assert hash(Column(**kwargs)) == hash(Column(**kwargs))
+
+
+@pytest.mark.parametrize(
+    ("dtype", "other"), [(pl.Datetime, pl.Datetime("us")), (pl.List, pl.List(pl.Int64))]
+)
+def test_column_hash_of_equal_types(dtype: Any, other: Any) -> None:
+    assert Column(dtype) == Column(other)
+    assert hash(Column(dtype)) == hash(Column(other))
+
+
 #################################
 #     Tests for DatasetInfo     #
 #################################
@@ -294,6 +313,12 @@ def test_dataset_info_schema_without_dtype() -> None:
     assert info.schema == {}
 
 
+def test_dataset_info_hash() -> None:
+    info = DatasetInfo(license="CC0 1.0", targets=("y",), columns={"y": Column(pl.Int64)})
+    other = DatasetInfo(license="CC0 1.0", targets=("y",), columns={"y": Column(pl.Int64)})
+    assert hash(info) == hash(other)
+
+
 #######################################
 #     Tests for DatasetInfo.tasks     #
 #######################################
@@ -342,6 +367,14 @@ INFO = DatasetInfo(
 )
 def test_dataset_info_feature_names(kwargs: dict[str, Any], expected: tuple[str, ...]) -> None:
     assert INFO.feature_names(**kwargs) == expected
+
+
+@pytest.mark.parametrize("name", ["types", "exclude_roles"])
+@pytest.mark.parametrize("value", ["numerical", ["numerical"]])
+def test_dataset_info_feature_names_not_a_tuple(name: str, value: Any) -> None:
+    kwargs: dict[str, Any] = {name: value}
+    with pytest.raises(TypeError, match=rf"{name} must be an instance of tuple"):
+        INFO.feature_names(**kwargs)
 
 
 def test_dataset_info_feature_names_unknown_type() -> None:
