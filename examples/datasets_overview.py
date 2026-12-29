@@ -1,9 +1,10 @@
-r"""Show the catalog of the datasets and an overview of each one.
+r"""Show the catalog of the datasets, their status and an overview of
+each one.
 
-It displays, with ``rich``, a catalog that compares the datasets, then,
-for each dataset, the overview of what it declares. For a dataset that
-is already in the data directory, the report of the checks of its data
-and its summary follow. Nothing is downloaded.
+It displays, with ``rich``, a catalog that compares the datasets, their
+status on the disk, then, for each dataset, the overview of what it
+declares. For a dataset that is already in the data directory, the report
+of the checks of its data and its summary follow. Nothing is downloaded.
 
 Run it from the root of the repository, with the ``dev`` dependency
 group, which ``uv run`` installs by default and which has ``rich``. The
@@ -37,6 +38,7 @@ from xaidata.display import (
     print_catalog,
     print_check_report,
     print_overview,
+    print_status,
     print_summary,
 )
 
@@ -54,9 +56,8 @@ def show_dataset(dataset: BaseDataset, *, console: Console | None = None) -> Non
     r"""Display the report of the checks and the summary of a dataset, if
     it is on the disk.
 
-    Nothing is downloaded. A dataset that is not on the disk is only
-    named, in a log message at the ``INFO`` level. The summary is not
-    shown if a check failed.
+    Nothing is downloaded, and nothing is shown for a dataset that is not
+    on the disk. The summary is not shown if a check failed.
 
     Args:
         dataset: The dataset.
@@ -75,7 +76,6 @@ def show_dataset(dataset: BaseDataset, *, console: Console | None = None) -> Non
         ```
     """
     if not dataset.is_downloaded():
-        logger.info("Dataset %r is not downloaded: %s", dataset.info.name, dataset.cache_path)
         return
     report = dataset.check()
     print_check_report(report, console=console)
@@ -107,7 +107,9 @@ def main(*, data_dir: Path | str | None = None, console: Console | None = None) 
     """
     print_catalog(console=console)
     has_data_dir = data_dir is not None or bool(os.environ.get(DATA_DIR_ENV_VAR))
-    if not has_data_dir:
+    if has_data_dir:
+        print_status(data_dir=data_dir, console=console)
+    else:
         logger.info("Set %s to also show the datasets on the disk", DATA_DIR_ENV_VAR)
     for name in list_datasets():
         cls = get_dataset_class(name)

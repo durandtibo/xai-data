@@ -62,5 +62,6 @@ def test_datasets_overview_example(tmp_path: Path) -> None:
     module.main(data_dir=tmp_path, console=console)
     assert isinstance(console.file, StringIO)
     output = console.file.getvalue()
+    assert "dataset status: 1 of 4 downloaded" in output
     assert "california_housing: 5 of 5 checks passed" in output
     assert "20,640 rows, 9 columns" in output

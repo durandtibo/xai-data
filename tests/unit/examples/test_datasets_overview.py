@@ -87,14 +87,6 @@ def test_show_dataset_not_downloaded_writes_nothing(tmp_path: Path) -> None:
     assert read_output(console) == ""
 
 
-def test_show_dataset_not_downloaded_is_named(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    caplog.set_level(logging.INFO)
-    show_dataset(ToyDataset(data_dir=tmp_path))
-    assert "Dataset 'toy' is not downloaded" in caplog.text
-
-
 ##########################
 #     Tests for main     #
 ##########################
@@ -105,6 +97,13 @@ def test_main_shows_the_catalog(tmp_path: Path) -> None:
     console = make_console()
     main(data_dir=tmp_path, console=console)
     assert "fico_heloc" in read_output(console)
+
+
+@rich_available
+def test_main_shows_the_status(tmp_path: Path) -> None:
+    console = make_console()
+    main(data_dir=tmp_path, console=console)
+    assert "dataset status: 0 of 4 downloaded" in read_output(console)
 
 
 @rich_available
@@ -142,6 +141,14 @@ def test_main_without_data_dir_shows_the_overviews(monkeypatch: pytest.MonkeyPat
     console = make_console()
     main(console=console)
     assert "dataset compas" in read_output(console)
+
+
+@rich_available
+def test_main_without_data_dir_has_no_status(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("XAI_DATA_DIR")
+    console = make_console()
+    main(console=console)
+    assert "dataset status" not in read_output(console)
 
 
 @rich_available
