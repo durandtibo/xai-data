@@ -98,7 +98,7 @@ Changelog = "https://github.com/durandtibo/xai-tabular-data/releases"
 Issues = "https://github.com/durandtibo/xai-tabular-data/issues"
 
 [tool.codespell]
-skip = "*.lock,knowledge/*.md,./.git,./htmlcov,./docs/site,coverage.xml"
+skip = "*.lock,knowledge/*.md,./knowledge/*.md,./.git,./htmlcov,./docs/site,coverage.xml"
 ignore-words-list = "coo,ehr,intoto,nam,nams"
 
 [tool.coverage.paths]
