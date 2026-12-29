@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import random
+
 import polars as pl
 import pytest
 from coola.equality import objects_are_equal
 
-from xaidata.utils.rows import sort_rows
+from xaidata.utils.rows import shuffle_rows, sort_rows
 
 ###############################
 #     Tests for sort_rows     #
@@ -55,3 +57,50 @@ def test_sort_rows_unsortable_type() -> None:
     frame = pl.DataFrame({"x": pl.Series([object(), object()], dtype=pl.Object)})
     with pytest.raises(pl.exceptions.InvalidOperationError, match=r"does not support sorting"):
         sort_rows(frame)
+
+
+##################################
+#     Tests for shuffle_rows     #
+##################################
+
+FRAME = pl.DataFrame({"x": [1, 2, 3, 4, 5], "y": ["a", "b", "c", "d", "e"]})
+
+
+def test_shuffle_rows() -> None:
+    assert objects_are_equal(
+        shuffle_rows(FRAME, seed=42),
+        pl.DataFrame({"x": [2, 4, 3, 1, 5], "y": ["b", "d", "c", "a", "e"]}),
+    )
+
+
+def test_shuffle_rows_same_seed() -> None:
+    assert objects_are_equal(shuffle_rows(FRAME, seed=1), shuffle_rows(FRAME, seed=1))
+
+
+def test_shuffle_rows_other_seed() -> None:
+    assert shuffle_rows(FRAME, seed=0)["x"].to_list() == [4, 3, 5, 2, 1]
+
+
+def test_shuffle_rows_opposite_seed() -> None:
+    assert objects_are_equal(shuffle_rows(FRAME, seed=-42), shuffle_rows(FRAME, seed=42))
+
+
+def test_shuffle_rows_does_not_use_the_global_generator() -> None:
+    state = random.getstate()
+    shuffle_rows(FRAME, seed=42)
+    assert random.getstate() == state
+
+
+@pytest.mark.parametrize("frame", [pl.DataFrame(), pl.DataFrame(schema={"x": pl.Int64})])
+def test_shuffle_rows_empty(frame: pl.DataFrame) -> None:
+    assert objects_are_equal(shuffle_rows(frame, seed=42), frame)
+
+
+def test_shuffle_rows_single_row() -> None:
+    assert shuffle_rows(pl.DataFrame({"x": [1]}), seed=42)["x"].to_list() == [1]
+
+
+def test_shuffle_rows_does_not_change_the_frame() -> None:
+    frame = pl.DataFrame({"x": [1, 2, 3]})
+    shuffle_rows(frame, seed=42)
+    assert frame["x"].to_list() == [1, 2, 3]
