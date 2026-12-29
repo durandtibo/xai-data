@@ -17,7 +17,8 @@ uv sync
 ```
 
 `fetch_dataset` downloads a dataset the first time, then loads it from the disk. `feature_names`
-gives the columns to give to a model:
+gives the columns to give to a model. There is no default data directory: give `data_dir` or set the
+environment variable `XAI_DATA_DIR`:
 
 ```pycon
 >>> from xaidata.datasets import fetch_dataset

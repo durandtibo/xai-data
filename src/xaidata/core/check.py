@@ -138,7 +138,8 @@ def check_frame(frame: pl.DataFrame, info: DatasetInfo) -> CheckReport:
     - ``column names and order``: the names are the ones of
       ``info.columns``, in their order.
     - ``column types``: each declared column is present with its
-      ``dtype``.
+      ``dtype``. A column declared without ``dtype`` only needs to be
+      present.
     - ``targets``: each target is present, without null and without
       ``NaN``.
     - ``levels``: each column with ``levels`` is present, with its

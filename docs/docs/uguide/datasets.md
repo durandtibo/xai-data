@@ -3,14 +3,14 @@
 `xaidata.datasets` downloads real-world datasets. `fetch_dataset` downloads a dataset the first
 time, saves it in a Parquet file, then reads that file. It returns a `RawData`: the source values in
 a [`polars`](https://pola.rs) DataFrame (`frame`) and what is declared about the data (`info`, a
-`DatasetInfo`): its `license`, `targets`, `columns`, `name`, `source` and `version`, to say which
-data a result used. `source` is the page of the original source, where to check the license.
+`DatasetInfo`): its `license`, `targets`, `columns`, `num_rows`, `name`, `source` and `version`. The
+name and version say which data a result used. `source` is the page of the original source, where to check the license.
 `raw.license` and `raw.target_names` are shortcuts. Two `RawData` are equal if their declarations
 and frames are equal, and the representation of a `RawData` shows no value of the data.
 
 The columns of a `RawData` are sorted by their name, compared by code points: uppercase letters come
 before lowercase ones, and `V10` before `V2`. Then the rows are sorted by all the columns, the first
-column first, in ascending order with the nulls first; an enum sorts in the order of its categories.
+column first, in ascending order with the nulls first and `NaN` after the other numbers; an enum sorts in the order of its categories.
 So the same data in any order of columns and rows gives equal objects. The orders of the source are
 not kept, and this holds for a `RawData` that you build too: do not rely on the order of the frame
 that you give. `xaidata.utils.columns.sort_columns` and `xaidata.utils.rows.sort_rows` sort a frame
@@ -181,8 +181,8 @@ that gives the target away (`leakage`, see below).
 
 A binary column is `categorical`. A `mixed` column has values of more than one type, see the
 dataset. `raw.tasks` gives the task of each target (`regression`, `binary_classification`,
-`multiclass_classification` or `ordinal_regression`) and the `positive_class` of a column the
-positive class of a binary target.
+`multiclass_classification` or `ordinal_regression`) and the `positive_class` of a column
+gives the positive class of a binary target.
 
 A `Column` refuses a declaration that contradicts itself: the levels of a `pl.Enum` are its
 categories, the `levels` and `missing_codes` are values of the `dtype`, and `NaN` is not a code.

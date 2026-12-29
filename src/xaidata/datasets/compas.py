@@ -5,8 +5,8 @@ studied in "Machine Bias" (
 https://github.com/propublica/compas-analysis).
  It is used to evaluate NAMs, for example by Agarwal et al. (
 https://arxiv.org/pdf/2004.13912).
-It is downloaded from the
-repository of ProPublica.
+It is downloaded from the repository
+of ProPublica.
 
 The data describes real people, with their names, dates of birth, sex
 and race, and it is known to be biased. Do not use a model trained on it
@@ -209,5 +209,21 @@ class CompasDataset(BaseDataset):
             polars.exceptions.ComputeError: if a number cannot be parsed.
             polars.exceptions.InvalidOperationError: if a category is
                 unknown or a date does not have the expected format.
+
+        Example:
+            ```pycon
+            >>> from pathlib import Path
+            >>> from tempfile import TemporaryDirectory
+            >>> from xaidata.datasets import CompasDataset
+            >>> with TemporaryDirectory() as directory:
+            ...     path = Path(directory) / "compas-scores-two-years.csv"
+            ...     _ = path.write_text(",".join(CompasDataset.info.columns) + "\n")
+            ...     paths = {"compas-scores-two-years.csv": path}
+            ...     frame = CompasDataset(data_dir=directory).read(paths)
+            ...
+            >>> frame.shape
+            (0, 53)
+
+            ```
         """
         return read_csv(paths[FILENAME], self.info.schema)

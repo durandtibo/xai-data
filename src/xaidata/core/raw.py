@@ -297,7 +297,7 @@ class RawData:
         return check_frame(self.frame, self.info)
 
     def show_summary(self) -> None:
-        r"""Print a summary of the dataset, see ``make_summary``.
+        r"""Log a summary of the dataset, see ``make_summary``.
 
         The summary is logged at the ``INFO`` level, as one record, so
         nothing is shown if ``logging`` is not configured.

@@ -158,5 +158,22 @@ class FicoHelocDataset(BaseDataset):
                 integer.
             polars.exceptions.InvalidOperationError: if a value of the
                 target is unknown.
+
+        Example:
+            ```pycon
+            >>> from pathlib import Path
+            >>> from tempfile import TemporaryDirectory
+            >>> from xaidata.datasets import FicoHelocDataset
+            >>> columns = FicoHelocDataset.info.columns
+            >>> row = ",".join("Bad" if name == "RiskPerformance" else "-9" for name in columns)
+            >>> with TemporaryDirectory() as directory:
+            ...     path = Path(directory) / "heloc_dataset_v1.csv"
+            ...     _ = path.write_text(f"{','.join(columns)}\n{row}\n")
+            ...     frame = FicoHelocDataset(data_dir=directory).read({"heloc_dataset_v1.csv": path})
+            ...
+            >>> frame["RiskPerformance"].to_list(), frame["MaxDelqEver"].to_list()
+            (['Bad'], [-9])
+
+            ```
         """
         return read_csv(paths[FILENAME], self.info.schema)
