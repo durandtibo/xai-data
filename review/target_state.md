@@ -224,7 +224,7 @@ Each step updates the docstrings, the guides, the properties of the user guide a
 | Step | Branch                          | Change  | Findings | Breaking | After | PR   |
 | ---- | ------------------------------- | ------- | -------- | -------- | ----- | ---- |
 | 1    | `bugfix/check-column-codes`     | §4.1    | F1       | yes      |       | #164 |
-| 2    | `bugfix/check-dataset-contract` | §4.2    | F2       | yes      |       |      |
+| 2    | `bugfix/check-dataset-contract` | §4.2    | F2       | yes      |       | #165 |
 | 3    | `bugfix/check-object-arguments` | §4.3    | F3       | yes      |       |      |
 | 4    | `bugfix/order-target-tasks`     | §4.5    | F5       | yes      |       |      |
 | 5    | `feat/complete-overview`        | §4.4    | F4       | yes      | 4     |      |
