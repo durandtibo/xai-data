@@ -43,6 +43,11 @@ class Table:
         rows: The cells of each row, one per column.
         right: The headers of the columns aligned on the right. The other
             ones are aligned on the left.
+        below: The headers of the columns with long texts. Plain text
+            lists them under the table, as ``header of name: text``,
+            where ``name`` is the first cell of the row, so they do not
+            widen it. ``rich`` keeps them in the table, where they wrap.
+        notes: The lines under the table, such as the sources.
 
     Example:
         ```pycon
@@ -56,6 +61,8 @@ class Table:
     headers: tuple[str, ...]
     rows: tuple[tuple[Cell, ...], ...]
     right: tuple[str, ...] = ()
+    below: tuple[str, ...] = ()
+    notes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

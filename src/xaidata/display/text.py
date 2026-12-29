@@ -1,5 +1,5 @@
-r"""Contain the summary of a dataset, the catalog of the datasets and the
-report of the checks, in plain text.
+r"""Contain the renderer of a display in plain text and the
+``format_*`` functions of the displays.
 
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
@@ -11,6 +11,7 @@ from __future__ import annotations
 __all__ = [
     "format_catalog",
     "format_check_report",
+    "format_overview",
     "format_status",
     "format_summary",
     "to_text",
@@ -19,11 +20,11 @@ __all__ = [
 from typing import TYPE_CHECKING
 
 from xaidata.display.stats import (
-    compute_catalog,
-    compute_summary,
+    make_catalog_report,
     make_check_report,
+    make_overview_report,
     make_status_report,
-    resolve_infos,
+    make_summary_report,
 )
 from xaidata.utils.table import format_table
 
@@ -41,7 +42,8 @@ def to_text(report: Report) -> str:
     r"""Write the description of a display in plain text.
 
     The title comes first, then one ``label: value`` line per field, the
-    notes and the tables. The tones are ignored.
+    notes and the tables. The columns of ``Table.below`` are listed
+    under their table, then come its notes. The tones are ignored.
 
     Args:
         report: The description.
@@ -63,15 +65,24 @@ def to_text(report: Report) -> str:
     """
     lines = [report.title, *(f"{label}: {value}" for label, value in report.fields), *report.notes]
     for table in report.tables:
-        rows = [[cell.text for cell in row] for row in table.rows]
-        lines.append(format_table(table.headers, rows, right=table.right))
+        kept = [i for i, header in enumerate(table.headers) if header not in table.below]
+        headers = [table.headers[i] for i in kept]
+        rows = [[row[i].text for i in kept] for row in table.rows]
+        lines.append(format_table(headers, rows, right=table.right))
+        lines.extend(
+            f"{header} of {row[0].text}: {cell.text}"
+            for row in table.rows
+            for header, cell in zip(table.headers, row, strict=True)
+            if header in table.below
+        )
+        lines.extend(table.notes)
     return "\n".join(lines)
 
 
 def format_summary(raw: RawData) -> str:
     r"""Format the summary of a dataset.
 
-    It gives the number of rows and columns, the number of duplicated
+    It gives the name of the dataset, the number of rows and columns, the number of duplicated
     rows (the copies of a row beyond the first one, which a random split
     can put in both parts), the targets, the license, the source if it is
     declared and, for each column, its type in ``polars`` and its column type
@@ -104,46 +115,46 @@ def format_summary(raw: RawData) -> str:
 
         ```
     """
-    stats = compute_summary(raw)
-    rows = [
-        [
-            column.name,
-            column.dtype,
-            column.column_type,
-            str(column.nulls),
-            str(column.missing),
-            str(column.distinct),
-            column.minimum,
-            column.maximum,
-            column.mean,
-            column.std,
-        ]
-        for column in stats.columns
-    ]
-    numbers = ("nulls", "missing", "distinct", "min", "max", "mean", "std")
-    return "\n".join(
-        [
-            f"{stats.num_rows:,} rows, {stats.num_columns} columns",
-            f"duplicated rows: {stats.num_duplicated_rows:,}",
-            f"targets: {', '.join(raw.target_names)}",
-            *stats.tasks,
-            f"license: {raw.info.license}",
-            *([] if raw.info.source is None else [f"source: {raw.info.source}"]),
-            "The license and metadata may be inaccurate or out of date: check the original source.",
-            format_table(["column", "type", "column type", *numbers], rows, right=numbers),
-        ]
-    )
+    return to_text(make_summary_report(raw))
+
+
+def format_overview(info: DatasetInfo) -> str:
+    r"""Format what a dataset declares.
+
+    It gives the number of rows if it is declared, the targets and their
+    tasks, the license, the source if it is declared and a table of the
+    columns with their types and roles, in the order of the
+    declaration. Nothing is downloaded or read.
+
+    Args:
+        info: The declaration of the dataset.
+
+    Returns:
+        The overview, on several lines.
+
+    Example:
+        ```pycon
+        >>> import polars as pl
+        >>> from xaidata.core import Column, DatasetInfo
+        >>> from xaidata.display import format_overview
+        >>> info = DatasetInfo(
+        ...     license="CC0 1.0", name="toy", columns={"x": Column(pl.Int64, "numerical")}
+        ... )
+        >>> overview = format_overview(info)
+
+        ```
+    """
+    return to_text(make_overview_report(info))
 
 
 def format_catalog(infos: Iterable[DatasetInfo] | None = None) -> str:
     r"""Format the catalog of datasets from what they declare.
 
-    Nothing is downloaded or read. For each dataset, it gives its name,
-    its numbers of rows, of features and of leaking columns and the
-    task of each target, then, below the table, its license and the
-    source if it is declared. The number of features is the one of
-    ``feature_names``. The leaking columns are the ones that it leaves
-    out only because of their ``leakage`` role.
+    Nothing is downloaded or read. It gives the number of datasets and,
+    for each one, its name, its numbers of rows and of features and the
+    task of each target, then, below the table, its license, and the
+    sources that are declared. The number of features is the one of
+    ``feature_names``.
 
     Args:
         infos: The declarations of the datasets. ``None`` means the
@@ -164,30 +175,7 @@ def format_catalog(infos: Iterable[DatasetInfo] | None = None) -> str:
 
         ```
     """
-    infos = resolve_infos(infos)
-    rows = [
-        [
-            row.name,
-            "" if row.num_rows is None else f"{row.num_rows:,}",
-            str(row.num_features),
-            str(row.num_leaking),
-            ", ".join(row.tasks),
-        ]
-        for row in compute_catalog(infos)
-    ]
-    licenses = []
-    for info in infos:
-        licenses.append(f"license of {info.name}: {info.license}")
-        if info.source is not None:
-            licenses.append(f"source of {info.name}: {info.source}")
-    numbers = ("rows", "features", "leaking")
-    return "\n".join(
-        [
-            "The licenses and metadata may be inaccurate or out of date: check the original sources.",
-            format_table(["dataset", *numbers, "tasks"], rows, right=numbers),
-            *licenses,
-        ]
-    )
+    return to_text(make_catalog_report(infos))
 
 
 def format_status(names: Iterable[str] | None = None, *, data_dir: Path | str | None = None) -> str:
