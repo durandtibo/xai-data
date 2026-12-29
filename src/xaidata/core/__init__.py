@@ -18,6 +18,8 @@ __all__ = [
     "TaskType",
     "get_data_dir",
     "replace_missing_values",
+    "shuffle_rows",
+    "split_frame",
 ]
 
 from xaidata.core.base import BaseDataset, RemoteFile
@@ -32,3 +34,4 @@ from xaidata.core.info import (
 )
 from xaidata.core.missing import replace_missing_values
 from xaidata.core.raw import RawData
+from xaidata.core.split import shuffle_rows, split_frame

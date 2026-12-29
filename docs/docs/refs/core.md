@@ -13,3 +13,5 @@
 ::: xaidata.core.data_dir
 
 ::: xaidata.core.missing
+
+::: xaidata.core.split

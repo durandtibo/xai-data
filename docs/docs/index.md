@@ -74,7 +74,7 @@ True
 
 ```pycon
 >>> import polars as pl
->>> from xaidata.utils.rows import split_frame
+>>> from xaidata.core import split_frame
 >>> train, test = split_frame(pl.DataFrame({"x": [1, 2, 3, 4, 5]}), [4, 1], seed=42)
 >>> train.shape, test.shape
 ((4, 1), (1, 1))

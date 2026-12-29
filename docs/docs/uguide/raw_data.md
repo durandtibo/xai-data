@@ -25,13 +25,13 @@ dataset.
 :warning: A sorted frame can be ordered by its target, so shuffle it before taking a split or a
 batch in order. For example, the rows of California Housing are sorted by `AveBedrms`.
 
-`xaidata.utils.rows.shuffle_rows` shuffles the rows of a frame. The `seed` is an optional integer: the same
+`xaidata.core.shuffle_rows` shuffles the rows of a frame. The `seed` is an optional integer: the same
 frame and seed give the same order, and without a seed the order is random. Give a seed for a result
 that must be reproduced. It returns a frame, not a `RawData`, which would sort it again:
 
 ```pycon
 >>> from xaidata.datasets import fetch_dataset
->>> from xaidata.utils.rows import shuffle_rows
+>>> from xaidata.core import shuffle_rows
 >>> raw = fetch_dataset("fico_heloc")  # doctest: +SKIP
 >>> frame = shuffle_rows(raw.frame, seed=42)  # doctest: +SKIP
 
@@ -182,7 +182,7 @@ then slices them in parts of the given sizes. Give a `seed` to get the same spli
 
 ```pycon
 >>> from xaidata.datasets import fetch_dataset
->>> from xaidata.utils.rows import split_frame
+>>> from xaidata.core import split_frame
 >>> raw = fetch_dataset("fico_heloc")  # doctest: +SKIP
 >>> size = int(0.8 * raw.frame.height)  # doctest: +SKIP
 >>> train, test = split_frame(raw.frame, [size, raw.frame.height - size], seed=42)  # doctest: +SKIP

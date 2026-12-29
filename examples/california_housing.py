@@ -29,9 +29,9 @@ import polars as pl
 from coola.display.colorlog import configure_colorlog_logging
 from dotenv import load_dotenv
 
+from xaidata.core import split_frame
 from xaidata.datasets import fetch_dataset
 from xaidata.display import format_check_report, format_summary
-from xaidata.utils.rows import split_frame
 from xaidata.utils.table import format_table
 
 if TYPE_CHECKING:
