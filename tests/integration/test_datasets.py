@@ -101,7 +101,7 @@ def make_checked_dataset(tmp_path: Path, content: bytes) -> BaseDataset:
             targets=("y",),
             columns={
                 "x": Column(pl.Int64, "numerical"),
-                "y": Column(pl.Float64, "categorical", levels=(0.0, 1.0)),
+                "y": Column(pl.Float64, "categorical", levels=(0.0, 1.0), positive_class=1.0),
             },
         )
         files = (

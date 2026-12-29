@@ -197,7 +197,7 @@ def test_format_summary_missing_values() -> None:
 
 
 def test_format_summary_task() -> None:
-    column = Column(pl.Int64, type="categorical", levels=(0, 1))
+    column = Column(pl.Int64, type="categorical", levels=(0, 1), positive_class=1)
     output = summarize(pl.DataFrame({"y": [1, 0, 1]}), targets=("y",), columns={"y": column})
     assert "task of y: binary_classification (0: 1, 1: 2)" in output
 
@@ -228,7 +228,7 @@ def test_format_summary() -> None:
         targets=("y",),
         columns={
             "age": Column(pl.Int64, "numerical"),
-            "y": Column(pl.Int64, type="categorical", levels=(0, 1)),
+            "y": Column(pl.Int64, type="categorical", levels=(0, 1), positive_class=1),
         },
     )
     assert format_summary(RawData(frame, info)) == (

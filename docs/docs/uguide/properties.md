@@ -43,6 +43,8 @@ it is not covered by this property. It is kept wherever you send it.
 | Declared, not guessed   | Names, types of `polars`, column types, roles, levels, positive classes and missing codes are written in the code.      | `Column`, `DatasetInfo`                          |
 | Exact types             | A declared `dtype` matches one type of `polars`, with all its parameters.                                               | `Column`                                         |
 | Typed columns           | Every column has a type, unless it is an `identifier`, a `date` or a `text`, and every target has a task.               | `DatasetInfo`                                    |
+| Closed vocabularies     | Every `categorical` or `ordinal` column that is not `redundant` has its levels, so an encoding needs no data.           | `DatasetInfo`                                    |
+| Stated positive class   | Every binary target has a positive class, so the sign of an explanation is known.                                        | `DatasetInfo`                                    |
 | Declared once           | Everything about a column is in its `Column`, and everything derived from it is computed by one implementation.         | `Column`, `DatasetInfo`                          |
 | Consistent declarations | A declaration that is contradictory or of the wrong type raises when it is created. It is never silently reinterpreted. | `Column`, `DatasetInfo`, `RemoteFile`, `RawData` |
 | Safe features           | No default feature leaks the target, is constant, or is a copy or a function of one other default feature.              | `feature_names`, a download test                 |

@@ -49,7 +49,7 @@ INFO = DatasetInfo(
     num_rows=3,
     columns={
         "age": Column(pl.Int64, "numerical"),
-        "y": Column(pl.Int64, type="categorical", levels=(0, 1)),
+        "y": Column(pl.Int64, type="categorical", levels=(0, 1), positive_class=1),
     },
 )
 
@@ -372,7 +372,7 @@ def test_print_check_report_without_rich() -> None:
     [
         "dataset toy",
         "rows: 3",
-        "targets: y (binary_classification)",
+        "targets: y (binary_classification, positive class: 1)",
         "license: CC0",
         "source: https://example.com",
         "may be inaccurate or out of date",
@@ -386,9 +386,9 @@ def test_print_overview_shows_the_declaration(value: str) -> None:
 
 def test_print_overview_shows_the_roles() -> None:
     console = make_console()
-    columns = {"sex": Column(pl.String, "categorical", roles=("sensitive",))}
+    columns = {"sex": Column(pl.String, "mixed", roles=("sensitive",))}
     print_overview(DatasetInfo(name="toy", license="CC0", columns=columns), console=console)
-    assert "sex     String  categorical  sensitive" in get_output(console)
+    assert "sex     String  mixed        sensitive" in get_output(console)
 
 
 @pytest.mark.parametrize("value", ["rows:", "source:"])
