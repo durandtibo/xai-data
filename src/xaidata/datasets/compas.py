@@ -14,7 +14,7 @@ from __future__ import annotations
 
 __all__ = ["CompasDataset"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import polars as pl
 
@@ -121,7 +121,7 @@ class CompasDataset(BaseDataset):
         ```
     """
 
-    info = DatasetInfo(
+    info: ClassVar[DatasetInfo] = DatasetInfo(
         name="compas",
         source="https://github.com/propublica/compas-analysis",
         license="No license declared by ProPublica (https://github.com/propublica/compas-analysis).",
@@ -233,7 +233,7 @@ class CompasDataset(BaseDataset):
             ),
         },
     )
-    files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
+    files: ClassVar[tuple[RemoteFile, ...]] = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
 
     def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Read the CSV file.

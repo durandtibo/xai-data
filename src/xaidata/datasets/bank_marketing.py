@@ -13,7 +13,7 @@ from __future__ import annotations
 __all__ = ["BankMarketingDataset"]
 
 import io
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import polars as pl
 
@@ -88,7 +88,7 @@ class BankMarketingDataset(BaseDataset):
         ```
     """
 
-    info = DatasetInfo(
+    info: ClassVar[DatasetInfo] = DatasetInfo(
         name="bank_marketing",
         source="https://archive.ics.uci.edu/dataset/222/bank+marketing",
         license="CC BY 4.0, as declared by the UCI Machine Learning Repository.",
@@ -177,7 +177,7 @@ class BankMarketingDataset(BaseDataset):
             ),
         },
     )
-    files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
+    files: ClassVar[tuple[RemoteFile, ...]] = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
 
     def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Read the full file of the archive.

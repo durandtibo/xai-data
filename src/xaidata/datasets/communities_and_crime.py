@@ -12,7 +12,7 @@ from __future__ import annotations
 
 __all__ = ["CommunitiesAndCrimeDataset"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import polars as pl
 
@@ -290,7 +290,7 @@ class CommunitiesAndCrimeDataset(BaseDataset):
         ```
     """
 
-    info = DatasetInfo(
+    info: ClassVar[DatasetInfo] = DatasetInfo(
         name="communities_and_crime",
         source="https://archive.ics.uci.edu/dataset/183/communities+and+crime",
         license="CC BY 4.0, as declared by the UCI Machine Learning Repository.",
@@ -298,7 +298,7 @@ class CommunitiesAndCrimeDataset(BaseDataset):
         num_rows=1994,
         columns={name: _column(name) for name in COLUMNS},
     )
-    files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
+    files: ClassVar[tuple[RemoteFile, ...]] = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
 
     def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Read the data file of the archive.

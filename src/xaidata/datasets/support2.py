@@ -13,7 +13,7 @@ from __future__ import annotations
 
 __all__ = ["Support2Dataset"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import polars as pl
 
@@ -112,7 +112,7 @@ class Support2Dataset(BaseDataset):
         ```
     """
 
-    info = DatasetInfo(
+    info: ClassVar[DatasetInfo] = DatasetInfo(
         name="support2",
         source="https://archive.ics.uci.edu/dataset/880/support2",
         license=(
@@ -253,7 +253,7 @@ class Support2Dataset(BaseDataset):
             "adlsc": _numerical("Imputed activities of daily living, calibrated to a surrogate."),
         },
     )
-    files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
+    files: ClassVar[tuple[RemoteFile, ...]] = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
 
     def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Read the CSV file.
