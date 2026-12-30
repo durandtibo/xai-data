@@ -227,7 +227,7 @@ One branch and one pull request per step (`CLAUDE.md`). Each step updates the do
 | 1    | `bugfix/summary-without-codes`  | §4.1            | F1       | yes      | #206 |
 | 2    | `bugfix/check-names-and-seeds`  | §4.2, arguments | F2, F3   | yes      | #207 |
 | 3    | `docs/specify-ordinal-levels`   | §4.2, levels    | F4       | no       | #208 |
-| 4    | `feat/export-check-frame`       | §4.3            | F5       | no       |     |
+| 4    | `feat/export-check-frame`       | §4.3            | F5       | no       | #209 |
 | 5    | `docs/write-dataset-facts-once` | §4.4            | F6       | no       |     |
 
 The steps are independent. Step 1 comes first: it fixes a result that can mislead without any
