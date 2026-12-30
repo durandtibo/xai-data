@@ -78,11 +78,11 @@ name:
 
 ```
 
-`format_summary` gives a summary of a dataset: its size, number of duplicated rows, targets, tasks, license and source and, for each
-column, its types, its numbers of nulls, of missing values (nulls and codes) and of distinct values,
-the range of the numbers and dates, and the mean and standard deviation of the numerical columns.
-The distinct values, the range, the mean and the standard deviation leave out the missing values,
-codes included:
+`format_summary` gives a summary of a dataset: its size, number of duplicated rows, targets, tasks,
+license and source and, for each column, its types, its numbers of nulls, of missing values (nulls
+and codes) and of distinct values, the range of the numbers and dates, and the mean and standard
+deviation of the numerical columns. The distinct values, the range, the mean and the standard
+deviation leave out the missing values, codes included:
 
 ```pycon
 >>> from xaidata.display import format_summary
@@ -104,8 +104,9 @@ anything:
 
 Every `format_*` function has a `print_*` twin, which shows the same values and notes with colors
 and tables. A function that is given the wrong object, such as a name instead of a `DatasetInfo`,
-raises a `TypeError` that says what to give. They need [`rich`](https://github.com/Textualize/rich), which `pip install xaidata[rich]`
-installs, and write to the current console of `rich`, or to the one given by `console`:
+raises a `TypeError` that says what to give. They need [`rich`](https://github.com/Textualize/rich),
+which `pip install xaidata[rich]` installs, and write to the current console of `rich`, or to the
+one given by `console`:
 
 ```pycon
 >>> from xaidata.display import print_catalog, print_overview, print_summary
@@ -280,8 +281,8 @@ No license is declared by the authors, which does not mean that the data is free
 redistribute: check the terms of FICO.
 
 The features use the special values -7 (condition not met), -8 (no usable trade or inquiry) and -9
-(no bureau record) to say why a value is not available. They are the `missing_codes` of the columns, and
-[`replace_missing_values`](raw_data.md#missing-values) replaces them by nulls in a new frame:
+(no bureau record) to say why a value is not available. They are the `missing_codes` of the columns,
+and [`replace_missing_values`](raw_data.md#missing-values) replaces them by nulls in a new frame:
 
 ```pycon
 >>> from xaidata.core import replace_missing_values
@@ -319,7 +320,7 @@ imputed one where it is missing.
 No license was seen on the page of UCI. The
 [page of Vanderbilt Biostatistics](https://hbiostat.org/data/) gives the permission to use its
 datasets, and asks to reference the original paper and to note "Data obtained from
-http://hbiostat.org/data courtesy of the Vanderbilt University Department of Biostatistics."
+<http://hbiostat.org/data> courtesy of the Vanderbilt University Department of Biostatistics."
 
 ## Wine Quality
 

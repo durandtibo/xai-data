@@ -75,5 +75,6 @@ uv sync
 ```
 
 This installs the package and the `dev` dependency group, which the
-[examples](https://github.com/durandtibo/xai-tabular-data/tree/main/examples) need. To contribute, see the
-[contributing guidelines](https://github.com/durandtibo/xai-tabular-data/blob/main/CONTRIBUTING.md).
+[examples](https://github.com/durandtibo/xai-tabular-data/tree/main/examples) need. To contribute,
+see the [contributing
+guidelines](https://github.com/durandtibo/xai-tabular-data/blob/main/CONTRIBUTING.md).

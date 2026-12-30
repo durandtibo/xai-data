@@ -17,16 +17,17 @@ Each dataset is a `BaseDataset` with these methods:
 
 ## Adding a dataset
 
-To add a dataset, derive from `BaseDataset`, set `info` and `files` (at least one file), and implement `read`, which
-builds the frame from the downloaded files. `xaidata.utils.csv.read_csv` reads a delimited
-file, or its content in `bytes`, with the types of a schema. It has options for a file without
-header (`has_header=False`, the schema then gives the columns in their order), for another
-`separator` and for a text that means a missing value (`null_values`). `info` declares every column of the frame, with
-its [column type](raw_data.md#column-types-and-tasks). A `categorical` or `ordinal` column that is not `redundant` needs
-`levels` (a `pl.Enum` has them), written from the lowest to the highest for an `ordinal` column, and a binary target a `positive_class`. For a column with a large
-vocabulary, use a `pl.Enum` or the type `mixed`. The name has lowercase letters, digits and underscores, the `filename` of a `RemoteFile`
-is a file name without directory, the files of a dataset have different names and `sha256` is 64
-hexadecimal characters:
+To add a dataset, derive from `BaseDataset`, set `info` and `files` (at least one file), and
+implement `read`, which builds the frame from the downloaded files. `xaidata.utils.csv.read_csv`
+reads a delimited file, or its content in `bytes`, with the types of a schema. It has options for a
+file without header (`has_header=False`, the schema then gives the columns in their order), for
+another `separator` and for a text that means a missing value (`null_values`). `info` declares every
+column of the frame, with its [column type](raw_data.md#column-types-and-tasks). A `categorical` or
+`ordinal` column that is not `redundant` needs `levels` (a `pl.Enum` has them), written from the
+lowest to the highest for an `ordinal` column, and a binary target a `positive_class`. For a column
+with a large vocabulary, use a `pl.Enum` or the type `mixed`. The name has lowercase letters, digits
+and underscores, the `filename` of a `RemoteFile` is a file name without directory, the files of a
+dataset have different names and `sha256` is 64 hexadecimal characters:
 
 ```pycon
 >>> import polars as pl
@@ -53,10 +54,10 @@ hexadecimal characters:
 
 `info` is a `DatasetInfo`, `files` a tuple of `RemoteFile` (write `(file,)` for one file) and `read`
 returns a `pl.DataFrame`, not a `LazyFrame`: a `TypeError` says what was expected otherwise.
-`register_dataset` raises a `TypeError` for an object that is not a subclass of `BaseDataset` or that
-does not implement `read`. Once registered, the dataset is used by its name with `fetch_dataset`, listed by `list_datasets` and
-part of the
-catalog of `format_catalog()`, for as long as the process runs.
+`register_dataset` raises a `TypeError` for an object that is not a subclass of `BaseDataset` or
+that does not implement `read`. Once registered, the dataset is used by its name with
+`fetch_dataset`, listed by `list_datasets` and part of the catalog of `format_catalog()`, for as
+long as the process runs.
 
 The name of the Parquet file comes from `name`, `version` and the digests of `files`, not from the
 class. So after `register_dataset(cls, exist_ok=True)`, a class that replaces another one with the

@@ -22,8 +22,8 @@ It has three deliberate exceptions, where another property wins:
 - **Codes of missing values stay in the frame** (-7, -8 and -9 of FICO HELOC look like numbers),
   because the values are the ones of the source. `replace_missing_values` replaces them.
 
-`format_summary` is an explicit request to describe the data: it gives ranges, means and target counts, so
-it is not covered by this property. It is kept wherever you send it.
+`format_summary` is an explicit request to describe the data: it gives ranges, means and target
+counts, so it is not covered by this property. It is kept wherever you send it.
 
 ## The data
 
