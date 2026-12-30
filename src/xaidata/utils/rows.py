@@ -1,4 +1,5 @@
-r"""Contain the function that sorts the rows of a ``polars`` DataFrame."""
+r"""Contain the function that sorts the rows of a ``polars``
+DataFrame."""
 
 from __future__ import annotations
 

@@ -2,9 +2,9 @@ r"""Contain the display of the overview and of the summary of a dataset,
 of the catalog of the datasets and of the report of the checks, with
 ``rich``.
 
-Each display is a panel with a bold title, its fields, its tables and its
-notes, written from the same description as the plain text. The labels,
-the headers and the tones are colored.
+Each display is a panel with a bold title, its fields, its tables and
+its notes, written from the same description as the plain text. The
+labels, the headers and the tones are colored.
 
 ``rich`` is an optional dependency: the functions of this module raise a
 ``MissingPackageError`` if it is not installed.

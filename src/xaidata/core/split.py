@@ -1,5 +1,4 @@
-r"""Contain the functions to shuffle and split the rows of a
-dataset."""
+r"""Contain the functions to shuffle and split the rows of a dataset."""
 
 from __future__ import annotations
 

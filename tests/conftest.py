@@ -39,7 +39,8 @@ def _isolate_data_dir(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 
 
 def _read_nothing(self: BaseDataset, paths: object) -> None:
-    r"""Stand for the ``read`` of a dataset whose frame is never built."""
+    r"""Stand for the ``read`` of a dataset whose frame is never
+    built."""
 
 
 @pytest.fixture
