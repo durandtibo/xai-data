@@ -99,7 +99,7 @@ def test_make_summary_report() -> None:
             *make_cells("x", "Int64", "numerical"),
             Cell("1", "notice"),
             Cell("2", "notice"),
-            *make_cells("2", "-9", "3", "3", "0"),
+            *make_cells("1", "3", "3", "3", "0"),
         ),
         make_cells("y", "Int64", "categorical", "0", "0", "2", "0", "1", "", ""),
     )
@@ -113,6 +113,39 @@ def test_make_summary_report() -> None:
         ),
         tables=(Table(SUMMARY_HEADERS, rows, right=SUMMARY_NUMBERS),),
         notes=(WARNING,),
+    )
+
+
+def test_make_summary_report_column_with_a_code() -> None:
+    info = DatasetInfo(
+        license="CC0",
+        name="toy",
+        columns={"x": Column(pl.Int64, "numerical", missing_codes=(-9,))},
+    )
+    report = make_summary_report(RawData(pl.DataFrame({"x": [-9, -9, 2, 4, None]}), info))
+    assert report.tables[0].rows == (
+        (
+            *make_cells("x", "Int64", "numerical"),
+            Cell("1", "notice"),
+            Cell("3", "notice"),
+            *make_cells("2", "2", "4", "3", "1.41421"),
+        ),
+    )
+
+
+def test_make_summary_report_column_with_only_codes() -> None:
+    info = DatasetInfo(
+        license="CC0",
+        name="toy",
+        columns={"x": Column(pl.Int64, "numerical", missing_codes=(-9, -8))},
+    )
+    report = make_summary_report(RawData(pl.DataFrame({"x": [-9, -8]}), info))
+    assert report.tables[0].rows == (
+        (
+            *make_cells("x", "Int64", "numerical", "0"),
+            Cell("2", "notice"),
+            *make_cells("0", "", "", "", ""),
+        ),
     )
 
 
