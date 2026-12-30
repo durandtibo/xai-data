@@ -1,16 +1,11 @@
 r"""Contain the Covertype dataset.
 
-It has cartographic variables of 30 x 30 meter cells of the Roosevelt
-National Forest (Colorado) and their forest cover type. It is used to
-evaluate NAM-like models, for example by NBM and GRAND-SLAMIN. It is
-downloaded from the UCI Machine Learning Repository
-(https://archive.ics.uci.edu/dataset/31/covertype), which declares the
-license CC BY 4.0. The file ``covtype.info`` of the archive describes the
-columns.
-
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
 use case.
+
+References:
+- UCI: https://archive.ics.uci.edu/dataset/31/covertype
 """
 
 from __future__ import annotations
@@ -109,12 +104,18 @@ COLUMNS = (*MEASURES, *INDICATORS, TARGET_NAME)
 class CovertypeDataset(BaseDataset):
     r"""The Covertype dataset of UCI.
 
-    It has 581012 cells and 54 integer features: 10 quantitative ones,
-    4 binary columns of the wilderness area and 40 binary columns of the
-    soil type. The target ``Cover_Type`` is one of 7 cover types: 1
-    spruce/fir, 2 lodgepole pine, 3 ponderosa pine, 4 cottonwood/willow,
-    5 aspen, 6 douglas-fir and 7 krummholz. The file has no header, so
-    the names of the columns follow ``covtype.info``.
+    It has cartographic variables of 30 x 30 meter cells of the
+    Roosevelt National Forest (Colorado), and is used to evaluate
+    NAM-like models, for example by NBM and GRAND-SLAMIN. It is
+    downloaded from the UCI Machine Learning Repository, which declares
+    the license CC BY 4.0.
+
+    The features are integers: quantitative ones, and binary columns of
+    the wilderness area and of the soil type. The target ``Cover_Type``
+    is a forest cover type: 1 spruce/fir, 2 lodgepole pine, 3 ponderosa
+    pine, 4 cottonwood/willow, 5 aspen, 6 douglas-fir and 7 krummholz.
+    The file has no header, so the names and descriptions of the columns
+    follow the file ``covtype.info`` of the archive.
 
     No row is filtered and no column is removed. The rows are sorted by
     all the columns, see ``RawData``, not in the order of the file.

@@ -1,16 +1,11 @@
 r"""Contain the Bank Marketing dataset.
 
-It has the phone calls of the marketing campaigns of a Portuguese bank,
-and whether the client subscribed a term deposit. It is used to evaluate
-NAM-like models, for example by GAMI-Net. It is downloaded from the UCI
-Machine Learning Repository
-(https://archive.ics.uci.edu/dataset/222/bank+marketing), which declares
-the license CC BY 4.0. The descriptions of the columns follow the file
-``bank-names.txt`` of the archive.
-
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
 use case.
+
+References:
+- UCI: https://archive.ics.uci.edu/dataset/222/bank+marketing
 """
 
 from __future__ import annotations
@@ -59,9 +54,13 @@ YES_NO = ("no", "yes")
 class BankMarketingDataset(BaseDataset):
     r"""The Bank Marketing dataset of UCI.
 
-    It has the 45211 rows and 17 columns of ``bank-full.csv``. The target
-    ``y`` is ``yes``, the positive class, if the client subscribed a term
-    deposit, and ``no`` otherwise.
+    It has the phone calls of the marketing campaigns of a Portuguese
+    bank, and is used to evaluate NAM-like models, for example by
+    GAMI-Net. It is the file ``bank-full.csv``, downloaded from the UCI
+    Machine Learning Repository, which declares the license CC BY 4.0.
+    The descriptions of the columns follow the file ``bank-names.txt``
+    of the archive. The target ``y`` is ``yes``, the positive class, if
+    the client subscribed a term deposit, and ``no`` otherwise.
 
     ``duration``, the length of the call, is only known after the call,
     so it has the ``leakage`` role. ``job``, ``education``, ``contact``

@@ -1,17 +1,13 @@
 r"""Contain the California Housing dataset.
 
-It has the block groups of the 1990 California census of Pace and Barry,
-Sparse Spatial Autoregressions (1997). It is used to evaluate NAMs, for
-example by Agarwal et al. (
-https://arxiv.org/pdf/2004.13912).
-It is downloaded from the archive that scikit-learn uses, and derived as
-scikit-learn does (see ``URL``). The descriptions of the columns follow
-the ones of scikit-learn
-(https://github.com/scikit-learn/scikit-learn/blob/main/sklearn/datasets/descr/california_housing.rst).
-
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
 use case.
+
+References:
+- scikit-learn: https://scikit-learn.org/stable/datasets/real_world.html#california-housing-dataset
+- Descriptions of the columns: https://github.com/scikit-learn/scikit-learn/blob/main/sklearn/datasets/descr/california_housing.rst
+- Agarwal et al.: https://arxiv.org/pdf/2004.13912
 """
 
 from __future__ import annotations
@@ -66,14 +62,21 @@ DESCRIPTIONS = {
 class CaliforniaHousingDataset(BaseDataset):
     r"""The California Housing dataset.
 
-    It has 20640 block groups and 8 numerical features: ``MedInc``,
-    ``HouseAge``, ``AveRooms``, ``AveBedrms``, ``Population``,
-    ``AveOccup``, ``Latitude`` and ``Longitude``. The target
-    ``MedHouseVal`` is the median house value, in units of 100,000
-    dollars. The columns are the ones of scikit-learn, which derives
-    some features from the census values (for example the average
-    number of rooms per household). The rows are sorted by all the
-    columns, see ``RawData``, not in the order of the file.
+    It has the block groups of the 1990 California census of Pace and
+    Barry, Sparse Spatial Autoregressions (1997), and is used to
+    evaluate NAMs, for example by Agarwal et al. It is downloaded from
+    the archive that scikit-learn uses, and derived as scikit-learn does
+    (see ``URL``). The descriptions of the columns follow the ones of
+    scikit-learn.
+
+    The features are numerical: ``MedInc``, ``HouseAge``, ``AveRooms``,
+    ``AveBedrms``, ``Population``, ``AveOccup``, ``Latitude`` and
+    ``Longitude``. The target ``MedHouseVal`` is the median house value,
+    in units of 100,000 dollars. The columns are the ones of
+    scikit-learn, which derives some features from the census values
+    (for example the average number of rooms per household). The rows
+    are sorted by all the columns, see ``RawData``, not in the order of
+    the file.
 
     The license and the other information given here may be inaccurate
     or out of date: check the original source, and that its terms allow

@@ -143,10 +143,8 @@ it adds to what is left out, so it cannot bring the leaking columns back:
 
 ```pycon
 >>> raw = fetch_dataset("compas")  # doctest: +SKIP
->>> len(raw.feature_names())  # doctest: +SKIP
-12
->>> len(raw.feature_names(include_leakage=True))  # doctest: +SKIP
-20
+>>> features = raw.feature_names()  # doctest: +SKIP
+>>> with_leakage = raw.feature_names(include_leakage=True)  # doctest: +SKIP
 >>> features = raw.feature_names(exclude_roles=("sensitive",))  # doctest: +SKIP
 >>> [name for name, c in raw.info.columns.items() if "sensitive" in c.roles]  # doctest: +SKIP
 
@@ -195,14 +193,14 @@ then slices them in parts of the given sizes. Give a `seed` to get the same spli
 
 ```
 
-This split is not stratified, which matters for a rare class: only 492 of the 284807 transactions of
-Credit Card Fraud are frauds.
+This split is not stratified, which matters for a rare class, such as the frauds of Credit Card
+Fraud.
 
-Some datasets have duplicated rows, which are values of their source: Credit Card Fraud has 1,081
-copies and FICO HELOC 587, and `format_summary` counts them. A random split can put copies of a row in
-both the train and the test sets, so the test error is then measured partly on rows seen in
-training. Nothing is removed by default, because papers report results on all the rows. Drop the
-copies before the split if this matters for your experiment:
+Some datasets have duplicated rows, which are values of their source, such as Credit Card Fraud and
+FICO HELOC, and `format_summary` counts them. A random split can put copies of a row in both the
+train and the test sets, so the test error is then measured partly on rows seen in training. Nothing
+is removed by default, because papers report results on all the rows. Drop the copies before the
+split if this matters for your experiment:
 
 ```pycon
 >>> frame = raw.frame.unique(maintain_order=True)  # doctest: +SKIP

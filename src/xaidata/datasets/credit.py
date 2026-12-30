@@ -1,18 +1,12 @@
 r"""Contain the Credit Card Fraud dataset.
 
-It has the card transactions of European cardholders collected by the
-Machine Learning Group of ULB
-(https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud). It is used
-to evaluate NAMs, for example by Agarwal et al.
-(https://arxiv.org/pdf/2004.13912), whose reference code keeps the
-``Time`` column. The file is downloaded from the copy that TensorFlow
-hosts for its tutorials. The OpenML copy (dataset 1597) has the same
-rows, ``Time`` included, with ``Class`` as a category of texts. The
-descriptions of the columns follow the ones of the page of the source.
-
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
 use case.
+
+References:
+- ULB: https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud
+- Agarwal et al.: https://arxiv.org/pdf/2004.13912
 """
 
 from __future__ import annotations
@@ -49,13 +43,22 @@ DESCRIPTIONS = {
 class CreditCardFraudDataset(BaseDataset):
     r"""The Credit Card Fraud dataset.
 
-    It has 284807 transactions, 492 of which are frauds. The 30
-    features are ``Time``, the seconds since the first transaction,
-    ``V1`` to ``V28``, the principal components of confidential
-    features, and ``Amount``. The target ``Class`` is 1 for a fraud and
-    0 otherwise. The rows are sorted by all the columns, see
-    ``RawData``: the first column is ``Amount``. The download is about
-    150 MB.
+    It has the card transactions of European cardholders collected by
+    the Machine Learning Group of ULB, and is used to evaluate NAMs, for
+    example by Agarwal et al., whose reference code keeps the ``Time``
+    column. The file is downloaded from the copy that TensorFlow hosts
+    for its tutorials. The OpenML copy (dataset 1597) has the same rows,
+    ``Time`` included, with ``Class`` as a category of texts. The
+    descriptions of the columns follow the ones of the page of the
+    source. The data is under the Open Database License 1.0 and its
+    contents under the Database Contents License 1.0.
+
+    Few transactions are frauds. The features are ``Time``, the seconds
+    since the first transaction, ``V1`` to ``V28``, the principal
+    components of confidential features, and ``Amount``. The target
+    ``Class`` is 1 for a fraud and 0 otherwise. The rows are sorted by
+    all the columns, see ``RawData``: the first column is ``Amount``.
+    The download is about 150 MB.
 
     The license and the other information given here may be inaccurate
     or out of date: check the original source, and that its terms allow

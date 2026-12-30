@@ -1,15 +1,11 @@
 r"""Contain the Abalone dataset.
 
-It has physical measurements of abalones and their number of rings, which
-gives their age. It is used to evaluate NAM-like models, for example by
-NAMLSS and NAMformer. It is downloaded from the UCI Machine Learning
-Repository (https://archive.ics.uci.edu/dataset/1/abalone), which
-declares the license CC BY 4.0. The descriptions of the columns follow
-the file ``abalone.names`` of the archive.
-
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
 use case.
+
+References:
+- UCI: https://archive.ics.uci.edu/dataset/1/abalone
 """
 
 from __future__ import annotations
@@ -52,11 +48,16 @@ COLUMNS = ("Sex", *MEASURES, TARGET_NAME)
 class AbaloneDataset(BaseDataset):
     r"""The Abalone dataset of UCI.
 
-    It has 4177 abalones and 8 features: ``Sex`` (``F``, ``M`` or ``I``
-    for infant) and 7 measurements, which the source divided by 200. The
-    target ``Rings`` is the number of rings: adding 1.5 gives the age in
-    years. The file has no header, so the names of the columns follow
+    It has physical measurements of abalones, and is used to evaluate
+    NAM-like models, for example by NAMLSS and NAMformer. The features
+    are ``Sex`` (``F``, ``M`` or ``I`` for infant) and measurements,
+    which the source divided by 200. The target ``Rings`` is the number
+    of rings: adding 1.5 gives the age in years. The file has no header,
+    so the names and descriptions of the columns follow
     ``abalone.names``.
+
+    It is downloaded from the UCI Machine Learning Repository, which
+    declares the license CC BY 4.0.
 
     No row is filtered and no column is removed. The rows are sorted by
     all the columns, see ``RawData``, not in the order of the file.

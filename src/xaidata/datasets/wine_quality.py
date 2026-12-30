@@ -1,15 +1,11 @@
 r"""Contain the Wine Quality dataset.
 
-It has physicochemical tests of red and white Portuguese "Vinho Verde"
-wines and their quality score. It is used to evaluate NAM-like models,
-for example by NODE-GAM and SIAN. It is downloaded from the UCI Machine
-Learning Repository
-(https://archive.ics.uci.edu/dataset/186/wine+quality), which declares
-the license CC BY 4.0.
-
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
 use case.
+
+References:
+- UCI: https://archive.ics.uci.edu/dataset/186/wine+quality
 """
 
 from __future__ import annotations
@@ -55,12 +51,15 @@ MEASURES = (
 class WineQualityDataset(BaseDataset):
     r"""The Wine Quality dataset of UCI.
 
-    It has 6497 wines: 1599 red and 4898 white ones. The source has one
-    file for each color, and the column ``color``, which ``xaidata``
-    adds, says which file a row comes from. Many papers use the white
-    wines only: filter the rows where ``color`` is ``white``. The target
-    ``quality`` is a score given by wine experts, between 0 and 10, and
-    its task is ordinal regression.
+    It has physicochemical tests of red and white Portuguese "Vinho
+    Verde" wines and their quality score, and is used to evaluate
+    NAM-like models, for example by NODE-GAM and SIAN. It is downloaded
+    from the UCI Machine Learning Repository, which declares the license
+    CC BY 4.0. The source has one file for each color, and the column
+    ``color``, which ``xaidata`` adds, says which file a row comes from.
+    Many papers use the white wines only: filter the rows where
+    ``color`` is ``white``. The target ``quality`` is a score given by
+    wine experts, between 0 and 10, and its task is ordinal regression.
 
     No row is filtered and no column is removed, so duplicated rows are
     kept. The rows are sorted by all the columns, see ``RawData``.
