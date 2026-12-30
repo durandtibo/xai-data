@@ -173,7 +173,8 @@ def format_catalog(names: Iterable[str] | None = None) -> str:
         The catalog, on several lines.
 
     Raises:
-        TypeError: if ``names`` is a ``str`` or is not an iterable.
+        TypeError: if ``names`` is a ``str`` or is not an iterable, or
+            if a name is not a ``str``.
         ValueError: if a name is unknown.
 
     Example:
@@ -204,7 +205,8 @@ def format_status(names: Iterable[str] | None = None, *, data_dir: Path | str | 
         The status, on several lines.
 
     Raises:
-        TypeError: if ``names`` is a ``str`` or is not an iterable.
+        TypeError: if ``names`` is a ``str`` or is not an iterable, or
+            if a name is not a ``str``.
         ValueError: if a name is unknown, if ``data_dir`` is ``None``
             and ``XAI_DATA_DIR`` is not defined, or if ``data_dir`` is
             not a valid directory, see ``get_data_dir``.

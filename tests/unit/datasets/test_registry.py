@@ -237,6 +237,12 @@ def test_resolve_names_unknown() -> None:
         resolve_names(["compas", "unknown"])
 
 
+@pytest.mark.parametrize("name", [["compas"], {"compas": 1}, 1, None])
+def test_resolve_names_name_not_a_str(name: Any) -> None:
+    with pytest.raises(TypeError, match=r"name must be an instance of str"):
+        resolve_names(["compas", name])
+
+
 #######################################
 #     Tests for download_datasets     #
 #######################################

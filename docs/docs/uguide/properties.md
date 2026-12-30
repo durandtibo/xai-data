@@ -31,7 +31,7 @@ it is not covered by this property. It is kept wherever you send it.
 | --------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------- |
 | Raw                   | The values are the ones of the source. A derived column exists only if it is what the dataset is known as.       | `read`, the pinned fingerprints |
 | Canonical order       | The columns of a `RawData` are sorted by name and its rows by all the columns. The order of the source is not kept. | `RawData`                       |
-| Reproducible shuffle  | With a seed, the same data and seed give the same order. Without one, the order is random.                       | `shuffle_rows`                  |
+| Reproducible shuffle  | The same data and seed give the same order. Without a seed, the order is random. Two seeds are never silently the same seed. | `shuffle_rows`                  |
 | One name, one frame   | A dataset name and version give one frame. No option of a dataset changes it: a variant is another dataset.      | cache name, `BaseDataset`       |
 | Pinned                | Every downloaded file, of the package, of a user's dataset or of a test, is checked against a SHA-256 digest.    | `RemoteFile`, `download_file`   |
 | Cross-checked sources | When a dataset has a second independent source, a weekly test says if both still give the same data.             | `tests/downloads/`              |

@@ -214,7 +214,8 @@ def resolve_names(names: Iterable[str] | None = None) -> tuple[str, ...]:
             registered ones are sorted.
 
     Raises:
-        TypeError: if ``names`` is a ``str`` or is not an iterable.
+        TypeError: if ``names`` is a ``str`` or is not an iterable, or
+            if a name is not a ``str``.
         ValueError: if a name is unknown.
 
     Example:
@@ -231,6 +232,11 @@ def resolve_names(names: Iterable[str] | None = None) -> tuple[str, ...]:
         msg = f"names must be several names, not a str: use [{names!r}]"
         raise TypeError(msg)
     validate_isinstance(names, Iterable, name="names")
+    # A generator can be read only once.
+    names = tuple(names)
+    # Before the names are hashed, which a list, for example, cannot be.
+    for name in names:
+        validate_isinstance(name, str, name="name")
     names = tuple(dict.fromkeys(names))
     for name in names:
         validate_in(name, list_datasets(), name="name")

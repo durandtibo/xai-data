@@ -18,15 +18,16 @@ def shuffle_rows(frame: pl.DataFrame, *, seed: int | None = None) -> pl.DataFram
     The same frame and seed give the same order. Without a seed, the
     order is random and not reproducible. With a seed, the order comes from
     ``random.Random(seed).random()``, whose sequence Python guarantees
-    to keep, not from ``polars``, whose generator can change. A seed and
-    its opposite give the same order. The result depends on the order of
-    the rows of ``frame``, which is the canonical one for the frame of a
+    to keep, not from ``polars``, whose generator can change. A negative
+    seed is refused, because ``random.Random`` gives the same order for
+    a seed and its opposite. The result depends on the order of the rows
+    of ``frame``, which is the canonical one for the frame of a
     ``RawData``.
 
     Args:
         frame: The frame to shuffle, which is not changed.
-        seed: The seed of the order. ``None`` gives a random order, so
-            give a seed for a result that must be reproduced.
+        seed: The seed of the order, 0 or more. ``None`` gives a random
+            order, so give a seed for a result that must be reproduced.
 
     Returns:
         A new frame with the shuffled rows. It is a frame, not a
@@ -37,6 +38,7 @@ def shuffle_rows(frame: pl.DataFrame, *, seed: int | None = None) -> pl.DataFram
             ``RawData`` (give its ``frame``) or a ``pl.LazyFrame``
             (collect it), or if ``seed`` is neither an ``int`` nor
             ``None``. A ``bool`` is refused.
+        ValueError: if ``seed`` is negative.
 
     Example:
         ```pycon
@@ -50,6 +52,7 @@ def shuffle_rows(frame: pl.DataFrame, *, seed: int | None = None) -> pl.DataFram
     validate_isinstance(frame, pl.DataFrame, name="frame")
     if seed is not None:
         validate_int(seed, name="seed")
+        validate_ge(seed, 0, name="seed")
     # S311 is silenced: the generator must be reproducible, nothing here needs to be secret.
     rng = random.Random(seed)  # noqa: S311
     keys = pl.Series([rng.random() for _ in range(frame.height)], dtype=pl.Float64)
@@ -81,8 +84,8 @@ def split_frame(
             (collect it), if ``sizes`` is not an iterable, if a size is
             not an ``int``, or if ``seed`` is neither an ``int`` nor
             ``None``. A ``bool`` is refused.
-        ValueError: if a size is negative or the sizes do not sum to
-            the number of rows.
+        ValueError: if a size or ``seed`` is negative, or if the sizes
+            do not sum to the number of rows.
 
     Example:
         ```pycon

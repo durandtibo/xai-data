@@ -25,7 +25,7 @@ dataset.
 :warning: A sorted frame can be ordered by its target, so shuffle it before taking a split or a
 batch in order. For example, the rows of California Housing are sorted by `AveBedrms`.
 
-`xaidata.core.shuffle_rows` shuffles the rows of a frame. The `seed` is an optional integer: the same
+`xaidata.core.shuffle_rows` shuffles the rows of a frame. The `seed` is an optional integer, 0 or more: the same
 frame and seed give the same order, and without a seed the order is random. Give a seed for a result
 that must be reproduced. It takes a `pl.DataFrame`, such as `raw.frame`, not a `RawData`, and it returns a frame, not a
 `RawData`, which would sort it again:
