@@ -87,7 +87,7 @@ it is not covered by this property. It is kept wherever you send it.
 | Logged steps           | Downloads, the cache and loading are logged, without data values or secrets of a URL.               | `download_file`, `BaseDataset`              |
 | Configurable directory | The data directory is the argument, else `XAI_DATA_DIR`. There is no default.                       | `get_data_dir`                              |
 | Light                  | Only `xaidata.display` imports an optional library, and a plain install loads every dataset.        | lazy imports, package checks                |
-| Discoverable           | What is needed to load, describe and split a dataset is in `xaidata.datasets`, `core` and `display`. | the exports                                 |
+| Discoverable           | What is needed to load, describe, check and split a dataset is exported by `datasets`, `core` and `display`. | the exports                                 |
 | Extensible             | A new dataset is one class with `info`, `files` and `read`. It gets the checks and displays for free. | `BaseDataset`, the registry                 |
 | Shared reading         | A delimited file is read by one function. A `read` has only what is particular to its source.       | `xaidata.utils.csv.read_csv`                |
 | Documented once        | A fact of the documentation is written in one place, and a table of datasets gives what they declare. | the guides, an integration test             |

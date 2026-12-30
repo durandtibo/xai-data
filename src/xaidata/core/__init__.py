@@ -16,6 +16,7 @@ __all__ = [
     "RawData",
     "RemoteFile",
     "TaskType",
+    "check_frame",
     "get_data_dir",
     "replace_missing_values",
     "shuffle_rows",
@@ -23,7 +24,7 @@ __all__ = [
 ]
 
 from xaidata.core.base import BaseDataset, RemoteFile
-from xaidata.core.check import CheckReport, CheckResult
+from xaidata.core.check import CheckReport, CheckResult, check_frame
 from xaidata.core.data_dir import get_data_dir
 from xaidata.core.info import (
     Column,

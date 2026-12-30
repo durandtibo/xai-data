@@ -156,8 +156,7 @@ def check_frame(frame: pl.DataFrame, info: DatasetInfo) -> CheckReport:
     Example:
         ```pycon
         >>> import polars as pl
-        >>> from xaidata.core import Column, DatasetInfo
-        >>> from xaidata.core.check import check_frame
+        >>> from xaidata.core import Column, DatasetInfo, check_frame
         >>> info = DatasetInfo(
         ...     name="toy", license="CC0 1.0", columns={"x": Column(pl.Int64, "numerical")}
         ... )
