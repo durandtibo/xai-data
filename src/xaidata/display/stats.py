@@ -373,7 +373,8 @@ def _format_type(column: Column) -> str:
 
 
 def _format_values(values: tuple[Any, ...]) -> str:
-    r"""Format declared values, such as levels or codes of missing values.
+    r"""Format declared values, such as levels or codes of missing
+    values.
 
     Args:
         values: The values.

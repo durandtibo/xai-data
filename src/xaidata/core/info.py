@@ -303,8 +303,8 @@ class Column:
         raise ValueError(msg)
 
     def _check_positive_class(self) -> None:
-        r"""Check that the positive class, if there is one, is one of
-        the levels, and a ``bool`` only for a boolean column.
+        r"""Check that the positive class, if there is one, is one of the
+        levels, and a ``bool`` only for a boolean column.
 
         Raises:
             ValueError: if the positive class is not one of the levels, or

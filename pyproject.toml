@@ -109,7 +109,7 @@ Issues = "https://github.com/durandtibo/xai-tabular-data/issues"
 
 [tool.codespell]
 skip = "*.lock,knowledge/*.md,./knowledge/*.md,./.git,./htmlcov,./docs/site,coverage.xml"
-ignore-words-list = "coo,ehr,intoto,nam,nams"
+ignore-words-list = "coo,ehr,intoto,nam,nams,pres"
 
 [tool.coverage.paths]
 source = ["src", "*/site-packages"]
