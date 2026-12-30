@@ -21,6 +21,7 @@ from coola.validation import (
     validate_not_empty,
     validate_range,
 )
+from polars.datatypes import DataTypeClass
 
 from xaidata.utils.dtype import describe_dtype, to_exact_dtype
 from xaidata.utils.mapping import FrozenDict
@@ -191,7 +192,7 @@ class Column:
     description: str | None = None
 
     def __post_init__(self) -> None:
-        validate_isinstance(self.dtype, (pl.DataType, pl.datatypes.DataTypeClass), name="dtype")
+        validate_isinstance(self.dtype, (pl.DataType, DataTypeClass), name="dtype")
         validate_isinstance(self.roles, tuple, name="roles")
         validate_isinstance(self.missing_codes, tuple, name="missing_codes")
         if self.levels is not None:

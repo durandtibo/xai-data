@@ -309,7 +309,7 @@ class AdultDataset(BaseDataset):
 
             ```
         """
-        schema = dict.fromkeys(COLUMNS, pl.String)
+        schema: dict[str, type[pl.String]] = dict.fromkeys(COLUMNS, pl.String)
         frames = [
             pl.read_csv(
                 read_zip_member(paths[FILENAME], member),
@@ -325,5 +325,5 @@ class AdultDataset(BaseDataset):
             .filter(~pl.all_horizontal(pl.all().is_null()))
             .with_columns(pl.all().str.strip_chars())
             .with_columns(pl.col(TARGET_NAME).str.strip_suffix("."))
-            .cast(dict(self.info.schema))
+            .cast(pl.Schema(self.info.schema))
         )

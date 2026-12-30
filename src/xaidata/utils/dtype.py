@@ -8,12 +8,13 @@ __all__ = ["describe_dtype", "describe_schema_differences", "to_exact_dtype"]
 from typing import TYPE_CHECKING
 
 import polars as pl
+from polars.datatypes import DataTypeClass
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
 
-def describe_dtype(dtype: pl.DataType | type[pl.DataType] | pl.datatypes.DataTypeClass) -> str:
+def describe_dtype(dtype: pl.DataType | type[pl.DataType] | DataTypeClass) -> str:
     r"""Describe a type without showing a value of the data.
 
     The categories of a ``pl.Enum`` can be values of the data, so they
@@ -53,7 +54,7 @@ def describe_dtype(dtype: pl.DataType | type[pl.DataType] | pl.datatypes.DataTyp
 
 
 def to_exact_dtype(
-    dtype: pl.DataType | type[pl.DataType] | pl.datatypes.DataTypeClass,
+    dtype: pl.DataType | type[pl.DataType] | DataTypeClass,
 ) -> pl.DataType:
     r"""Convert a type to an instance that matches one type only.
 
@@ -87,7 +88,7 @@ def to_exact_dtype(
 
         ```
     """
-    if isinstance(dtype, pl.datatypes.DataTypeClass):
+    if isinstance(dtype, DataTypeClass):
         if dtype in (pl.Enum, pl.List, pl.Array, pl.Struct):
             msg = (
                 f"pl.{dtype.__name__} needs parameters: give them, such as "
@@ -107,8 +108,8 @@ def to_exact_dtype(
 
 
 def describe_schema_differences(
-    schema: Mapping[str, pl.DataType | type[pl.DataType] | pl.datatypes.DataTypeClass],
-    expected: Mapping[str, pl.DataType | type[pl.DataType] | pl.datatypes.DataTypeClass],
+    schema: Mapping[str, pl.DataType | type[pl.DataType] | DataTypeClass],
+    expected: Mapping[str, pl.DataType | type[pl.DataType] | DataTypeClass],
 ) -> str:
     r"""Describe how a schema differs from the expected one.
 
