@@ -529,6 +529,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Properties
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../raw_data/" class="md-nav__link">
         
   
@@ -621,6 +649,17 @@
     <span class="md-ellipsis">
       
         Where the files are stored
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-status-of-the-datasets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The status of the datasets
       
     </span>
   </a>
@@ -962,6 +1001,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../refs/display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Display
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../refs/utils/" class="md-nav__link">
         
   
@@ -1055,6 +1122,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-status-of-the-datasets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The status of the datasets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#downloads" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1111,6 +1189,7 @@
 <h2 id="where-the-files-are-stored">Where the files are stored<a class="headerlink" href="#where-the-files-are-stored" title="Permanent link">&para;</a></h2>
 <p>The files are stored in the data directory, in one subdirectory per dataset, named after it. There
 is no default directory: set the argument <code>data_dir</code> or the environment variable <code>XAI_DATA_DIR</code>.
+Neither can be empty: the current directory is written <code>"."</code>.
 Otherwise, loading a dataset raises a <code>ValueError</code>. The argument has the priority over the
 environment variable. The examples of the guide that give no <code>data_dir</code> expect <code>XAI_DATA_DIR</code> to be
 defined.</p>
@@ -1126,7 +1205,27 @@ the datasets:</p>
 <p>It loads all the variables of the file in the environment. A variable that is already in the
 environment is kept, unless <code>override=True</code>. Give the path: without it, <code>load_dotenv</code> does not
 necessarily read the file of the current working directory.</p>
+<h2 id="the-status-of-the-datasets">The status of the datasets<a class="headerlink" href="#the-status-of-the-datasets" title="Permanent link">&para;</a></h2>
+<p><code>print_status</code> shows, for each dataset, if it is downloaded, the modification time of its Parquet file
+(in UTC), which is when the download was completed, the version and the size of this file and its
+path. It needs
+<a href="https://github.com/Textualize/rich"><code>rich</code></a>; <code>format_status</code> returns the same information as plain
+text:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">format_status</span><span class="p">,</span> <span class="n">print_status</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">print_status</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">text</span> <span class="o">=</span> <span class="n">format_status</span><span class="p">([</span><span class="s2">"compas"</span><span class="p">],</span> <span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data/xaidata"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
+</code></pre></div>
+<p>Nothing is downloaded or read, so a file shown as downloaded can be damaged, see <code>check</code>.</p>
 <h2 id="downloads">Downloads<a class="headerlink" href="#downloads" title="Permanent link">&para;</a></h2>
+<p><code>download_datasets</code> downloads several datasets at once, without loading them. Without names, it
+downloads all the registered datasets, including <code>credit_card_fraud</code> (about 150 MB). Check the
+license and terms of use of each one first.</p>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">download_datasets</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">download_datasets</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">download_datasets</span><span class="p">([</span><span class="s2">"compas"</span><span class="p">,</span> <span class="s2">"fico_heloc"</span><span class="p">],</span> <span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data/xaidata"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
+</code></pre></div>
+<p>A dataset already on the disk is skipped, unless <code>force=True</code>. The first error stops the downloads,
+and the datasets saved before it are kept.</p>
 <p>A file downloaded from a URL is
 checked against its SHA-256 digest, and <code>download=False</code> prevents any download. A download that
 fails for a temporary reason, such as a timeout or a server error, is tried again twice.</p>
@@ -1135,9 +1234,10 @@ fails for a temporary reason, such as a timeout or a server error, is tried agai
 <ul>
 <li>the URL and the destination of each download, and the size and duration of the saved file,</li>
 <li>whether a dataset is already in the cache or has to be built, and the path of its Parquet file,</li>
-<li>the reading, checking, saving and loading of the data, with its number of rows and columns,</li>
-<li>the output of <code>show</code>, <code>show_summary</code> and <code>show_overview</code>.</li>
+<li>the reading, checking, saving and loading of the data, with its number of rows and columns.</li>
 </ul>
+<p>The displays of <code>xaidata.display</code> are not logged: they return a <code>str</code>, which can be logged under the
+logger of your choice, for example <code>logger.info("\n%s", format_summary(raw))</code>.</p>
 <p>A failed download attempt that is tried again is logged at the <code>WARNING</code> level, so it is shown even
 if <code>logging</code> is not configured. The <code>DEBUG</code> level adds where the data directory comes from, the verified digests, the number of
 checks that passed and the registered datasets. The user information and the query of a URL, which
@@ -1153,6 +1253,9 @@ answered by an old Parquet file. <code>xaidata</code> deletes no file that an ea
 Parquet files can be removed by hand. The files of the source are downloaded in a
 temporary directory and deleted once converted, so a new version of the Parquet file of a dataset,
 or a damaged one, needs the network again.</p>
+<p>No other file is written. The modification time of the Parquet file is the download time that
+<code>download_time</code> and the status display give, so a copy that does not preserve times changes it. An
+earlier version of <code>xaidata</code> also wrote a JSON file of the same name, which can be removed by hand.</p>
 
 
 

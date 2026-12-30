@@ -11,7 +11,7 @@
         <link rel="canonical" href="https://durandtibo.github.io/xai-tabular-data/main/refs/utils/">
       
       
-        <link rel="prev" href="../datasets/">
+        <link rel="prev" href="../display/">
       
       
       
@@ -524,6 +524,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../uguide/properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Properties
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../uguide/raw_data/" class="md-nav__link">
         
   
@@ -866,6 +894,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Display
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -1057,6 +1113,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#xaidata.utils.dtype.to_exact_dtype" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        to_exact_dtype
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1103,32 +1170,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#xaidata.utils.rows.shuffle_rows" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        shuffle_rows
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#xaidata.utils.rows.sort_rows" class="md-nav__link">
     <span class="md-ellipsis">
       
         sort_rows
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#xaidata.utils.rows.split_frame" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        split_frame
       
     </span>
   </a>
@@ -1366,6 +1411,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#xaidata.utils.dtype.to_exact_dtype" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        to_exact_dtype
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1412,32 +1468,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#xaidata.utils.rows.shuffle_rows" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        shuffle_rows
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#xaidata.utils.rows.sort_rows" class="md-nav__link">
     <span class="md-ellipsis">
       
         sort_rows
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#xaidata.utils.rows.split_frame" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        split_frame
       
     </span>
   </a>
@@ -2170,7 +2204,8 @@ percent-encoded.</p>
 
     <div class="doc doc-contents first">
 
-        <p>Contain the descriptions of <code>polars</code> types and schemas.</p>
+        <p>Contain the conversion and the descriptions of <code>polars</code> types and
+schemas.</p>
 
 
 
@@ -2395,6 +2430,125 @@ order are the expected ones.</p>
 
 </div>
 
+<div class="doc doc-object doc-function">
+
+
+<h3 id="xaidata.utils.dtype.to_exact_dtype" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">xaidata.utils.dtype.to_exact_dtype</span>
+
+
+<a href="#xaidata.utils.dtype.to_exact_dtype" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">to_exact_dtype</span><span class="p">(</span>
+    <span class="n">dtype</span><span class="p">:</span> <span class="n"><span title="polars.DataType">DataType</span></span> <span class="o">|</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><span title="polars.DataType">DataType</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="polars.datatypes.DataTypeClass">DataTypeClass</span></span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="polars.DataType">DataType</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Convert a type to an instance that matches one type only.</p>
+<p>A class of <code>polars</code> is equal to all its instances, so
+<code>pl.Datetime</code> matches any time unit and time zone. A class without
+parameter to choose becomes its instance with the defaults of
+<code>polars</code>: <code>pl.Datetime</code> is in microseconds without time zone, and
+<code>pl.Decimal</code> has 38 digits and a scale of 0. The types inside a
+<code>pl.List</code>, a <code>pl.Array</code> or a <code>pl.Struct</code> are converted too.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>dtype</code>
+            </td>
+            <td>
+                  <code><span title="polars.DataType">DataType</span> | <span title="type">type</span>[<span title="polars.DataType">DataType</span>] | <span title="polars.datatypes.DataTypeClass">DataTypeClass</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The type.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="polars.DataType">DataType</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The instance. It is equal to <code>dtype</code> if <code>dtype</code> is already
+exact.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="TypeError">TypeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if <code>dtype</code>, or a type inside it, is <code>pl.Enum</code>,
+<code>pl.List</code>, <code>pl.Array</code> or <code>pl.Struct</code> without its
+parameters.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.utils.dtype</span><span class="w"> </span><span class="kn">import</span> <span class="n">to_exact_dtype</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">to_exact_dtype</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Datetime</span><span class="p">)</span>
+<span class="go">Datetime(time_unit='us', time_zone=None)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">to_exact_dtype</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">List</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Int64</span><span class="p">))</span>
+<span class="go">List(Int64)</span>
+</code></pre></div>
+</details>
+
+    </div>
+
+</div>
+
 
 
   </div>
@@ -2551,7 +2705,7 @@ its values are, and equal mappings have the same hash.</p>
 
     <div class="doc doc-contents first">
 
-        <p>Contain functions to order the rows of a <code>polars</code> DataFrame.</p>
+        <p>Contain the function that sorts the rows of a <code>polars</code> DataFrame.</p>
 
 
 
@@ -2572,112 +2726,6 @@ its values are, and equal mappings have the same hash.</p>
 
 
 
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="xaidata.utils.rows.shuffle_rows" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">xaidata.utils.rows.shuffle_rows</span>
-
-
-<a href="#xaidata.utils.rows.shuffle_rows" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">shuffle_rows</span><span class="p">(</span><span class="n">frame</span><span class="p">:</span> <span class="n"><span title="polars.DataFrame">DataFrame</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="polars.DataFrame">DataFrame</span></span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Shuffle the rows of a frame with a seed.</p>
-<p>The same frame and seed give the same order. The order comes from
-<code>random.Random(seed).random()</code>, whose sequence Python guarantees
-to keep, not from <code>polars</code>, whose generator can change. A seed and
-its opposite give the same order. The result depends on the order of
-the rows of <code>frame</code>, which is the canonical one for the frame of a
-<code>RawData</code>.</p>
-
-
-<p><span class="doc-section-title">Parameters:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-          <th>Default</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                <code>frame</code>
-            </td>
-            <td>
-                  <code><span title="polars.DataFrame">DataFrame</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The frame to shuffle, which is not changed.</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                <code>seed</code>
-            </td>
-            <td>
-                  <code><span title="int">int</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The seed of the order.</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="polars.DataFrame">DataFrame</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>A new frame with the shuffled rows. It is a frame, not a
-<code>RawData</code>, which would sort it again.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-<details class="example" open>
-  <summary>Example</summary>
-  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.utils.rows</span><span class="w"> </span><span class="kn">import</span> <span class="n">shuffle_rows</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">shuffle_rows</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"x"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">]}),</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)[</span><span class="s2">"x"</span><span class="p">]</span><span class="o">.</span><span class="n">to_list</span><span class="p">()</span>
-<span class="go">[2, 4, 3, 1, 5]</span>
-</code></pre></div>
-</details>
-
-    </div>
-
-</div>
 
 <div class="doc doc-object doc-function">
 
@@ -2784,153 +2832,6 @@ that cannot be sorted, such as <code>pl.Object</code>.</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.utils.rows</span><span class="w"> </span><span class="kn">import</span> <span class="n">sort_rows</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">sort_rows</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"x"</span><span class="p">:</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="kc">None</span><span class="p">],</span> <span class="s2">"y"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">]}))</span><span class="o">.</span><span class="n">rows</span><span class="p">()</span>
 <span class="go">[(None, 'c'), (1, 'b'), (2, 'a')]</span>
-</code></pre></div>
-</details>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="xaidata.utils.rows.split_frame" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">xaidata.utils.rows.split_frame</span>
-
-
-<a href="#xaidata.utils.rows.split_frame" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">split_frame</span><span class="p">(</span>
-    <span class="n">frame</span><span class="p">:</span> <span class="n"><span title="polars.DataFrame">DataFrame</span></span><span class="p">,</span> <span class="n">sizes</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="int">int</span></span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="n"><span title="int">int</span></span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="polars.DataFrame">DataFrame</span></span><span class="p">]</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Split a frame at random in parts of given sizes.</p>
-<p>The rows of a <code>RawData</code> are sorted, so they are shuffled with
-<code>shuffle_rows</code> before they are sliced.</p>
-
-
-<p><span class="doc-section-title">Parameters:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-          <th>Default</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                <code>frame</code>
-            </td>
-            <td>
-                  <code><span title="polars.DataFrame">DataFrame</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The frame to split, which is not changed.</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                <code>sizes</code>
-            </td>
-            <td>
-                  <code><span title="collections.abc.Sequence">Sequence</span>[<span title="int">int</span>]</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The number of rows of each part. They must sum to the
-number of rows of <code>frame</code>.</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                <code>seed</code>
-            </td>
-            <td>
-                  <code><span title="int">int</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The seed of the shuffle.</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="list">list</span>[<span title="polars.DataFrame">DataFrame</span>]</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The parts, in the order of <code>sizes</code>.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-<p><span class="doc-section-title">Raises:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="ValueError">ValueError</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>if a size is negative or the sizes do not sum to
-the number of rows.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-<details class="example" open>
-  <summary>Example</summary>
-  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.utils.rows</span><span class="w"> </span><span class="kn">import</span> <span class="n">split_frame</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">train</span><span class="p">,</span> <span class="n">val</span><span class="p">,</span> <span class="n">test</span> <span class="o">=</span> <span class="n">split_frame</span><span class="p">(</span>
-<span class="gp">... </span>    <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"x"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">]}),</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span>
-<span class="gp">... </span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="p">(</span><span class="n">train</span><span class="o">.</span><span class="n">height</span><span class="p">,</span> <span class="n">val</span><span class="o">.</span><span class="n">height</span><span class="p">,</span> <span class="n">test</span><span class="o">.</span><span class="n">height</span><span class="p">)</span>
-<span class="go">(3, 1, 1)</span>
 </code></pre></div>
 </details>
 

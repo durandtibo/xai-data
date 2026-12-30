@@ -2,50 +2,58 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://durandtibo.github.io/xai-tabular-data/main/</loc>
-         <lastmod>2026-12-29</lastmod>
+         <lastmod>2026-12-30</lastmod>
     </url>
     <url>
          <loc>https://durandtibo.github.io/xai-tabular-data/main/get_started/</loc>
-         <lastmod>2026-12-29</lastmod>
+         <lastmod>2026-12-30</lastmod>
     </url>
     <url>
          <loc>https://durandtibo.github.io/xai-tabular-data/main/dev/architecture/</loc>
-         <lastmod>2026-12-29</lastmod>
+         <lastmod>2026-12-30</lastmod>
     </url>
     <url>
          <loc>https://durandtibo.github.io/xai-tabular-data/main/refs/</loc>
-         <lastmod>2026-12-29</lastmod>
+         <lastmod>2026-12-30</lastmod>
     </url>
     <url>
          <loc>https://durandtibo.github.io/xai-tabular-data/main/refs/core/</loc>
-         <lastmod>2026-12-29</lastmod>
+         <lastmod>2026-12-30</lastmod>
     </url>
     <url>
          <loc>https://durandtibo.github.io/xai-tabular-data/main/refs/datasets/</loc>
-         <lastmod>2026-12-29</lastmod>
+         <lastmod>2026-12-30</lastmod>
+    </url>
+    <url>
+         <loc>https://durandtibo.github.io/xai-tabular-data/main/refs/display/</loc>
+         <lastmod>2026-12-30</lastmod>
     </url>
     <url>
          <loc>https://durandtibo.github.io/xai-tabular-data/main/refs/utils/</loc>
-         <lastmod>2026-12-29</lastmod>
+         <lastmod>2026-12-30</lastmod>
     </url>
     <url>
          <loc>https://durandtibo.github.io/xai-tabular-data/main/uguide/checking/</loc>
-         <lastmod>2026-12-29</lastmod>
+         <lastmod>2026-12-30</lastmod>
     </url>
     <url>
          <loc>https://durandtibo.github.io/xai-tabular-data/main/uguide/custom_datasets/</loc>
-         <lastmod>2026-12-29</lastmod>
+         <lastmod>2026-12-30</lastmod>
     </url>
     <url>
          <loc>https://durandtibo.github.io/xai-tabular-data/main/uguide/datasets/</loc>
-         <lastmod>2026-12-29</lastmod>
+         <lastmod>2026-12-30</lastmod>
+    </url>
+    <url>
+         <loc>https://durandtibo.github.io/xai-tabular-data/main/uguide/properties/</loc>
+         <lastmod>2026-12-30</lastmod>
     </url>
     <url>
          <loc>https://durandtibo.github.io/xai-tabular-data/main/uguide/raw_data/</loc>
-         <lastmod>2026-12-29</lastmod>
+         <lastmod>2026-12-30</lastmod>
     </url>
     <url>
          <loc>https://durandtibo.github.io/xai-tabular-data/main/uguide/storage/</loc>
-         <lastmod>2026-12-29</lastmod>
+         <lastmod>2026-12-30</lastmod>
     </url>
 </urlset>

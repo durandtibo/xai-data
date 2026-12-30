@@ -14,7 +14,7 @@
         <link rel="prev" href="../../get_started/">
       
       
-        <link rel="next" href="../raw_data/">
+        <link rel="next" href="../properties/">
       
       
         
@@ -561,85 +561,13 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#properties" class="md-nav__link">
+  <a href="#available-datasets" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Properties
+        Available datasets
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Properties">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#safe-by-default" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Safe by default
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#the-data" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The data
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#the-declarations" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The declarations
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#verification-and-errors" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Verification and errors
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#the-disk-the-network-and-the-installation" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The disk, the network and the installation
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#not-guaranteed" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Not guaranteed
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -713,6 +641,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Properties
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1067,6 +1023,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../refs/display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Display
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../refs/utils/" class="md-nav__link">
         
   
@@ -1149,85 +1133,13 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#properties" class="md-nav__link">
+  <a href="#available-datasets" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Properties
+        Available datasets
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Properties">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#safe-by-default" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Safe by default
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#the-data" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The data
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#the-declarations" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The declarations
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#verification-and-errors" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Verification and errors
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#the-disk-the-network-and-the-installation" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The disk, the network and the installation
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#not-guaranteed" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Not guaranteed
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -1321,6 +1233,7 @@
 <p><code>xaidata.datasets</code> downloads real-world datasets. <code>fetch_dataset</code> downloads a dataset the first
 time, saves it in a Parquet file, then reads that file. It returns a <code>RawData</code>: the source values in
 a <a href="https://pola.rs"><code>polars</code></a> DataFrame (<code>frame</code>) and what is declared about the data (<code>info</code>).</p>
+<h2 id="available-datasets">Available datasets<a class="headerlink" href="#available-datasets" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -1345,7 +1258,7 @@ a <a href="https://pola.rs"><code>polars</code></a> DataFrame (<code>frame</code
 <td><a href="#compas">COMPAS</a></td>
 <td><code>compas</code></td>
 <td style="text-align: right;">7214</td>
-<td style="text-align: right;">15</td>
+<td style="text-align: right;">12</td>
 <td>binary classification</td>
 <td>none</td>
 </tr>
@@ -1371,243 +1284,13 @@ a <a href="https://pola.rs"><code>polars</code></a> DataFrame (<code>frame</code
 inaccurate or out of date, see <a href="#licenses-and-terms-of-use">Licenses and terms of use</a>.</p>
 <p>The other pages of the guide describe:</p>
 <ul>
+<li><a href="../properties/">the properties that the package is designed to keep</a>, and what it does not
+  guarantee,</li>
 <li><a href="../raw_data/">the data that is loaded</a>: <code>RawData</code>, column types and roles, missing values and
   splits,</li>
 <li><a href="../storage/">the files and the logs</a>: where the files are stored, the downloads and what is logged,</li>
 <li><a href="../checking/">the checks</a> of the data of a dataset,</li>
 <li><a href="../custom_datasets/">how to add a dataset</a>.</li>
-</ul>
-<h2 id="properties">Properties<a class="headerlink" href="#properties" title="Permanent link">&para;</a></h2>
-<p><code>xaidata</code> downloads popular tabular datasets used in explainable AI (XAI) papers, and returns each
-one as its source gives it, in a canonical column and row order, with what is declared about its columns. These
-are the properties that the package is designed to keep.</p>
-<h3 id="safe-by-default">Safe by default<a class="headerlink" href="#safe-by-default" title="Permanent link">&para;</a></h3>
-<table>
-<thead>
-<tr>
-<th>Property</th>
-<th>Statement</th>
-<th>Enforced by</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Safe by default</td>
-<td>A call without options uses only verified data, gives no leaking or redundant feature and shows no value in an error or a <code>repr</code>. Anything less safe is asked for explicitly.</td>
-<td>the defaults of each function</td>
-</tr>
-</tbody>
-</table>
-<p>It has three deliberate exceptions, where another property wins:</p>
-<ul>
-<li><strong>Sensitive columns are features</strong> (<code>sex</code>, <code>race</code>, <code>age</code> and <code>age_cat</code> of COMPAS). Fairness and
-  explanation studies need them, and leaving them out does not remove their proxies.
-  <code>exclude_roles=("sensitive",)</code> leaves them out.</li>
-<li><strong>The rows are sorted, not shuffled,</strong> so a split by slicing is biased (the first 1000 rows of
-  California Housing have the lowest <code>AveBedrms</code>). A default shuffle would need a hidden seed.
-  <code>shuffle_rows</code> and <code>split_frame</code> take an explicit one.</li>
-<li><strong>Codes of missing values stay in the frame</strong> (-7, -8 and -9 of FICO HELOC look like numbers),
-  because the values are the ones of the source. <code>replace_missing_values</code> replaces them.</li>
-</ul>
-<p><code>show_summary</code> is an explicit request to describe the data: it gives ranges and target counts, so it
-is not covered by this property. It is kept wherever the logs go.</p>
-<h3 id="the-data">The data<a class="headerlink" href="#the-data" title="Permanent link">&para;</a></h3>
-<table>
-<thead>
-<tr>
-<th>Property</th>
-<th>Statement</th>
-<th>Enforced by</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Raw</td>
-<td>The values are the ones of the source. A derived column exists only if it is what the dataset is known as.</td>
-<td><code>read</code>, the pinned fingerprints</td>
-</tr>
-<tr>
-<td>Canonical order</td>
-<td>The columns of a <code>RawData</code> are sorted by name and its rows by all the columns, so any order gives equal objects.</td>
-<td><code>RawData</code></td>
-</tr>
-<tr>
-<td>Reproducible shuffle</td>
-<td>A random order comes from an explicit seed only: the same data and seed give the same order.</td>
-<td><code>shuffle_rows</code></td>
-</tr>
-<tr>
-<td>One name, one frame</td>
-<td>A dataset name and version give one frame. No option of a dataset changes it: a variant is another dataset.</td>
-<td>cache name, <code>BaseDataset</code></td>
-</tr>
-<tr>
-<td>Pinned</td>
-<td>Every downloaded file, of the package, of a user's dataset or of a test, is checked against a SHA-256 digest.</td>
-<td><code>RemoteFile</code>, <code>download_file</code></td>
-</tr>
-<tr>
-<td>Cross-checked sources</td>
-<td>When a dataset has a second independent source, a weekly test says if both still give the same data.</td>
-<td><code>tests/downloads/</code></td>
-</tr>
-</tbody>
-</table>
-<h3 id="the-declarations">The declarations<a class="headerlink" href="#the-declarations" title="Permanent link">&para;</a></h3>
-<table>
-<thead>
-<tr>
-<th>Property</th>
-<th>Statement</th>
-<th>Enforced by</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Declared, not guessed</td>
-<td>Names, types of <code>polars</code>, column types, roles, levels, positive classes and missing codes are written in the code.</td>
-<td><code>Column</code>, <code>DatasetInfo</code></td>
-</tr>
-<tr>
-<td>Declared once</td>
-<td>Everything about a column is in its <code>Column</code>, and everything derived from it is computed by one implementation.</td>
-<td><code>Column</code>, <code>DatasetInfo</code></td>
-</tr>
-<tr>
-<td>Consistent declarations</td>
-<td>A declaration that is contradictory or of the wrong type raises when it is created. It is never silently reinterpreted.</td>
-<td><code>Column</code>, <code>DatasetInfo</code>, <code>RawData</code></td>
-</tr>
-<tr>
-<td>Safe features</td>
-<td>The default features have no column declared as leaking the target, constant or a copy of another feature.</td>
-<td><code>DatasetInfo.feature_names</code></td>
-</tr>
-<tr>
-<td>Honest about licenses</td>
-<td><code>license</code> states only what the source declares, and the user is given the page of the original source.</td>
-<td><code>DatasetInfo</code>, integration tests</td>
-</tr>
-<tr>
-<td>Immutable declarations</td>
-<td><code>DatasetInfo</code>, <code>Column</code> and the check reports are frozen and hashable.</td>
-<td>dataclasses, <code>FrozenDict</code></td>
-</tr>
-</tbody>
-</table>
-<h3 id="verification-and-errors">Verification and errors<a class="headerlink" href="#verification-and-errors" title="Permanent link">&para;</a></h3>
-<table>
-<thead>
-<tr>
-<th>Property</th>
-<th>Statement</th>
-<th>Enforced by</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>One set of checks</td>
-<td>What <code>load</code> refuses is exactly what <code>check</code> reports as failed.</td>
-<td>one method that reads and checks</td>
-</tr>
-<tr>
-<td>Failures are not crashes</td>
-<td>A file that cannot be read gives a <code>RuntimeError</code> from <code>load</code> and a failed report from <code>check</code>.</td>
-<td>the same method</td>
-</tr>
-<tr>
-<td>Complete report</td>
-<td>A failure does not hide another one: every check runs, and a check that cannot run fails.</td>
-<td><code>check_frame</code></td>
-</tr>
-<tr>
-<td>No value shown</td>
-<td>A report, a <code>repr</code> and an error raised by <code>xaidata</code> give names, types and counts, never a value of the data.</td>
-<td><code>describe_dtype</code>, <code>download</code></td>
-</tr>
-<tr>
-<td>Actionable errors</td>
-<td>An error names the dataset and what to do, and what it says to do is possible from the function called.</td>
-<td><code>BaseDataset</code>, the registry</td>
-</tr>
-</tbody>
-</table>
-<h3 id="the-disk-the-network-and-the-installation">The disk, the network and the installation<a class="headerlink" href="#the-disk-the-network-and-the-installation" title="Permanent link">&para;</a></h3>
-<table>
-<thead>
-<tr>
-<th>Property</th>
-<th>Statement</th>
-<th>Enforced by</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Contained</td>
-<td>Nothing is written outside the data directory, whatever the name of a dataset or of a file.</td>
-<td><code>DatasetInfo</code>, <code>RemoteFile</code></td>
-</tr>
-<tr>
-<td>Offline after download</td>
-<td>A downloaded dataset is loaded and checked without the network, and <code>download=False</code> never uses it.</td>
-<td><code>BaseDataset</code></td>
-</tr>
-<tr>
-<td>No partial file</td>
-<td>The Parquet file is moved in place once complete and checked.</td>
-<td><code>BaseDataset</code></td>
-</tr>
-<tr>
-<td>Parquet only</td>
-<td>After a download, its directory holds no file of the source.</td>
-<td><code>BaseDataset</code></td>
-</tr>
-<tr>
-<td>Logged steps</td>
-<td>Downloads, the cache and loading are logged, without data values or secrets of a URL.</td>
-<td><code>download_file</code>, <code>BaseDataset</code></td>
-</tr>
-<tr>
-<td>Configurable directory</td>
-<td>The data directory is the argument, else <code>XAI_DATA_DIR</code>. There is no default.</td>
-<td><code>get_data_dir</code></td>
-</tr>
-<tr>
-<td>Light</td>
-<td>Importing the package imports no optional library, and a plain install loads every dataset.</td>
-<td>lazy imports, package checks</td>
-</tr>
-<tr>
-<td>Extensible</td>
-<td>A new dataset is one class with <code>info</code>, <code>files</code> and <code>read</code>. It gets the checks for free.</td>
-<td><code>BaseDataset</code>, the registry</td>
-</tr>
-<tr>
-<td>Layered</td>
-<td><code>datasets</code> uses <code>core</code>, which uses <code>utils</code>, never the reverse.</td>
-<td>import-linter</td>
-</tr>
-</tbody>
-</table>
-<h3 id="not-guaranteed">Not guaranteed<a class="headerlink" href="#not-guaranteed" title="Permanent link">&para;</a></h3>
-<ul>
-<li><strong>The correctness of the declarations.</strong> Types and roles, including <code>leakage</code>, are a judgement.</li>
-<li><strong>The values of a file on the disk.</strong> A changed value that keeps the shape, types, targets and
-  levels is not seen. <code>force=True</code> builds the file again from the pinned source. Anyone who can write
-  in the data directory (or in a <code>.env</code> file that is loaded and points to it) chooses what is loaded.</li>
-<li><strong>That every damaged file is reported.</strong> The Parquet reader of <code>polars</code> can abort the process on a
-  corrupted file, and Python cannot catch it. Removing the file and fetching again repairs it.</li>
-<li><strong>That a second source is right.</strong> Two sources can be copies of one wrong file. COMPAS has no
-  second source.</li>
-<li><strong>The availability of a source.</strong> A file that moves or changes makes the download fail.</li>
-<li><strong>The messages of the code of a dataset.</strong> <code>read</code> of a user's dataset raises what it raises, apart
-  from the errors of <code>polars</code>, which <code>download</code> replaces.</li>
-<li><strong>That a default is fair or fit for a model.</strong> See the exceptions above.</li>
-<li><strong>Unique rows.</strong> Duplicates of the source are kept, see <a href="../raw_data/#splitting-a-dataset">Splitting a dataset</a>.</li>
-<li><strong>The immutability of the frame.</strong> <code>RawData</code> does not copy it.</li>
-<li><strong>The order of the source.</strong> It is not kept.</li>
-<li><strong>Splits, encodings and tensors.</strong> <code>split_frame</code> is a random holdout: the protocol of a paper
-  belongs to the experiment.</li>
 </ul>
 <h2 id="licenses-and-terms-of-use">Licenses and terms of use<a class="headerlink" href="#licenses-and-terms-of-use" title="Permanent link">&para;</a></h2>
 <p><img alt="⚠" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/26a0.svg" title=":warning:" /> The information that <code>xaidata</code> gives about a dataset (its license, source, terms of use and
@@ -1624,11 +1307,10 @@ declared license is not free to use by default.</p>
 <span class="go">True</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
-<p><code>show_overview</code> logs what every dataset declares, without downloading anything: its number of
-rows, of features (the ones of <code>feature_names</code>) and of columns that give the target away, its tasks,
-its license and its source:</p>
-<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">show_overview</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">show_overview</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+<p><code>format_catalog</code> gives what every dataset declares, without downloading anything: its number of
+rows and of features (the ones of <code>feature_names</code>), its tasks, its license and its source:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">format_catalog</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">format_catalog</span><span class="p">())</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 <p>Each dataset also has a class, such as <code>FicoHelocDataset</code>, which <code>get_dataset_class</code> gives by its
 name:</p>
@@ -1636,11 +1318,29 @@ name:</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span>
 <span class="go">'FicoHelocDataset'</span>
 </code></pre></div>
-<p><code>show_summary</code> logs a summary of a dataset: its size, number of duplicated rows, targets, tasks, license and source and, for each
+<p><code>format_summary</code> gives a summary of a dataset: its size, number of duplicated rows, targets, tasks, license and source and, for each
 column, its types, its numbers of nulls, of missing values (nulls and codes) and of distinct values,
-and the range of the numbers and dates:</p>
-<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"compas"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span><span class="o">.</span><span class="n">show_summary</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+the range of the numbers and dates, and the mean and standard deviation of the numerical columns
+(without the missing values):</p>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">format_summary</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"compas"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">format_summary</span><span class="p">(</span><span class="n">raw</span><span class="p">))</span>  <span class="c1"># doctest: +SKIP</span>
+</code></pre></div>
+<p><code>format_overview</code> gives what one dataset declares, with the roles of its columns, their levels, codes
+of missing values and descriptions, and the positive classes of its targets, without downloading
+anything:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_dataset_info</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">format_overview</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">format_overview</span><span class="p">(</span><span class="n">get_dataset_info</span><span class="p">(</span><span class="s2">"compas"</span><span class="p">)))</span>  <span class="c1"># doctest: +SKIP</span>
+</code></pre></div>
+<p>Every <code>format_*</code> function has a <code>print_*</code> twin, which shows the same values and notes with colors
+and tables. A function that is given the wrong object, such as a name instead of a <code>DatasetInfo</code>,
+raises a <code>TypeError</code> that says what to give. They need <a href="https://github.com/Textualize/rich"><code>rich</code></a>, which <code>pip install xaidata[rich]</code>
+installs, and write to the current console of <code>rich</code>, or to the one given by <code>console</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">print_catalog</span><span class="p">,</span> <span class="n">print_overview</span><span class="p">,</span> <span class="n">print_summary</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">print_catalog</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">print_overview</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">info</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">print_summary</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 <h2 id="california-housing">California Housing<a class="headerlink" href="#california-housing" title="Permanent link">&para;</a></h2>
 <p>The block groups of the 1990 California census, used for example by the
@@ -1648,8 +1348,10 @@ and the range of the numbers and dates:</p>
 target <code>MedHouseVal</code> is the median house value in units of 100,000 dollars. It is downloaded from the
 <a href="https://ndownloader.figshare.com/files/5976036">archive</a> that
 <a href="https://scikit-learn.org/stable/datasets/real_world.html#california-housing-dataset">scikit-learn</a>
-uses, and some features are derived from the census values as scikit-learn does, so the frame is the
-one of <code>fetch_california_housing</code>.</p>
+uses, and some features are derived from the census values as scikit-learn does. So the values are
+the ones of <code>fetch_california_housing</code>, in the
+<a href="../raw_data/#order-of-the-columns-and-rows">canonical order</a>: the columns and the rows are sorted, so
+neither is in the order of scikit-learn.</p>
 <p><a href="https://github.com/durandtibo/xai-tabular-data/blob/main/examples/california_housing.py"><code>examples/california_housing.py</code></a>
 is a script that loads it, shows the checks of its data, splits it and computes the error that a
 model has to do better than.</p>
@@ -1660,18 +1362,24 @@ or to redistribute.</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span><span class="o">.</span><span class="n">frame</span><span class="o">.</span><span class="n">shape</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="go">(20640, 9)</span>
 </code></pre></div>
+<p>The descriptions of the columns follow the
+<a href="https://github.com/scikit-learn/scikit-learn/blob/main/sklearn/datasets/descr/california_housing.rst">description of scikit-learn</a>.</p>
 <h2 id="compas">COMPAS<a class="headerlink" href="#compas" title="Permanent link">&para;</a></h2>
 <p>The defendants of Broward County (Florida) that ProPublica studied in
 <a href="https://github.com/propublica/compas-analysis">"Machine Bias"</a>, used for example by the
 <a href="https://arxiv.org/pdf/2004.13912">NAM paper</a>. The frame has the 7214 rows and the columns of
 <code>compas-scores-two-years.csv</code>, and the target is <code>two_year_recid</code>. No row is filtered and no
 column is removed. Some columns, such as <code>is_recid</code>, give the target away: <code>feature_names</code> leaves
-them out by default. The scores of the COMPAS tool have no role and stay features. The dates are
+them out by default. <code>is_recid</code>, <code>is_violent_recid</code>, <code>event</code> and <code>two_year_recid</code> have the levels
+0 and 1, which <code>check</code> verifies. The scores of the COMPAS tool have no role and stay features. The dates are
 parsed: <code>dob</code> and the other date columns are <code>pl.Date</code>, and <code>c_jail_in</code> and <code>c_jail_out</code> are
 <code>pl.Datetime</code>.</p>
-<p>Four columns are never features, because they have the <code>redundant</code> role:
+<p>Eight columns are never features, because they have the <code>redundant</code> role:
 <code>decile_score_duplicated_0</code> and <code>priors_count_duplicated_0</code> are copies of <code>decile_score</code> and
-<code>priors_count</code>, and <code>type_of_assessment</code> and <code>v_type_of_assessment</code> are constant.</p>
+<code>priors_count</code>, <code>type_of_assessment</code>, <code>v_type_of_assessment</code> and <code>violent_recid</code> (only nulls) are
+constant, and <code>age_cat</code>, <code>score_text</code> and <code>v_score_text</code> are the binnings of <code>age</code>, <code>decile_score</code>
+and <code>v_decile_score</code>. A model that had both would split the effect of one quantity between them.
+<code>raw.frame.select</code> gets them by name.</p>
 <p><img alt="⚠" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/26a0.svg" title=":warning:" /> The data has sensitive attributes (<code>sex</code>, <code>race</code>, <code>age</code>) and the names and dates of birth
 of real people, and it is known to be biased. Do not use a model trained on it to make decisions about
 people.</p>
@@ -1682,6 +1390,9 @@ redistribute.</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span><span class="o">.</span><span class="n">frame</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"age"</span><span class="p">,</span> <span class="s2">"sex"</span><span class="p">,</span> <span class="s2">"priors_count"</span><span class="p">,</span> <span class="o">*</span><span class="n">raw</span><span class="o">.</span><span class="n">target_names</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="go">(7214, 4)</span>
 </code></pre></div>
+<p>Only some columns have a description: the README of ProPublica describes none, so they follow
+section 4.1.1 of <a href="https://arxiv.org/pdf/2301.07060">Chen and Zhang</a>. The paper names the features of
+a simplified dataset <code>x1</code>, <code>x2</code>, ..., so the match with each column is a judgement.</p>
 <h2 id="credit-card-fraud">Credit Card Fraud<a class="headerlink" href="#credit-card-fraud" title="Permanent link">&para;</a></h2>
 <p>The card transactions of European cardholders collected by the
 <a href="https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud">Machine Learning Group of ULB</a>, used for
@@ -1697,6 +1408,8 @@ and its contents under the
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span><span class="o">.</span><span class="n">frame</span><span class="o">.</span><span class="n">shape</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="go">(284807, 31)</span>
 </code></pre></div>
+<p>The descriptions of the columns follow the ones of the
+<a href="https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud">page of the source</a>.</p>
 <h2 id="fico-heloc">FICO HELOC<a class="headerlink" href="#fico-heloc" title="Permanent link">&para;</a></h2>
 <p>The credit score dataset of the
 <a href="https://community.fico.com/s/explainable-machine-learning-challenge">FICO Explainable Machine Learning Challenge</a>,
@@ -1721,6 +1434,9 @@ redistribute: check the terms of FICO.</p>
 <p>The rows of this frame are in the order of <code>raw.frame</code>, so they stay aligned with it.</p>
 <p>The three codes become the same null, so the reason is lost. <code>ExternalRiskEstimate</code> also has codes:
 if you use it as a regression target, drop the rows where it is null.</p>
+<p>The descriptions of the columns follow the
+<a href="https://github.com/5teffen/FICO-xML-Challenge/tree/056ca9505910db184c10d20457551ab48925e317/xML%20Challenge%20Dataset%20and%20Data%20Dictionary">data dictionary</a>
+of the public copy of the challenge data.</p>
 
 
 

@@ -529,6 +529,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Properties
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../raw_data/" class="md-nav__link">
         
   
@@ -929,6 +957,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../refs/display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Display
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../refs/utils/" class="md-nav__link">
         
   
@@ -1043,13 +1099,19 @@
 
 <h1 id="checking-a-dataset">Checking a dataset<a class="headerlink" href="#checking-a-dataset" title="Permanent link">&para;</a></h1>
 <p><code>check</code> says whether the data is the one that the dataset declares. It reads the Parquet file, so the
-dataset has to be downloaded, and it downloads and writes nothing. <code>show</code> logs one line per check,
-with a <code>✓</code> if it passed and a <code>✗</code> otherwise:</p>
+dataset has to be downloaded, and it downloads and writes nothing. <code>format_check_report</code> gives one
+line per check, with a <code>✓</code> if it passed and a <code>✗</code> otherwise:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_dataset_class</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">format_check_report</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">report</span> <span class="o">=</span> <span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)()</span><span class="o">.</span><span class="n">check</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">report</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">format_check_report</span><span class="p">(</span><span class="n">report</span><span class="p">))</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">report</span><span class="o">.</span><span class="n">passed</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="go">True</span>
+</code></pre></div>
+<p>With <a href="https://github.com/Textualize/rich"><code>rich</code></a> installed (<code>pip install xaidata[rich]</code>),
+<code>print_check_report</code> shows the same report in colors:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">print_check_report</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">print_check_report</span><span class="p">(</span><span class="n">report</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 <p>A dataset that is not downloaded raises a <code>RuntimeError</code>, but data that does not pass raises
 nothing: the report says what failed. A file that cannot be read gives a report with the failed
@@ -1092,7 +1154,7 @@ is created, but not the number of rows, the targets or the levels, which <code>c
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Column</span><span class="p">,</span> <span class="n">DatasetInfo</span><span class="p">,</span> <span class="n">RawData</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">info</span> <span class="o">=</span> <span class="n">DatasetInfo</span><span class="p">(</span>
-<span class="gp">... </span>    <span class="n">license</span><span class="o">=</span><span class="s2">"CC0 1.0"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"toy"</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="p">{</span><span class="s2">"label"</span><span class="p">:</span> <span class="n">Column</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Int64</span><span class="p">,</span> <span class="n">levels</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">))}</span>
+<span class="gp">... </span>    <span class="n">license</span><span class="o">=</span><span class="s2">"CC0 1.0"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"toy"</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="p">{</span><span class="s2">"label"</span><span class="p">:</span> <span class="n">Column</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Int64</span><span class="p">,</span> <span class="s2">"categorical"</span><span class="p">,</span> <span class="n">levels</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">))}</span>
 <span class="gp">... </span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">RawData</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"label"</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">]}),</span> <span class="n">info</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">report</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">check</span><span class="p">()</span>

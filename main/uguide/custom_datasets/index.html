@@ -529,6 +529,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Properties
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../raw_data/" class="md-nav__link">
         
   
@@ -688,6 +716,17 @@
     <span class="md-ellipsis">
       
         Adding a dataset
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rules-for-the-datasets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rules for the datasets
       
     </span>
   </a>
@@ -940,6 +979,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../refs/display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Display
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../refs/utils/" class="md-nav__link">
         
   
@@ -1043,6 +1110,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#rules-for-the-datasets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rules for the datasets
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1080,7 +1158,8 @@ in <code>xaidata.core</code>.</p>
 <h2 id="adding-a-dataset">Adding a dataset<a class="headerlink" href="#adding-a-dataset" title="Permanent link">&para;</a></h2>
 <p>To add a dataset, derive from <code>BaseDataset</code>, set <code>info</code> and <code>files</code> (at least one file), and implement <code>read</code>, which
 builds the frame from the downloaded files. <code>xaidata.utils.csv.read_csv</code> reads a CSV file with the
-types of a schema. <code>info</code> declares every column of the frame. The name has lowercase letters, digits and underscores, the <code>filename</code> of a <code>RemoteFile</code>
+types of a schema. <code>info</code> declares every column of the frame, with
+its <a href="../raw_data/#column-types-and-tasks">column type</a>. The name has lowercase letters, digits and underscores, the <code>filename</code> of a <code>RemoteFile</code>
 is a file name without directory, the files of a dataset have different names and <code>sha256</code> is 64
 hexadecimal characters:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
@@ -1103,14 +1182,66 @@ hexadecimal characters:</p>
 <span class="gp">... </span>        <span class="k">return</span> <span class="n">read_csv</span><span class="p">(</span><span class="n">paths</span><span class="p">[</span><span class="s2">"data.csv"</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">schema</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">register_dataset</span><span class="p">(</span><span class="n">MyDataset</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
-<p><code>register_dataset</code> raises a <code>TypeError</code> for an object that is not a subclass of <code>BaseDataset</code> or that
+<p><code>info</code> is a <code>DatasetInfo</code>, <code>files</code> a tuple of <code>RemoteFile</code> (write <code>(file,)</code> for one file) and <code>read</code>
+returns a <code>pl.DataFrame</code>, not a <code>LazyFrame</code>: a <code>TypeError</code> says what was expected otherwise.
+<code>register_dataset</code> raises a <code>TypeError</code> for an object that is not a subclass of <code>BaseDataset</code> or that
 does not implement <code>read</code>. Once registered, the dataset is used by its name with <code>fetch_dataset</code>, listed by <code>list_datasets</code> and
-shown by <code>show_overview</code>, for as long as the process runs.</p>
+part of the
+catalog of <code>format_catalog()</code>, for as long as the process runs.</p>
+<p>The name of the Parquet file comes from <code>name</code>, <code>version</code> and the digests of <code>files</code>, not from the
+class. So after <code>register_dataset(cls, exist_ok=True)</code>, a class that replaces another one with the
+same three loads the file that the replaced class built, without any message. Give it another <code>name</code>
+or <code>version</code>, or load it with <code>force=True</code>.</p>
 <p><img alt="⚠" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/26a0.svg" title=":warning:" /> A dataset chooses the URLs that are downloaded and runs the Python code of <code>read</code>: only
 use dataset classes from a source that you trust, see the
 <a href="https://github.com/durandtibo/xai-tabular-data/blob/main/SECURITY.md">security policy</a>. To add a
 dataset to <code>xaidata</code> itself, see the
 <a href="https://github.com/durandtibo/xai-tabular-data/blob/main/CONTRIBUTING.md">contributing guidelines</a>.</p>
+<h2 id="rules-for-the-datasets">Rules for the datasets<a class="headerlink" href="#rules-for-the-datasets" title="Permanent link">&para;</a></h2>
+<p>A dataset of <code>xaidata</code> follows these rules, and a custom one can follow them too. Some of these
+choices cannot be changed later without breaking the frame:</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A marker of missing value that the <code>dtype</code> can hold</td>
+<td>It stays a value and is declared in <code>missing_codes</code> (<code>-9</code>, or <code>"?"</code> in a string column).</td>
+</tr>
+<tr>
+<td>A marker that the <code>dtype</code> cannot hold, or an empty field</td>
+<td><code>read</code> makes it a null (for example a blank in a numeric column), and the docstring says so.</td>
+</tr>
+<tr>
+<td>A source split in several files</td>
+<td>The files are concatenated and the split is not kept. If a paper to reproduce needs it, the dataset gets a column <code>split</code> with the role <code>identifier</code>, decided when it is added, since adding it later changes the frame.</td>
+</tr>
+<tr>
+<td>A source whose order has a meaning (such as a time series)</td>
+<td>A column holds it, since the order of the source is not kept. It is decided when the dataset is added, like a <code>split</code> column.</td>
+</tr>
+<tr>
+<td>Variants in one source (such as hourly and daily files)</td>
+<td>One dataset per variant, each with its <code>name</code>. They share <code>files</code> and a private reader.</td>
+</tr>
+<tr>
+<td>Columns that add up to the target</td>
+<td>The role <code>leakage</code>.</td>
+</tr>
+<tr>
+<td>A file that <code>read_csv</code> cannot read (no header, ...)</td>
+<td><code>read</code> calls <code>polars</code> directly, as California Housing does. An option enters <code>xaidata.utils</code> when a second dataset needs it.</td>
+</tr>
+<tr>
+<td>A source that needs an account or credentials</td>
+<td>Not supported: a pinned URL cannot provide it.</td>
+</tr>
+</tbody>
+</table>
 
 
 

@@ -512,6 +512,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#colored-displays" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Colored displays
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -614,6 +625,34 @@
     
   
     Datasets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../uguide/properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Properties
   
 
     
@@ -976,6 +1015,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../refs/display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Display
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../refs/utils/" class="md-nav__link">
         
   
@@ -1091,6 +1158,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#colored-displays" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Colored displays
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1140,7 +1218,8 @@
 
 <h1 id="get-started">Get Started<a class="headerlink" href="#get-started" title="Permanent link">&para;</a></h1>
 <p><code>xaidata</code> requires Python 3.11 or higher and runs on Linux and macOS. Its dependencies are
-<a href="https://github.com/durandtibo/coola">coola</a> and <a href="https://pola.rs/">polars</a>.</p>
+<a href="https://github.com/durandtibo/coola">coola</a> and <a href="https://pola.rs/">polars</a>. <a href="https://github.com/Textualize/rich">rich</a>
+is optional.</p>
 <h2 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h2>
 <p><code>xaidata</code> is not published on PyPI yet, so it is installed from GitHub, preferably in a
 <a href="https://packaging.python.org/guides/installing-using-pip-and-virtual-environments/">virtual environment</a>.</p>
@@ -1150,24 +1229,32 @@
 <h3 id="using-pip">Using pip<a class="headerlink" href="#using-pip" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>git+https://github.com/durandtibo/xai-tabular-data.git
 </code></pre></div>
+<h3 id="colored-displays">Colored displays<a class="headerlink" href="#colored-displays" title="Permanent link">&para;</a></h3>
+<p>The <code>print_*</code> functions of <code>xaidata.display</code> need <a href="https://github.com/Textualize/rich"><code>rich</code></a>, an
+optional dependency installed with the <code>rich</code> extra:</p>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"xaidata[rich] @ git+https://github.com/durandtibo/xai-tabular-data.git"</span>
+</code></pre></div>
 <h2 id="first-steps">First steps<a class="headerlink" href="#first-steps" title="Permanent link">&para;</a></h2>
 <p>After the installation, look at what a dataset declares. This downloads nothing:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">xaidata</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">xaidata</span><span class="o">.</span><span class="n">__version__</span>
 <span class="go">'...'</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_dataset_class</span><span class="p">,</span> <span class="n">list_datasets</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">list_datasets</span><span class="p">()</span>
-<span class="go">('california_housing', 'compas', 'credit_card_fraud', 'fico_heloc')</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"california_housing"</span><span class="p">)</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">feature_names</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_dataset_info</span><span class="p">,</span> <span class="n">list_datasets</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="s2">"compas"</span> <span class="ow">in</span> <span class="n">list_datasets</span><span class="p">()</span>
+<span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">get_dataset_info</span><span class="p">(</span><span class="s2">"california_housing"</span><span class="p">)</span><span class="o">.</span><span class="n">feature_names</span><span class="p">()</span>
 <span class="go">('AveBedrms', 'AveOccup', 'AveRooms', 'HouseAge', 'Latitude', 'Longitude', 'MedInc', 'Population')</span>
 </code></pre></div>
 <p><code>fetch_dataset</code> downloads a dataset the first time, then loads it from the disk. There is no default
 data directory: give <code>data_dir</code> or set the environment variable <code>XAI_DATA_DIR</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">fetch_dataset</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">format_summary</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">,</span> <span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">features</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">frame</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">feature_names</span><span class="p">())</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">target</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">frame</span><span class="p">[</span><span class="n">raw</span><span class="o">.</span><span class="n">target_names</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span>  <span class="c1"># doctest: +SKIP</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span><span class="o">.</span><span class="n">show_summary</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">format_summary</span><span class="p">(</span><span class="n">raw</span><span class="p">))</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">print_summary</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">print_summary</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>  <span class="c1"># with rich  # doctest: +SKIP</span>
 </code></pre></div>
 <p>Loading a dataset needs a network connection the first time only. Read its license first, see the
 <a href="../uguide/datasets/#licenses-and-terms-of-use">datasets guide</a>.</p>

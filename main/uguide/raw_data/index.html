@@ -11,7 +11,7 @@
         <link rel="canonical" href="https://durandtibo.github.io/xai-tabular-data/main/uguide/raw_data/">
       
       
-        <link rel="prev" href="../datasets/">
+        <link rel="prev" href="../properties/">
       
       
         <link rel="next" href="../storage/">
@@ -526,6 +526,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Properties
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -973,6 +1001,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../refs/display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Display
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../refs/utils/" class="md-nav__link">
         
   
@@ -1134,7 +1190,8 @@
 declared about them (<code>info</code>, a <code>DatasetInfo</code>): its <code>license</code>, <code>targets</code>, <code>columns</code>, <code>num_rows</code>,
 <code>name</code>, <code>source</code> and <code>version</code>. The name and version say which data a result used. <code>source</code> is the
 page of the original source, where to check the license. What is declared is read on <code>raw.info</code>, and
-<code>raw.target_names</code> and <code>raw.feature_names</code> select columns of <code>raw.frame</code>. Two <code>RawData</code> are equal if
+<code>raw.target_names</code> and <code>raw.feature_names</code> select columns of <code>raw.frame</code>. The frame of a <code>RawData</code> is
+a <code>pl.DataFrame</code>: collect a <code>LazyFrame</code> first. Two <code>RawData</code> are equal if
 their declarations and frames are equal, and the representation of a <code>RawData</code> shows no value of the
 data.</p>
 <h2 id="order-of-the-columns-and-rows">Order of the columns and rows<a class="headerlink" href="#order-of-the-columns-and-rows" title="Permanent link">&para;</a></h2>
@@ -1149,18 +1206,30 @@ in these orders. Select a column by its name, not by its position.</p>
 dataset.</p>
 <p><img alt="⚠" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/26a0.svg" title=":warning:" /> A sorted frame can be ordered by its target, so shuffle it before taking a split or a
 batch in order. For example, the rows of California Housing are sorted by <code>AveBedrms</code>.</p>
-<p><code>xaidata.utils.rows.shuffle_rows</code> shuffles the rows of a frame. The <code>seed</code> is required, and the same
-frame and seed give the same order. It returns a frame, not a <code>RawData</code>, which would sort it again:</p>
+<p><code>xaidata.core.shuffle_rows</code> shuffles the rows of a frame. The <code>seed</code> is an optional integer: the same
+frame and seed give the same order, and without a seed the order is random. Give a seed for a result
+that must be reproduced. It takes a <code>pl.DataFrame</code>, such as <code>raw.frame</code>, not a <code>RawData</code>, and it returns a frame, not a
+<code>RawData</code>, which would sort it again:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">fetch_dataset</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.utils.rows</span><span class="w"> </span><span class="kn">import</span> <span class="n">shuffle_rows</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">shuffle_rows</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">frame</span> <span class="o">=</span> <span class="n">shuffle_rows</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">frame</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 <h2 id="column-types-and-tasks">Column types and tasks<a class="headerlink" href="#column-types-and-tasks" title="Permanent link">&para;</a></h2>
 <p><code>raw.info.columns</code> gives a <code>Column</code> for each column of the frame, in its order: its <code>dtype</code>, its <code>type</code>,
-its <code>roles</code>, its <code>levels</code>, its <code>positive_class</code> and its <code>missing_codes</code>. Each feature of a dataset of
-<code>xaidata</code> has a type, <code>categorical</code>, <code>ordinal</code>, <code>numerical</code> or <code>mixed</code>. The types are declared, not
+its <code>roles</code>, its <code>levels</code>, its <code>positive_class</code>, its <code>missing_codes</code> and its <code>description</code>. The <code>type</code> is <code>categorical</code>,
+<code>ordinal</code>, <code>numerical</code> or <code>mixed</code>. Every column needs one, except the ones with the role
+<code>identifier</code>, <code>date</code> or <code>text</code>, whose <code>type</code> can be <code>None</code>, so <code>types</code> never leaves a feature out by
+accident. A target needs a type that gives its task: <code>numerical</code>, <code>ordinal</code>, or <code>categorical</code> with at
+least two levels. The types are declared, not
 guessed from the values: they are a judgement, to check like the rest of the information.</p>
+<p>The <code>description</code> is one short sentence that says what the column is, after the source that the
+<a href="../datasets/">guide of each dataset</a> cites, or <code>None</code> if no source says it. <code>format_overview</code> and
+<code>print_overview</code> show it. It is information only:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">columns</span><span class="p">[</span><span class="s2">"NumInqLast6M"</span><span class="p">]</span><span class="o">.</span><span class="n">description</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="go">'Number of credit inquiries in the last 6 months.'</span>
+</code></pre></div>
 <p>A feature is a column that is not a target and is not an identifier, a date, free text, a redundant
 column or a column that gives the target away (<code>leakage</code>, see below).
 <code>raw.feature_names</code> gives their names, and <code>types</code> keeps some types:</p>
@@ -1170,12 +1239,27 @@ column or a column that gives the target away (<code>leakage</code>, see below).
 </code></pre></div>
 <p>A binary column is <code>categorical</code>. A <code>mixed</code> column has values of more than one type, see the
 dataset. <code>raw.info.tasks</code> gives the task of each target (<code>regression</code>, <code>binary_classification</code>,
-<code>multiclass_classification</code> or <code>ordinal_regression</code>) and the <code>positive_class</code> of a column
+<code>multiclass_classification</code> or <code>ordinal_regression</code>), in the order of <code>targets</code>, and the <code>positive_class</code> of a column
 gives the positive class of a binary target.</p>
 <p>A <code>Column</code> refuses a declaration that contradicts itself: the levels of a <code>pl.Enum</code> are its
-categories, the <code>levels</code> and <code>missing_codes</code> are values of the <code>dtype</code>, and <code>NaN</code> is not a code.
+categories, the <code>levels</code> and <code>missing_codes</code> are values of the <code>dtype</code>, a null is in neither of them,
+a code is not a level and is written once, <code>NaN</code> is neither a level nor a code, a <code>bool</code> is a level, a
+code or the <code>positive_class</code> of a boolean column only and a role is written once. The values of a <code>pl.Enum</code> are all levels, so it has no
+codes: give the column a string type to declare some. The levels, the codes and the positive class are
+hashable. A target has no role but <code>sensitive</code>, so it cannot be
+an identifier, a date, a text, redundant or leaking.
 <code>roles</code>, <code>levels</code>, <code>missing_codes</code>, <code>types</code> and <code>exclude_roles</code> are tuples: a string or a list raises
-a <code>TypeError</code>.</p>
+a <code>TypeError</code>, as do a column name or a <code>source</code> that is not a string and a <code>version</code> or a <code>num_rows</code>
+that is not an <code>int</code>.</p>
+<p>The <code>dtype</code> of a <code>Column</code> matches one type only. A class is stored as its instance with the
+defaults of <code>polars</code>, so <code>pl.Datetime</code> is in microseconds without time zone, and a class that needs a
+parameter, such as <code>pl.Enum</code> or <code>pl.List</code>, raises a <code>TypeError</code>. Write the precision and the scale of
+a <code>pl.Decimal</code>, whose defaults are 38 and 0.</p>
+<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Column</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">Column</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Datetime</span><span class="p">)</span><span class="o">.</span><span class="n">dtype</span>
+<span class="go">Datetime(time_unit='us', time_zone=None)</span>
+</code></pre></div>
 <p>A declaration is complete. A <code>DatasetInfo</code> needs a <code>license</code>, a <code>name</code> and the <code>columns</code> of the
 frame, at least one, each a <code>Column</code> with its <code>dtype</code>, a type of <code>polars</code>. A <code>RawData</code> refuses a
 frame whose column names or types are not the ones of <code>info.schema</code>, so a <code>RawData</code> that you build
@@ -1198,8 +1282,8 @@ declares every column too. <code>raw.feature_names</code> is <code>raw.info.feat
 <span class="go">'binary_classification'</span>
 </code></pre></div>
 <h2 id="column-roles">Column roles<a class="headerlink" href="#column-roles" title="Permanent link">&para;</a></h2>
-<p>A column can have roles: <code>identifier</code>, <code>date</code>, <code>text</code>, <code>redundant</code> (it is constant or a copy of
-another column), <code>leakage</code> (it gives the target away) and <code>sensitive</code> (a personal attribute, such as
+<p>A column can have roles: <code>identifier</code>, <code>date</code>, <code>text</code>, <code>redundant</code> (it is constant, or a copy or
+a function of another column, such as its binning), <code>leakage</code> (it gives the target away) and <code>sensitive</code> (a personal attribute, such as
 the sex or the race). <code>feature_names</code> never returns an <code>identifier</code>, <code>date</code>, <code>text</code> or <code>redundant</code>
 column.</p>
 <p><code>feature_names</code> leaves the <code>leakage</code> columns out: a model trained on them is meaningless, and its
@@ -1208,9 +1292,9 @@ them. The frame has every column of the source in both cases. <code>exclude_role
 it adds to what is left out, so it cannot bring the leaking columns back:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"compas"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">feature_names</span><span class="p">())</span>  <span class="c1"># doctest: +SKIP</span>
-<span class="go">15</span>
+<span class="go">12</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">feature_names</span><span class="p">(</span><span class="n">include_leakage</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>  <span class="c1"># doctest: +SKIP</span>
-<span class="go">24</span>
+<span class="go">20</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">features</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">feature_names</span><span class="p">(</span><span class="n">exclude_roles</span><span class="o">=</span><span class="p">(</span><span class="s2">"sensitive"</span><span class="p">,))</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">raw</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">columns</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="s2">"sensitive"</span> <span class="ow">in</span> <span class="n">c</span><span class="o">.</span><span class="n">roles</span><span class="p">]</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
@@ -1225,7 +1309,9 @@ code, such as -9, keeps it in the frame. The codes of a column are its <code>mis
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Column</span><span class="p">,</span> <span class="n">DatasetInfo</span><span class="p">,</span> <span class="n">RawData</span><span class="p">,</span> <span class="n">replace_missing_values</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">info</span> <span class="o">=</span> <span class="n">DatasetInfo</span><span class="p">(</span>
-<span class="gp">... </span>    <span class="n">license</span><span class="o">=</span><span class="s2">"CC0 1.0"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"toy"</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="p">{</span><span class="s2">"age"</span><span class="p">:</span> <span class="n">Column</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Int64</span><span class="p">,</span> <span class="n">missing_codes</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">9</span><span class="p">,))}</span>
+<span class="gp">... </span>    <span class="n">license</span><span class="o">=</span><span class="s2">"CC0 1.0"</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">name</span><span class="o">=</span><span class="s2">"toy"</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">columns</span><span class="o">=</span><span class="p">{</span><span class="s2">"age"</span><span class="p">:</span> <span class="n">Column</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Int64</span><span class="p">,</span> <span class="s2">"numerical"</span><span class="p">,</span> <span class="n">missing_codes</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">9</span><span class="p">,))},</span>
 <span class="gp">... </span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">RawData</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"age"</span><span class="p">:</span> <span class="p">[</span><span class="mi">30</span><span class="p">,</span> <span class="o">-</span><span class="mi">9</span><span class="p">]}),</span> <span class="n">info</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">replace_missing_values</span><span class="p">(</span><span class="n">raw</span><span class="p">)[</span><span class="s2">"age"</span><span class="p">]</span><span class="o">.</span><span class="n">to_list</span><span class="p">()</span>
@@ -1235,10 +1321,10 @@ code, such as -9, keeps it in the frame. The codes of a column are its <code>mis
 or column is dropped.</p>
 <h2 id="splitting-a-dataset">Splitting a dataset<a class="headerlink" href="#splitting-a-dataset" title="Permanent link">&para;</a></h2>
 <p><code>xaidata</code> makes no protocol of split: papers use different ones (holdout, k-fold, stratified, by
-time), and other libraries support them. For a random holdout split, <code>split_frame</code> shuffles the rows
-with a seed, then slices them in parts of the given sizes:</p>
+time), and other libraries support them. For a random holdout split, <code>split_frame</code> shuffles the rows,
+then slices them in parts of the given sizes. Give a <code>seed</code> to get the same split again:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">fetch_dataset</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.utils.rows</span><span class="w"> </span><span class="kn">import</span> <span class="n">split_frame</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">split_frame</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">size</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="mf">0.8</span> <span class="o">*</span> <span class="n">raw</span><span class="o">.</span><span class="n">frame</span><span class="o">.</span><span class="n">height</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">train</span><span class="p">,</span> <span class="n">test</span> <span class="o">=</span> <span class="n">split_frame</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">frame</span><span class="p">,</span> <span class="p">[</span><span class="n">size</span><span class="p">,</span> <span class="n">raw</span><span class="o">.</span><span class="n">frame</span><span class="o">.</span><span class="n">height</span> <span class="o">-</span> <span class="n">size</span><span class="p">],</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
@@ -1246,7 +1332,7 @@ with a seed, then slices them in parts of the given sizes:</p>
 <p>This split is not stratified, which matters for a rare class: only 492 of the 284807 transactions of
 Credit Card Fraud are frauds.</p>
 <p>Some datasets have duplicated rows, which are values of their source: Credit Card Fraud has 1,081
-copies and FICO HELOC 587, and <code>show_summary</code> counts them. A random split can put copies of a row in
+copies and FICO HELOC 587, and <code>format_summary</code> counts them. A random split can put copies of a row in
 both the train and the test sets, so the test error is then measured partly on rows seen in
 training. Nothing is removed by default, because papers report results on all the rows. Drop the
 copies before the split if this matters for your experiment:</p>

@@ -461,10 +461,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#why-xaidata" class="md-nav__link">
+  <a href="#a-first-example" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Why xaidata?
+        A first example
       
     </span>
   </a>
@@ -472,65 +472,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#loading-a-dataset" class="md-nav__link">
+  <a href="#links" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Loading a dataset
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#datasets" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Datasets
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#features" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Features
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#contributing" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Contributing
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#api-stability" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        API Stability
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#license" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        License
+        Links
       
     </span>
   </a>
@@ -639,6 +584,34 @@
     
   
     Datasets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="uguide/properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Properties
   
 
     
@@ -1001,6 +974,34 @@
   
   
     <li class="md-nav__item">
+      <a href="refs/display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Display
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="refs/utils/" class="md-nav__link">
         
   
@@ -1094,10 +1095,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#why-xaidata" class="md-nav__link">
+  <a href="#a-first-example" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Why xaidata?
+        A first example
       
     </span>
   </a>
@@ -1105,65 +1106,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#loading-a-dataset" class="md-nav__link">
+  <a href="#links" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Loading a dataset
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#datasets" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Datasets
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#features" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Features
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#contributing" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Contributing
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#api-stability" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        API Stability
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#license" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        License
+        Links
       
     </span>
   </a>
@@ -1210,142 +1156,36 @@
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
 <p><code>xaidata</code> is a Python library that prepares popular tabular datasets used in explainable AI (XAI)
 papers. It downloads a dataset from a third party, checks it, and returns it as a
-<a href="https://pola.rs"><code>polars</code></a> DataFrame with what is declared about it:</p>
-<ul>
-<li><strong>Load</strong>: <code>fetch_dataset</code> downloads a dataset once, then loads it from the disk.</li>
-<li><strong>Describe</strong>: each column declares its type, its role and its missing-value codes, and each target
-  its task.</li>
-<li><strong>Verify</strong>: every downloaded file is checked against a SHA-256 digest, and the data against its
-  declaration.</li>
-</ul>
-<p><strong>Quick Links:</strong></p>
-<ul>
-<li><a href="uguide/datasets/">User Guide</a></li>
-<li><a href="get_started/">Installation</a></li>
-<li><a href="#features">Features</a></li>
-<li><a href="#contributing">Contributing</a></li>
-<li><a href="#license">License</a></li>
-<li><a href="https://github.com/durandtibo/xai-tabular-data/blob/main/SECURITY.md">Security</a></li>
-</ul>
-<h2 id="why-xaidata">Why xaidata?<a class="headerlink" href="#why-xaidata" title="Permanent link">&para;</a></h2>
-<p><code>xaidata</code> gives each dataset with what is needed to use it correctly. Nothing is downloaded in the
-examples below.</p>
-<p><strong>Know what a dataset contains before downloading it:</strong></p>
-<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_dataset_class</span><span class="p">,</span> <span class="n">list_datasets</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">list_datasets</span><span class="p">()</span>
-<span class="go">('california_housing', 'compas', 'credit_card_fraud', 'fico_heloc')</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">info</span> <span class="o">=</span> <span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"compas"</span><span class="p">)</span><span class="o">.</span><span class="n">info</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">info</span><span class="o">.</span><span class="n">num_rows</span>
-<span class="go">7214</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">task</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">task</span> <span class="ow">in</span> <span class="n">info</span><span class="o">.</span><span class="n">tasks</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
-<span class="go">{'two_year_recid': 'binary_classification'}</span>
-</code></pre></div>
-<p><strong>Leave out the columns that give the target away:</strong></p>
-<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
-<span class="go">53</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">feature_names</span><span class="p">())</span>  <span class="c1"># no identifier, date, text, redundant or leaking column</span>
-<span class="go">15</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">feature_names</span><span class="p">(</span><span class="n">include_leakage</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
-<span class="go">24</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">feature_names</span><span class="p">(</span><span class="n">exclude_roles</span><span class="o">=</span><span class="p">(</span><span class="s2">"sensitive"</span><span class="p">,)))</span>
-<span class="go">11</span>
-</code></pre></div>
-<p><strong>Split with an explicit seed:</strong></p>
-<div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.utils.rows</span><span class="w"> </span><span class="kn">import</span> <span class="n">split_frame</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">train</span><span class="p">,</span> <span class="n">test</span> <span class="o">=</span> <span class="n">split_frame</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"x"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">]}),</span> <span class="p">[</span><span class="mi">4</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">train</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">test</span><span class="o">.</span><span class="n">shape</span>
-<span class="go">((4, 1), (1, 1))</span>
-</code></pre></div>
-<h2 id="loading-a-dataset">Loading a dataset<a class="headerlink" href="#loading-a-dataset" title="Permanent link">&para;</a></h2>
+<a href="https://pola.rs"><code>polars</code></a> DataFrame with what is declared about it: the type and role of each
+column, the codes of missing values and the task of each target.</p>
+<h2 id="a-first-example">A first example<a class="headerlink" href="#a-first-example" title="Permanent link">&para;</a></h2>
 <p><code>fetch_dataset</code> downloads a dataset the first time, then loads it from the disk. There is no default
 data directory: give <code>data_dir</code> or set the environment variable <code>XAI_DATA_DIR</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">fetch_dataset</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">,</span> <span class="n">data_dir</span><span class="o">=</span><span class="s2">"~/data"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">features</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">frame</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">feature_names</span><span class="p">())</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">target</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">frame</span><span class="p">[</span><span class="n">raw</span><span class="o">.</span><span class="n">target_names</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span>  <span class="c1"># doctest: +SKIP</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span><span class="o">.</span><span class="n">show_summary</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
-<h2 id="datasets">Datasets<a class="headerlink" href="#datasets" title="Permanent link">&para;</a></h2>
-<table>
-<thead>
-<tr>
-<th>Dataset</th>
-<th>Name</th>
-<th style="text-align: right;">Rows</th>
-<th style="text-align: right;">Features</th>
-<th>Task</th>
-<th>Declared license</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>California Housing</td>
-<td><code>california_housing</code></td>
-<td style="text-align: right;">20640</td>
-<td style="text-align: right;">8</td>
-<td>regression</td>
-<td>none</td>
-</tr>
-<tr>
-<td>COMPAS</td>
-<td><code>compas</code></td>
-<td style="text-align: right;">7214</td>
-<td style="text-align: right;">15</td>
-<td>binary classification</td>
-<td>none</td>
-</tr>
-<tr>
-<td>Credit Card Fraud</td>
-<td><code>credit_card_fraud</code></td>
-<td style="text-align: right;">284807</td>
-<td style="text-align: right;">30</td>
-<td>binary classification</td>
-<td>ODbL 1.0 / DbCL 1.0</td>
-</tr>
-<tr>
-<td>FICO HELOC</td>
-<td><code>fico_heloc</code></td>
-<td style="text-align: right;">10459</td>
-<td style="text-align: right;">23</td>
-<td>binary classification</td>
-<td>none</td>
-</tr>
-</tbody>
-</table>
-<p><img alt="⚠" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/26a0.svg" title=":warning:" /> The information about a dataset (license, source, terms of use, description) may be
-inaccurate or out of date, and it is not legal advice. Check the original source of a dataset, and
-that its terms allow your use case. A dataset with no declared license is not free to use by
-default. See the <a href="uguide/datasets/">datasets guide</a>.</p>
-<p><img alt="⚠" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/26a0.svg" title=":warning:" /> COMPAS describes real people and is known to be biased. Do not use a model trained on it
-to make decisions about people.</p>
-<h2 id="features">Features<a class="headerlink" href="#features" title="Permanent link">&para;</a></h2>
+<p><img alt="⚠" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/26a0.svg" title=":warning:" /> The datasets belong to their respective owners, and the information about them may be
+inaccurate or out of date. Read <a href="uguide/datasets/#licenses-and-terms-of-use">Licenses and terms of use</a>
+before you use one.</p>
+<p><img alt="⚠" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/26a0.svg" title=":warning:" /> <code>xaidata</code> is at an early stage and its API is not stable: it may change without
+deprecation. Pin a commit in your project's dependencies to get a consistent behavior.</p>
+<h2 id="links">Links<a class="headerlink" href="#links" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Raw values</strong>: the values are the ones of the source, in a canonical order of columns and rows.
-  <a href="uguide/raw_data/">Learn more →</a></li>
-<li><strong>Column types and roles</strong>: <code>categorical</code>, <code>ordinal</code>, <code>numerical</code> or <code>mixed</code>, and roles such as
-  <code>leakage</code> or <code>sensitive</code>. <a href="uguide/raw_data/#column-types-and-tasks">Learn more →</a></li>
-<li><strong>Missing values</strong>: <code>replace_missing_values</code> turns the codes of a source into nulls.
-  <a href="uguide/raw_data/#missing-values">Learn more →</a></li>
-<li><strong>Splits</strong>: <code>split_frame</code> and <code>shuffle_rows</code> take an explicit seed.
-  <a href="uguide/raw_data/#splitting-a-dataset">Learn more →</a></li>
-<li><strong>Checks</strong>: <code>check</code> reports whether the data is the one that the dataset declares.
-  <a href="uguide/checking/">Learn more →</a></li>
-<li><strong>Cache and logs</strong>: one Parquet file per dataset, offline after the download, with the standard
-  <code>logging</code> module. <a href="uguide/storage/">Learn more →</a></li>
-<li><strong>Custom datasets</strong>: subclass <code>BaseDataset</code> and register it.
-  <a href="uguide/custom_datasets/">Learn more →</a></li>
+<li><a href="get_started/">Installation</a></li>
+<li><a href="uguide/datasets/">Datasets</a></li>
+<li><a href="uguide/properties/">Properties of the package</a></li>
+<li><a href="uguide/raw_data/">Raw data, roles, missing values and splits</a></li>
+<li><a href="uguide/storage/">Files and logs</a></li>
+<li><a href="uguide/checking/">Checking a dataset</a></li>
+<li><a href="uguide/custom_datasets/">Custom datasets</a></li>
+<li><a href="refs/">API reference</a></li>
+<li><a href="https://github.com/durandtibo/xai-tabular-data/blob/main/CONTRIBUTING.md">Contributing</a></li>
+<li><a href="https://github.com/durandtibo/xai-tabular-data/blob/main/SECURITY.md">Security</a></li>
+<li><a href="https://github.com/durandtibo/xai-tabular-data/blob/main/LICENSE">License</a> of the code, which does
+  not cover the datasets</li>
 </ul>
-<h2 id="contributing">Contributing<a class="headerlink" href="#contributing" title="Permanent link">&para;</a></h2>
-<p>Contributions are welcome: bug fixes, new datasets and documentation improvements. See the
-<a href="https://github.com/durandtibo/xai-tabular-data/blob/main/CONTRIBUTING.md">contributing guidelines</a>.</p>
-<h2 id="api-stability">API Stability<a class="headerlink" href="#api-stability" title="Permanent link">&para;</a></h2>
-<p><img alt="⚠" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/26a0.svg" title=":warning:" /> <strong>Important</strong>: <code>xaidata</code> is at an early stage and its API is not stable: it may change
-without deprecation. Pin a commit in your project’s dependencies to get a consistent behavior.</p>
-<h2 id="license">License<a class="headerlink" href="#license" title="Permanent link">&para;</a></h2>
-<p>The code of <code>xaidata</code> is released under the BSD 3-Clause License, available in the
-<a href="https://github.com/durandtibo/xai-tabular-data/blob/main/LICENSE">LICENSE</a> file. This license does not cover the datasets, which belong to their
-respective owners.</p>
 
 
 

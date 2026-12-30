@@ -526,6 +526,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../uguide/properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Properties
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../uguide/raw_data/" class="md-nav__link">
         
   
@@ -951,6 +979,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../refs/display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Display
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../refs/utils/" class="md-nav__link">
         
   
@@ -1086,7 +1142,7 @@
 
 
 <h1 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h1>
-<p><code>xaidata</code> has three subpackages. Each one uses only the ones below it, which <code>import-linter</code> checks
+<p><code>xaidata</code> has four subpackages. Each one uses only the ones below it, which <code>import-linter</code> checks
 (<code>lint-imports</code>):</p>
 <table>
 <thead>
@@ -1096,6 +1152,10 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>xaidata.display</code></td>
+<td>The displays of the datasets, of their status and of their checks</td>
+</tr>
 <tr>
 <td><code>xaidata.datasets</code></td>
 <td>The real-world datasets and the functions to load them by name</td>
@@ -1144,12 +1204,28 @@
 <td><code>replace_missing_values</code></td>
 </tr>
 <tr>
-<td><code>core.display</code></td>
-<td>The summary, the overview and the report of the checks, in plain text</td>
+<td><code>core.split</code></td>
+<td><code>shuffle_rows</code> and <code>split_frame</code></td>
+</tr>
+<tr>
+<td><code>display.report</code></td>
+<td><code>Report</code>, <code>Table</code> and <code>Cell</code>, the description of a display</td>
+</tr>
+<tr>
+<td><code>display.stats</code></td>
+<td>The values that the displays show, and the builders of the reports</td>
+</tr>
+<tr>
+<td><code>display.text</code></td>
+<td>The <code>format_*</code> functions: the reports in plain text</td>
+</tr>
+<tr>
+<td><code>display.rich</code></td>
+<td>The <code>print_*</code> functions: the same reports with <code>rich</code>, an optional dependency</td>
 </tr>
 <tr>
 <td><code>datasets.registry</code></td>
-<td>The names of the datasets and <code>fetch_dataset</code></td>
+<td>The names of the datasets, <code>get_dataset_info</code> and <code>fetch_dataset</code></td>
 </tr>
 <tr>
 <td><code>datasets.&lt;dataset&gt;</code></td>
@@ -1157,7 +1233,7 @@
 </tr>
 <tr>
 <td><code>utils.columns</code>, <code>rows</code></td>
-<td>The canonical order, the shuffle and the split</td>
+<td>The canonical order of the columns and rows</td>
 </tr>
 <tr>
 <td><code>utils.csv</code></td>
@@ -1169,7 +1245,7 @@
 </tr>
 <tr>
 <td><code>utils.dtype</code></td>
-<td>The description of types and schemas without values of the data</td>
+<td>Exact types, and descriptions of types and schemas without data values</td>
 </tr>
 <tr>
 <td><code>utils.mapping</code></td>
@@ -1196,7 +1272,7 @@
   declared ones.</li>
 </ul>
 <p>The properties that this design keeps are listed in
-<a href="../../uguide/datasets/#properties">the datasets guide</a>.</p>
+<a href="../../uguide/properties/">the properties</a>.</p>
 <h2 id="tests">Tests<a class="headerlink" href="#tests" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
