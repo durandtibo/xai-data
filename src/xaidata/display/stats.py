@@ -100,7 +100,8 @@ def make_status_report(
             ``names``.
 
     Raises:
-        TypeError: if ``names`` is a ``str`` or is not an iterable.
+        TypeError: if ``names`` is a ``str`` or is not an iterable, or
+            if a name is not a ``str``.
         ValueError: if a name is unknown, if ``data_dir`` is ``None``
             and ``XAI_DATA_DIR`` is not defined, or if ``data_dir`` is
             not a valid directory, see ``get_data_dir``.
@@ -310,7 +311,8 @@ def make_catalog_report(names: Iterable[str] | None = None) -> Report:
             ``names``. The sources are notes of the table.
 
     Raises:
-        TypeError: if ``names`` is a ``str`` or is not an iterable.
+        TypeError: if ``names`` is a ``str`` or is not an iterable, or
+            if a name is not a ``str``.
         ValueError: if a name is unknown.
 
     Example:

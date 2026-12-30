@@ -36,8 +36,10 @@ def test_shuffle_rows_other_seed() -> None:
     assert shuffle_rows(FRAME, seed=0)["x"].to_list() == [4, 3, 5, 2, 1]
 
 
-def test_shuffle_rows_opposite_seed() -> None:
-    assert objects_are_equal(shuffle_rows(FRAME, seed=-42), shuffle_rows(FRAME, seed=42))
+@pytest.mark.parametrize("seed", [-1, -42])
+def test_shuffle_rows_negative_seed(seed: int) -> None:
+    with pytest.raises(ValueError, match=r"seed must be"):
+        shuffle_rows(FRAME, seed=seed)
 
 
 @pytest.mark.parametrize("kwargs", [{}, {"seed": None}])
@@ -149,6 +151,11 @@ def test_split_frame_frame_not_a_dataframe(frame: Any) -> None:
 def test_split_frame_sizes_not_iterable(sizes: Any) -> None:
     with pytest.raises(TypeError, match=r"sizes must be an instance of Iterable"):
         split_frame(FRAME, sizes, seed=42)
+
+
+def test_split_frame_negative_seed() -> None:
+    with pytest.raises(ValueError, match=r"seed must be"):
+        split_frame(FRAME, [3, 2], seed=-1)
 
 
 def test_split_frame_negative_size() -> None:

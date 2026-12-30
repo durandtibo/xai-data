@@ -181,7 +181,8 @@ def print_catalog(names: Iterable[str] | None = None, *, console: Console | None
 
     Raises:
         MissingPackageError: if ``rich`` is not installed.
-        TypeError: if ``names`` is a ``str`` or is not an iterable.
+        TypeError: if ``names`` is a ``str`` or is not an iterable, or
+            if a name is not a ``str``.
         ValueError: if a name is unknown.
 
     Example:
@@ -217,7 +218,8 @@ def print_status(
 
     Raises:
         MissingPackageError: if ``rich`` is not installed.
-        TypeError: if ``names`` is a ``str`` or is not an iterable.
+        TypeError: if ``names`` is a ``str`` or is not an iterable, or
+            if a name is not a ``str``.
         ValueError: if a name is unknown, if ``data_dir`` is ``None``
             and ``XAI_DATA_DIR`` is not defined, or if ``data_dir`` is
             not a valid directory, see ``get_data_dir``.
