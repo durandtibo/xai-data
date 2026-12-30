@@ -23,7 +23,7 @@ file, or its content in `bytes`, with the types of a schema. It has options for 
 header (`has_header=False`, the schema then gives the columns in their order), for another
 `separator` and for a text that means a missing value (`null_values`). `info` declares every column of the frame, with
 its [column type](raw_data.md#column-types-and-tasks). A `categorical` or `ordinal` column that is not `redundant` needs
-`levels` (a `pl.Enum` has them), and a binary target a `positive_class`. For a column with a large
+`levels` (a `pl.Enum` has them), written from the lowest to the highest for an `ordinal` column, and a binary target a `positive_class`. For a column with a large
 vocabulary, use a `pl.Enum` or the type `mixed`. The name has lowercase letters, digits and underscores, the `filename` of a `RemoteFile`
 is a file name without directory, the files of a dataset have different names and `sha256` is 64
 hexadecimal characters:

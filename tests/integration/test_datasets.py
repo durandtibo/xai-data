@@ -22,7 +22,7 @@ from xaidata.core import (
     RemoteFile,
     replace_missing_values,
 )
-from xaidata.datasets import get_dataset_class, list_datasets
+from xaidata.datasets import get_dataset_class, get_dataset_info, list_datasets
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -371,3 +371,73 @@ def test_download_records_the_time_of_completion(tmp_path: Path) -> None:
     assert time_ is not None
     # The clock of the file system can be a little behind the one of ``datetime``.
     assert abs(time_ - before) < timedelta(seconds=10)
+
+
+####################################
+#     Tests for ordinal levels     #
+####################################
+
+
+def get_ordinal_levels() -> dict[tuple[str, str], tuple[object, ...] | None]:
+    r"""Return the levels of every ``ordinal`` column of the registered
+    datasets, by the names of the dataset and of the column."""
+    return {
+        (dataset, name): column.levels
+        for dataset in list_datasets()
+        for name, column in get_dataset_info(dataset).columns.items()
+        if column.type == "ordinal"
+    }
+
+
+def test_levels_of_the_ordinal_columns_are_ordered_from_the_lowest_to_the_highest() -> None:
+    assert get_ordinal_levels() == {
+        ("adult", "education"): (
+            "Preschool",
+            "1st-4th",
+            "5th-6th",
+            "7th-8th",
+            "9th",
+            "10th",
+            "11th",
+            "12th",
+            "HS-grad",
+            "Some-college",
+            "Assoc-voc",
+            "Assoc-acdm",
+            "Bachelors",
+            "Masters",
+            "Prof-school",
+            "Doctorate",
+        ),
+        ("adult", "education-num"): tuple(range(1, 17)),
+        ("bank_marketing", "day"): tuple(range(1, 32)),
+        ("bank_marketing", "education"): ("primary", "secondary", "tertiary"),
+        ("bank_marketing", "month"): (
+            "jan",
+            "feb",
+            "mar",
+            "apr",
+            "may",
+            "jun",
+            "jul",
+            "aug",
+            "sep",
+            "oct",
+            "nov",
+            "dec",
+        ),
+        ("bike_sharing", "hr"): tuple(range(24)),
+        ("bike_sharing", "mnth"): tuple(range(1, 13)),
+        ("bike_sharing", "weathersit"): (1, 2, 3, 4),
+        ("bike_sharing", "yr"): (0, 1),
+        ("compas", "age_cat"): ("Less than 25", "25 - 45", "Greater than 45"),
+        ("compas", "decile_score"): (1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
+        # Redundant, so it has no levels.
+        ("compas", "decile_score_duplicated_0"): None,
+        ("compas", "score_text"): ("Low", "Medium", "High"),
+        ("compas", "v_decile_score"): (1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
+        ("compas", "v_score_text"): ("Low", "Medium", "High"),
+        ("support2", "ca"): ("no", "yes", "metastatic"),
+        ("support2", "income"): ("under $11k", "$11-$25k", "$25-$50k", ">$50k"),
+        ("wine_quality", "quality"): (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
+    }

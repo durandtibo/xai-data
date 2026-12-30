@@ -135,7 +135,8 @@ class Column:
             are: they are filled from them, and other levels are
             refused. The levels are values of ``dtype``. ``NaN`` is not
             a level, and a ``bool`` is a level of a ``pl.Boolean``
-            column only.
+            column only. The levels of an ``ordinal`` column are written
+            from the lowest to the highest, which cannot be checked.
         positive_class: The positive level of a binary target. It is a
             ``bool`` for a ``pl.Boolean`` column only.
         missing_codes: The codes that the source uses for a missing
