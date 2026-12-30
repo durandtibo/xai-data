@@ -12,7 +12,7 @@ from __future__ import annotations
 
 __all__ = ["AdultDataset"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import polars as pl
 
@@ -201,7 +201,7 @@ class AdultDataset(BaseDataset):
         ```
     """
 
-    info = DatasetInfo(
+    info: ClassVar[DatasetInfo] = DatasetInfo(
         name="adult",
         source="https://archive.ics.uci.edu/dataset/2/adult",
         license="CC BY 4.0, as declared by the UCI Machine Learning Repository.",
@@ -272,7 +272,7 @@ class AdultDataset(BaseDataset):
             ),
         },
     )
-    files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
+    files: ClassVar[tuple[RemoteFile, ...]] = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
 
     def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Read the training and test files of the archive.

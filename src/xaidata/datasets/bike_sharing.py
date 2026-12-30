@@ -12,7 +12,7 @@ from __future__ import annotations
 
 __all__ = ["BikeSharingDataset"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import polars as pl
 
@@ -68,7 +68,7 @@ class BikeSharingDataset(BaseDataset):
         ```
     """
 
-    info = DatasetInfo(
+    info: ClassVar[DatasetInfo] = DatasetInfo(
         name="bike_sharing",
         source="https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset",
         license="CC BY 4.0, as declared by the UCI Machine Learning Repository.",
@@ -131,7 +131,7 @@ class BikeSharingDataset(BaseDataset):
             TARGET_NAME: Column(pl.Int64, "numerical", description="Number of rented bikes."),
         },
     )
-    files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
+    files: ClassVar[tuple[RemoteFile, ...]] = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
 
     def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Read the hourly file of the archive.

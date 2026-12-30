@@ -12,7 +12,7 @@ from __future__ import annotations
 
 __all__ = ["WineQualityDataset"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import polars as pl
 
@@ -80,7 +80,7 @@ class WineQualityDataset(BaseDataset):
         ```
     """
 
-    info = DatasetInfo(
+    info: ClassVar[DatasetInfo] = DatasetInfo(
         name="wine_quality",
         source="https://archive.ics.uci.edu/dataset/186/wine+quality",
         license="CC BY 4.0, as declared by the UCI Machine Learning Repository.",
@@ -99,7 +99,7 @@ class WineQualityDataset(BaseDataset):
             ),
         },
     )
-    files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
+    files: ClassVar[tuple[RemoteFile, ...]] = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
 
     def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Read the files of the two colors.

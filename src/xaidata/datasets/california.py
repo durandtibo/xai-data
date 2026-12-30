@@ -15,7 +15,7 @@ from __future__ import annotations
 __all__ = ["CaliforniaHousingDataset"]
 
 import tarfile
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import polars as pl
 
@@ -94,7 +94,7 @@ class CaliforniaHousingDataset(BaseDataset):
         ```
     """
 
-    info = DatasetInfo(
+    info: ClassVar[DatasetInfo] = DatasetInfo(
         name="california_housing",
         source="http://lib.stat.cmu.edu/datasets/",
         license=(
@@ -108,7 +108,7 @@ class CaliforniaHousingDataset(BaseDataset):
         },
         num_rows=20640,
     )
-    files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
+    files: ClassVar[tuple[RemoteFile, ...]] = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
 
     def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Read the census values in the archive and derive the

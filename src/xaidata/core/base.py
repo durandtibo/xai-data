@@ -164,7 +164,7 @@ class BaseDataset(ABC):
     files: ClassVar[tuple[RemoteFile, ...]]
 
     def __init__(self, *, data_dir: Path | str | None = None) -> None:
-        self.path = get_data_dir(data_dir) / self.validate_info()
+        self.path: Path = get_data_dir(data_dir) / self.validate_info()
 
     @classmethod
     def validate_info(cls) -> str:

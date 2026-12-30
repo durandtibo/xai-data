@@ -15,7 +15,7 @@ from __future__ import annotations
 
 __all__ = ["FicoHelocDataset"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import polars as pl
 
@@ -152,7 +152,7 @@ class FicoHelocDataset(BaseDataset):
         ```
     """
 
-    info = DatasetInfo(
+    info: ClassVar[DatasetInfo] = DatasetInfo(
         name="fico_heloc",
         source="https://community.fico.com/s/explainable-machine-learning-challenge",
         license=(
@@ -179,7 +179,7 @@ class FicoHelocDataset(BaseDataset):
         },
         num_rows=10459,
     )
-    files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
+    files: ClassVar[tuple[RemoteFile, ...]] = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
 
     def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Read the CSV file.

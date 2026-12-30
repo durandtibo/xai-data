@@ -12,7 +12,7 @@ from __future__ import annotations
 
 __all__ = ["AbaloneDataset"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import polars as pl
 
@@ -78,7 +78,7 @@ class AbaloneDataset(BaseDataset):
         ```
     """
 
-    info = DatasetInfo(
+    info: ClassVar[DatasetInfo] = DatasetInfo(
         name="abalone",
         source="https://archive.ics.uci.edu/dataset/1/abalone",
         license="CC BY 4.0, as declared by the UCI Machine Learning Repository.",
@@ -97,7 +97,7 @@ class AbaloneDataset(BaseDataset):
             TARGET_NAME: Column(pl.Int64, "numerical", description="Number of rings."),
         },
     )
-    files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
+    files: ClassVar[tuple[RemoteFile, ...]] = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
 
     def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Read the data file of the archive.

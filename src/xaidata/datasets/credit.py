@@ -13,7 +13,7 @@ from __future__ import annotations
 
 __all__ = ["CreditCardFraudDataset"]
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import polars as pl
 
@@ -76,7 +76,7 @@ class CreditCardFraudDataset(BaseDataset):
         ```
     """
 
-    info = DatasetInfo(
+    info: ClassVar[DatasetInfo] = DatasetInfo(
         name="credit_card_fraud",
         source="https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud",
         license="Open Database License (ODbL) 1.0, contents under the Database Contents License 1.0",
@@ -96,7 +96,7 @@ class CreditCardFraudDataset(BaseDataset):
         },
         num_rows=284807,
     )
-    files = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
+    files: ClassVar[tuple[RemoteFile, ...]] = (RemoteFile(FILENAME, url=URL, sha256=SHA256),)
 
     def read(self, paths: Mapping[str, Path]) -> pl.DataFrame:
         r"""Read the CSV file.
