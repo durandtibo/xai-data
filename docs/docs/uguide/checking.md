@@ -26,8 +26,9 @@ With [`rich`](https://github.com/Textualize/rich) installed (`pip install xaidat
 A dataset that is not downloaded raises a `RuntimeError`, but data that does not pass raises
 nothing: the report says what failed. A file that cannot be read gives a report with the failed
 check `readable file` only. A damaged file can make `polars` print a panic message on the standard
-error, and some corrupted files abort the process, which Python cannot catch. `report.results` has the `name`, `passed` and `detail` of each check, and
-`report.raise_if_failed()` raises an error that names every failed check.
+error, and some corrupted files abort the process, which Python cannot catch. `report.results` has
+the `name`, `passed` and `detail` of each check, and `report.raise_if_failed()` raises an error that
+names every failed check.
 
 | Check         | Passes if                                                                              |
 | ------------- | -------------------------------------------------------------------------------------- |

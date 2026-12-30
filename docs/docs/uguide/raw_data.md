@@ -13,11 +13,12 @@ data.
 
 The columns of a `RawData` are sorted by their name, compared by code points: uppercase letters come
 before lowercase ones, and `V10` before `V2`. Then the rows are sorted by all the columns, the first
-column first, in ascending order with the nulls first and `NaN` after the other numbers; an enum sorts in the order of its categories.
-So the same data in any order of columns and rows gives equal objects. The orders of the source are
-not kept, and this holds for a `RawData` that you build too: do not rely on the order of the frame
-that you give. `xaidata.utils.columns.sort_columns` and `xaidata.utils.rows.sort_rows` sort a frame
-in these orders. Select a column by its name, not by its position.
+column first, in ascending order with the nulls first and `NaN` after the other numbers; an enum
+sorts in the order of its categories. So the same data in any order of columns and rows gives equal
+objects. The orders of the source are not kept, and this holds for a `RawData` that you build too:
+do not rely on the order of the frame that you give. `xaidata.utils.columns.sort_columns` and
+`xaidata.utils.rows.sort_rows` sort a frame in these orders. Select a column by its name, not by its
+position.
 
 `raw.info.columns` is in the same order of names, and so are the columns of the Parquet file of a
 dataset.
@@ -25,10 +26,10 @@ dataset.
 :warning: A sorted frame can be ordered by its target, so shuffle it before taking a split or a
 batch in order. For example, the rows of California Housing are sorted by `AveBedrms`.
 
-`xaidata.core.shuffle_rows` shuffles the rows of a frame. The `seed` is an optional integer, 0 or more: the same
-frame and seed give the same order, and without a seed the order is random. Give a seed for a result
-that must be reproduced. It takes a `pl.DataFrame`, such as `raw.frame`, not a `RawData`, and it returns a frame, not a
-`RawData`, which would sort it again:
+`xaidata.core.shuffle_rows` shuffles the rows of a frame. The `seed` is an optional integer, 0 or
+more: the same frame and seed give the same order, and without a seed the order is random. Give a
+seed for a result that must be reproduced. It takes a `pl.DataFrame`, such as `raw.frame`, not a
+`RawData`, and it returns a frame, not a `RawData`, which would sort it again:
 
 ```pycon
 >>> from xaidata.datasets import fetch_dataset
@@ -40,13 +41,13 @@ that must be reproduced. It takes a `pl.DataFrame`, such as `raw.frame`, not a `
 
 ## Column types and tasks
 
-`raw.info.columns` gives a `Column` for each column of the frame, in its order: its `dtype`, its `type`,
-its `roles`, its `levels`, its `positive_class`, its `missing_codes` and its `description`. The `type` is `categorical`,
-`ordinal`, `numerical` or `mixed`. Every column needs one, except the ones with the role
-`identifier`, `date` or `text`, whose `type` can be `None`, so `types` never leaves a feature out by
-accident. A target needs a type that gives its task: `numerical`, `ordinal`, or `categorical` with at
-least two levels. The types are declared, not
-guessed from the values: they are a judgement, to check like the rest of the information.
+`raw.info.columns` gives a `Column` for each column of the frame, in its order: its `dtype`, its
+`type`, its `roles`, its `levels`, its `positive_class`, its `missing_codes` and its `description`.
+The `type` is `categorical`, `ordinal`, `numerical` or `mixed`. Every column needs one, except the
+ones with the role `identifier`, `date` or `text`, whose `type` can be `None`, so `types` never
+leaves a feature out by accident. A target needs a type that gives its task: `numerical`, `ordinal`,
+or `categorical` with at least two levels. The types are declared, not guessed from the values: they
+are a judgement, to check like the rest of the information.
 
 A `categorical` or `ordinal` column has `levels`, unless it has the role `redundant`, so an encoding
 needs no data. The levels of an `ordinal` column are written from the lowest to the highest (for a
@@ -77,24 +78,24 @@ column or a column that gives the target away (`leakage`, see below).
 
 A binary column is `categorical`. A `mixed` column has values of more than one type, see the
 dataset. `raw.info.tasks` gives the task of each target (`regression`, `binary_classification`,
-`multiclass_classification` or `ordinal_regression`), in the order of `targets`, and the `positive_class` of a column
-gives the positive class of a binary target.
+`multiclass_classification` or `ordinal_regression`), in the order of `targets`, and the
+`positive_class` of a column gives the positive class of a binary target.
 
 A `Column` refuses a declaration that contradicts itself: the levels of a `pl.Enum` are its
-categories, the `levels` and `missing_codes` are values of the `dtype`, a null is in neither of them,
-a code is not a level and is written once, `NaN` is neither a level nor a code, a `bool` is a level, a
-code or the `positive_class` of a boolean column only and a role is written once. The values of a `pl.Enum` are all levels, so it has no
-codes: give the column a string type to declare some. The levels, the codes and the positive class are
-hashable. A target has no role but `sensitive`, so it cannot be
-an identifier, a date, a text, redundant or leaking.
-`roles`, `levels`, `missing_codes`, `types` and `exclude_roles` are tuples: a string or a list raises
-a `TypeError`, as do a column name or a `source` that is not a string and a `version` or a `num_rows`
-that is not an `int`.
+categories, the `levels` and `missing_codes` are values of the `dtype`, a null is in neither of
+them, a code is not a level and is written once, `NaN` is neither a level nor a code, a `bool` is a
+level, a code or the `positive_class` of a boolean column only and a role is written once. The
+values of a `pl.Enum` are all levels, so it has no codes: give the column a string type to declare
+some. The levels, the codes and the positive class are hashable. A target has no role but
+`sensitive`, so it cannot be an identifier, a date, a text, redundant or leaking. `roles`, `levels`,
+`missing_codes`, `types` and `exclude_roles` are tuples: a string or a list raises a `TypeError`, as
+do a column name or a `source` that is not a string and a `version` or a `num_rows` that is not an
+`int`.
 
-The `dtype` of a `Column` matches one type only. A class is stored as its instance with the
-defaults of `polars`, so `pl.Datetime` is in microseconds without time zone, and a class that needs a
-parameter, such as `pl.Enum` or `pl.List`, raises a `TypeError`. Write the precision and the scale of
-a `pl.Decimal`, whose defaults are 38 and 0.
+The `dtype` of a `Column` matches one type only. A class is stored as its instance with the defaults
+of `polars`, so `pl.Datetime` is in microseconds without time zone, and a class that needs a
+parameter, such as `pl.Enum` or `pl.List`, raises a `TypeError`. Write the precision and the scale
+of a `pl.Decimal`, whose defaults are 38 and 0.
 
 ```pycon
 >>> import polars as pl
@@ -131,10 +132,10 @@ declares every column too. `raw.feature_names` is `raw.info.feature_names`:
 
 ## Column roles
 
-A column can have roles: `identifier`, `date`, `text`, `redundant` (it is constant, or a copy or
-a function of another column, such as its binning), `leakage` (it gives the target away) and `sensitive` (a personal attribute, such as
-the sex or the race). `feature_names` never returns an `identifier`, `date`, `text` or `redundant`
-column.
+A column can have roles: `identifier`, `date`, `text`, `redundant` (it is constant, or a copy or a
+function of another column, such as its binning), `leakage` (it gives the target away) and
+`sensitive` (a personal attribute, such as the sex or the race). `feature_names` never returns an
+`identifier`, `date`, `text` or `redundant` column.
 
 `feature_names` leaves the `leakage` columns out: a model trained on them is meaningless, and its
 explanation too. `include_leakage=True` keeps them, for example to reproduce an experiment that used

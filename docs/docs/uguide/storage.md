@@ -78,9 +78,9 @@ The displays of `xaidata.display` are not logged: they return a `str`, which can
 logger of your choice, for example `logger.info("\n%s", format_summary(raw))`.
 
 A failed download attempt that is tried again is logged at the `WARNING` level, so it is shown even
-if `logging` is not configured. The `DEBUG` level adds where the data directory comes from, the verified digests, the number of
-checks that passed and the registered datasets. The user information and the query of a URL, which
-can hold a secret, are not logged.
+if `logging` is not configured. The `DEBUG` level adds where the data directory comes from, the
+verified digests, the number of checks that passed and the registered datasets. The user information
+and the query of a URL, which can hold a secret, are not logged.
 
 Nothing else is shown until `logging` is configured, for example with:
 
