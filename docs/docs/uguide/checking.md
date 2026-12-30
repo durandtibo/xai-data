@@ -56,6 +56,16 @@ False
 
 ```
 
+`xaidata.core.check_frame` runs them on any `pl.DataFrame`, such as one that is not yet in a
+`RawData`, against a `DatasetInfo`:
+
+```pycon
+>>> from xaidata.core import check_frame
+>>> check_frame(pl.DataFrame({"label": [0, 1]}), info).passed
+True
+
+```
+
 ## Loading a damaged or changed file
 
 If the Parquet
