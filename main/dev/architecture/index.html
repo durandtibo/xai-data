@@ -1237,7 +1237,7 @@
 </tr>
 <tr>
 <td><code>utils.csv</code></td>
-<td>The reading of a CSV file with the types of a schema</td>
+<td>The one reading of a delimited file, on the disk or in memory, with the types of a schema</td>
 </tr>
 <tr>
 <td><code>utils.download</code></td>
@@ -1268,6 +1268,9 @@
   place only once it is complete and checked.</li>
 <li><code>load</code> and <code>check</code> read and check the file the same way, so <code>load</code> refuses exactly what <code>check</code>
   reports as failed.</li>
+<li>A <code>DatasetInfo</code> is enough to build a model: every <code>categorical</code> or <code>ordinal</code> column that is not
+  <code>redundant</code> has <code>levels</code>, the ones that the source documents, else the observed ones, and every
+  binary target has a <code>positive_class</code>. It raises otherwise.</li>
 <li><code>RawData</code> sorts the columns and the rows, and refuses a frame whose columns or types are not the
   declared ones.</li>
 </ul>

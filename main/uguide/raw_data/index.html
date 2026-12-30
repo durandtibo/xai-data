@@ -1206,7 +1206,7 @@ in these orders. Select a column by its name, not by its position.</p>
 dataset.</p>
 <p><img alt="⚠" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/26a0.svg" title=":warning:" /> A sorted frame can be ordered by its target, so shuffle it before taking a split or a
 batch in order. For example, the rows of California Housing are sorted by <code>AveBedrms</code>.</p>
-<p><code>xaidata.core.shuffle_rows</code> shuffles the rows of a frame. The <code>seed</code> is an optional integer: the same
+<p><code>xaidata.core.shuffle_rows</code> shuffles the rows of a frame. The <code>seed</code> is an optional integer, 0 or more: the same
 frame and seed give the same order, and without a seed the order is random. Give a seed for a result
 that must be reproduced. It takes a <code>pl.DataFrame</code>, such as <code>raw.frame</code>, not a <code>RawData</code>, and it returns a frame, not a
 <code>RawData</code>, which would sort it again:</p>
@@ -1223,6 +1223,10 @@ its <code>roles</code>, its <code>levels</code>, its <code>positive_class</code>
 accident. A target needs a type that gives its task: <code>numerical</code>, <code>ordinal</code>, or <code>categorical</code> with at
 least two levels. The types are declared, not
 guessed from the values: they are a judgement, to check like the rest of the information.</p>
+<p>A <code>categorical</code> or <code>ordinal</code> column has <code>levels</code>, unless it has the role <code>redundant</code>, so an encoding
+needs no data. The levels of an <code>ordinal</code> column are written from the lowest to the highest (for a
+<code>pl.Enum</code>, the order of its categories). This order cannot be checked, so give it with care. A binary
+target has a <code>positive_class</code>, so the sign of an explanation is known.</p>
 <p>The <code>description</code> is one short sentence that says what the column is, after the source that the
 <a href="../datasets/">guide of each dataset</a> cites, or <code>None</code> if no source says it. <code>format_overview</code> and
 <code>print_overview</code> show it. It is information only:</p>
@@ -1291,10 +1295,8 @@ explanation too. <code>include_leakage=True</code> keeps them, for example to re
 them. The frame has every column of the source in both cases. <code>exclude_roles</code> leaves more roles out;
 it adds to what is left out, so it cannot bring the leaking columns back:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"compas"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">feature_names</span><span class="p">())</span>  <span class="c1"># doctest: +SKIP</span>
-<span class="go">12</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">feature_names</span><span class="p">(</span><span class="n">include_leakage</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>  <span class="c1"># doctest: +SKIP</span>
-<span class="go">20</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">features</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">feature_names</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">with_leakage</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">feature_names</span><span class="p">(</span><span class="n">include_leakage</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">features</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">feature_names</span><span class="p">(</span><span class="n">exclude_roles</span><span class="o">=</span><span class="p">(</span><span class="s2">"sensitive"</span><span class="p">,))</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">raw</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">columns</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="s2">"sensitive"</span> <span class="ow">in</span> <span class="n">c</span><span class="o">.</span><span class="n">roles</span><span class="p">]</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
@@ -1329,13 +1331,13 @@ then slices them in parts of the given sizes. Give a <code>seed</code> to get th
 <span class="gp">&gt;&gt;&gt; </span><span class="n">size</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="mf">0.8</span> <span class="o">*</span> <span class="n">raw</span><span class="o">.</span><span class="n">frame</span><span class="o">.</span><span class="n">height</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">train</span><span class="p">,</span> <span class="n">test</span> <span class="o">=</span> <span class="n">split_frame</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">frame</span><span class="p">,</span> <span class="p">[</span><span class="n">size</span><span class="p">,</span> <span class="n">raw</span><span class="o">.</span><span class="n">frame</span><span class="o">.</span><span class="n">height</span> <span class="o">-</span> <span class="n">size</span><span class="p">],</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
-<p>This split is not stratified, which matters for a rare class: only 492 of the 284807 transactions of
-Credit Card Fraud are frauds.</p>
-<p>Some datasets have duplicated rows, which are values of their source: Credit Card Fraud has 1,081
-copies and FICO HELOC 587, and <code>format_summary</code> counts them. A random split can put copies of a row in
-both the train and the test sets, so the test error is then measured partly on rows seen in
-training. Nothing is removed by default, because papers report results on all the rows. Drop the
-copies before the split if this matters for your experiment:</p>
+<p>This split is not stratified, which matters for a rare class, such as the frauds of Credit Card
+Fraud.</p>
+<p>Some datasets have duplicated rows, which are values of their source, such as Credit Card Fraud and
+FICO HELOC, and <code>format_summary</code> counts them. A random split can put copies of a row in both the
+train and the test sets, so the test error is then measured partly on rows seen in training. Nothing
+is removed by default, because papers report results on all the rows. Drop the copies before the
+split if this matters for your experiment:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">frame</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">frame</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">maintain_order</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 

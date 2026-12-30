@@ -1547,9 +1547,9 @@
     <div class="doc doc-contents first">
 
         <p>Contain the shared helpers, which know nothing about datasets.</p>
-<p>They order, shuffle and split the columns and rows of a frame, read a
-CSV file, download a file, describe types, format a table and provide a
-read-only mapping. Import them from their module.</p>
+<p>They order the columns and rows of a frame, read a delimited file and a
+member of an archive, download a file, describe types, format a table
+and provide a read-only mapping. Import them from their module.</p>
 
 
 
@@ -1750,22 +1750,26 @@ before the lowercase ones, and <code>V10</code> comes before <code>V2</code>.</p
 
 <a href="#xaidata.utils.csv.read_csv" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">read_csv</span><span class="p">(</span>
-    <span class="n">path</span><span class="p">:</span> <span class="n"><span title="pathlib.Path">Path</span></span><span class="p">,</span>
+    <span class="n">source</span><span class="p">:</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="n"><span title="bytes">bytes</span></span><span class="p">,</span>
     <span class="n">schema</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="polars.DataType">DataType</span></span> <span class="o">|</span> <span class="n"><span title="builtins.type">type</span></span><span class="p">[</span><span class="n"><span title="polars.DataType">DataType</span></span><span class="p">]],</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">has_header</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="n">separator</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">","</span><span class="p">,</span>
+    <span class="n">null_values</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="polars.DataFrame">DataFrame</span></span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Read a CSV file with the types of its columns.</p>
+        <p>Read a delimited file with the types of its columns.</p>
 <p>The types are given, not guessed. The integer, float and boolean
 columns are parsed by the reader. The other ones are read as
 strings, then cast, so identifiers keep their leading zeros. A
 boolean is written as <code>true</code> or <code>false</code>, a date as
 <code>YYYY-MM-DD</code>, a time as <code>HH:MM:SS</code> and a datetime as
-<code>YYYY-MM-DD HH:MM:SS</code>. An empty field is a null. A datetime of a
-type with a time zone is read as UTC, then converted to the time
-zone.</p>
+<code>YYYY-MM-DD HH:MM:SS</code>. An empty field is a null, and so is
+<code>null_values</code>. A datetime of a type with a time zone is read as
+UTC, then converted to the time zone.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -1781,14 +1785,15 @@ zone.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                <code>path</code>
+                <code>source</code>
             </td>
             <td>
-                  <code><span title="pathlib.Path">Path</span></code>
+                  <code><span title="pathlib.Path">Path</span> | <span title="bytes">bytes</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The path of the file, which has a header.</p>
+                <p>The path of the file, or its content, for example a
+member of an archive.</p>
               </div>
             </td>
             <td>
@@ -1804,14 +1809,66 @@ zone.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The type of each column. A column of the file that it
-does not have is read with the type that <code>polars</code> guesses.
-An integer, float, boolean or string column of the schema
-that is not in the file is ignored.</p>
+                <p>The type of each column. With a header, a column of the
+file that it does not have is read with the type that
+<code>polars</code> guesses, and an integer, float, boolean or string
+column of the schema that is not in the file is ignored.
+Without a header, it gives all the columns of the file, in
+their order.</p>
               </div>
             </td>
             <td>
                 <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>has_header</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>True</code>, the first line gives the names of the
+columns.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>separator</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The character that separates the values.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;,&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>null_values</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A text that is read as a null, in every column.
+<code>None</code> means that only an empty field is one.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
             </td>
           </tr>
       </tbody>
@@ -1852,6 +1909,16 @@ that is not in the file is ignored.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
+                  <code><span title="TypeError">TypeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if <code>has_header</code> is not a <code>bool</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
                   <code><span title="OSError">OSError</span></code>
             </td>
             <td>
@@ -1889,7 +1956,18 @@ that is cast is not in the file.</p>
             <td>
               <div class="doc-md-description">
                 <p>if a number or a boolean cannot
-be parsed.</p>
+be parsed, or a line has too many values.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code>SchemaError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>without a header, if the first
+line does not have one value per column of the schema.</p>
               </div>
             </td>
           </tr>

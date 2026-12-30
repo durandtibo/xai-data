@@ -644,10 +644,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-disk-the-network-and-the-installation" class="md-nav__link">
+  <a href="#the-disk-the-network-the-installation-and-the-maintenance" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The disk, the network and the installation
+        The disk, the network, the installation and the maintenance
       
     </span>
   </a>
@@ -1188,10 +1188,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-disk-the-network-and-the-installation" class="md-nav__link">
+  <a href="#the-disk-the-network-the-installation-and-the-maintenance" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The disk, the network and the installation
+        The disk, the network, the installation and the maintenance
       
     </span>
   </a>
@@ -1246,7 +1246,7 @@ columns. These are the properties that the package is designed to keep. The
 <tbody>
 <tr>
 <td>Safe by default</td>
-<td>A call without options uses only verified data, gives no leaking or redundant feature and shows no value in an error or a <code>repr</code>. Anything less safe is asked for explicitly.</td>
+<td>A call without options uses only verified data, gives no leaking or redundant feature and shows no value in an error or a <code>repr</code>. Anything less safe is asked for explicitly, with a <code>bool</code> that is a <code>bool</code>.</td>
 <td>the defaults of each function</td>
 </tr>
 </tbody>
@@ -1277,7 +1277,7 @@ it is not covered by this property. It is kept wherever you send it.</p>
 <tr>
 <td>Raw</td>
 <td>The values are the ones of the source. A derived column exists only if it is what the dataset is known as.</td>
-<td><code>read</code>, the pinned fingerprints</td>
+<td><code>read</code>, the download tests</td>
 </tr>
 <tr>
 <td>Canonical order</td>
@@ -1286,7 +1286,7 @@ it is not covered by this property. It is kept wherever you send it.</p>
 </tr>
 <tr>
 <td>Reproducible shuffle</td>
-<td>With a seed, the same data and seed give the same order. Without one, the order is random.</td>
+<td>The same data and seed give the same order. Without a seed, the order is random. Two seeds are never silently the same seed.</td>
 <td><code>shuffle_rows</code></td>
 </tr>
 <tr>
@@ -1296,7 +1296,7 @@ it is not covered by this property. It is kept wherever you send it.</p>
 </tr>
 <tr>
 <td>Pinned</td>
-<td>Every downloaded file, of the package, of a user's dataset or of a test, is checked against a SHA-256 digest.</td>
+<td>Every downloaded file is checked against a SHA-256 digest.</td>
 <td><code>RemoteFile</code>, <code>download_file</code></td>
 </tr>
 <tr>
@@ -1318,7 +1318,7 @@ it is not covered by this property. It is kept wherever you send it.</p>
 <tbody>
 <tr>
 <td>Declared, not guessed</td>
-<td>Names, types of <code>polars</code>, column types, roles, levels, positive classes and missing codes are written in the code.</td>
+<td>Types, roles, levels, positive classes and missing codes are written in the code.</td>
 <td><code>Column</code>, <code>DatasetInfo</code></td>
 </tr>
 <tr>
@@ -1332,29 +1332,24 @@ it is not covered by this property. It is kept wherever you send it.</p>
 <td><code>DatasetInfo</code></td>
 </tr>
 <tr>
-<td>Declared once</td>
-<td>Everything about a column is in its <code>Column</code>, and everything derived from it is computed by one implementation.</td>
-<td><code>Column</code>, <code>DatasetInfo</code></td>
+<td>Closed vocabularies</td>
+<td>Every <code>categorical</code> or <code>ordinal</code> column that is not <code>redundant</code> has its levels, so an encoding needs no data.</td>
+<td><code>DatasetInfo</code></td>
+</tr>
+<tr>
+<td>Ordered levels</td>
+<td>The levels of an <code>ordinal</code> column are written from the lowest to the highest.</td>
+<td><code>Column</code>, documented</td>
+</tr>
+<tr>
+<td>Stated positive class</td>
+<td>Every binary target has a positive class, so the sign of an explanation is known.</td>
+<td><code>DatasetInfo</code></td>
 </tr>
 <tr>
 <td>Consistent declarations</td>
-<td>A declaration that is contradictory or of the wrong type raises when it is created. It is never silently reinterpreted.</td>
-<td><code>Column</code>, <code>DatasetInfo</code>, <code>RemoteFile</code>, <code>RawData</code></td>
-</tr>
-<tr>
-<td>Safe features</td>
-<td>The default features have no column that leaks the target, is constant, or is a copy or a function of another column.</td>
-<td><code>DatasetInfo.feature_names</code></td>
-</tr>
-<tr>
-<td>Honest about licenses</td>
-<td><code>license</code> states only what the source declares, and every display of it gives the page of the source when it is declared.</td>
-<td><code>DatasetInfo</code>, the displays</td>
-</tr>
-<tr>
-<td>Stated order</td>
-<td>The targets and their tasks are in the declared order of <code>targets</code>; the other columns are sorted by name.</td>
-<td><code>DatasetInfo</code></td>
+<td>A contradictory or wrongly typed declaration raises when it is created. It is never silently reinterpreted.</td>
+<td><code>Column</code>, <code>DatasetInfo</code></td>
 </tr>
 <tr>
 <td>Immutable declarations</td>
@@ -1362,8 +1357,18 @@ it is not covered by this property. It is kept wherever you send it.</p>
 <td>dataclasses, <code>FrozenDict</code></td>
 </tr>
 <tr>
+<td>Safe features</td>
+<td>No default feature leaks the target, is constant, or is a copy or a function of one other default feature.</td>
+<td><code>feature_names</code>, a download test</td>
+</tr>
+<tr>
+<td>Honest about licenses</td>
+<td><code>license</code> states only what the source declares, and every display of it gives the page of the source when declared.</td>
+<td><code>DatasetInfo</code>, the displays</td>
+</tr>
+<tr>
 <td>Described when known</td>
-<td>A column has the description that a cited source gives. It is never guessed, and it agrees with the rest of the text.</td>
+<td>A description follows a cited source. Where the match with a column is a judgement, the dataset says so.</td>
 <td><code>Column</code>, the dataset rules</td>
 </tr>
 </tbody>
@@ -1395,12 +1400,12 @@ it is not covered by this property. It is kept wherever you send it.</p>
 </tr>
 <tr>
 <td>No value shown</td>
-<td>A report, a <code>repr</code> and an error raised by <code>xaidata</code> give names, types and counts, never a value of the data.</td>
+<td>A report, a <code>repr</code> and an error of <code>xaidata</code> give names, types and counts, never a value of the data.</td>
 <td><code>describe_dtype</code>, <code>download</code></td>
 </tr>
 <tr>
 <td>Actionable errors</td>
-<td>A wrong argument raises a <code>TypeError</code> or a <code>ValueError</code> that names it and says what to give, never an <code>AttributeError</code> from inside.</td>
+<td>A wrong argument raises a <code>TypeError</code> or a <code>ValueError</code> that names it and says what to give, never an error from inside.</td>
 <td>all public functions</td>
 </tr>
 </tbody>
@@ -1422,13 +1427,28 @@ it is not covered by this property. It is kept wherever you send it.</p>
 </tr>
 <tr>
 <td>Same content</td>
-<td>Both forms of a display show the same values and notes. Only the layout and colors differ.</td>
-<td>one description, <code>Report</code></td>
+<td>Both forms show the same values and notes. Only the layout and colors differ.</td>
+<td>one <code>Report</code></td>
+</tr>
+<tr>
+<td>One way to select</td>
+<td>A display of several datasets takes their names. A display of one takes the object that it shows.</td>
+<td><code>xaidata.display</code></td>
+</tr>
+<tr>
+<td>Honest statistics</td>
+<td>A statistic of a column never counts a code of a missing value as a value.</td>
+<td><code>make_summary_report</code></td>
 </tr>
 <tr>
 <td>Complete overview</td>
 <td>The overview shows everything that is declared about each column.</td>
 <td><code>make_overview_report</code></td>
+</tr>
+<tr>
+<td>Readable</td>
+<td>A long text does not widen a table of plain text.</td>
+<td><code>Table.below</code></td>
 </tr>
 <tr>
 <td>No side effect</td>
@@ -1437,7 +1457,7 @@ it is not covered by this property. It is kept wherever you send it.</p>
 </tr>
 </tbody>
 </table>
-<h2 id="the-disk-the-network-and-the-installation">The disk, the network and the installation<a class="headerlink" href="#the-disk-the-network-and-the-installation" title="Permanent link">&para;</a></h2>
+<h2 id="the-disk-the-network-the-installation-and-the-maintenance">The disk, the network, the installation and the maintenance<a class="headerlink" href="#the-disk-the-network-the-installation-and-the-maintenance" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -1484,23 +1504,28 @@ it is not covered by this property. It is kept wherever you send it.</p>
 </tr>
 <tr>
 <td>Discoverable</td>
-<td>What is needed to load, describe and split a dataset is in <code>xaidata.datasets</code>, <code>core</code> and <code>display</code>.</td>
+<td>What is needed to load, describe, check and split a dataset is exported by <code>datasets</code>, <code>core</code> and <code>display</code>.</td>
 <td>the exports</td>
 </tr>
 <tr>
-<td>Extensible</td>
+<td>Cheap datasets</td>
 <td>A new dataset is one class with <code>info</code>, <code>files</code> and <code>read</code>. It gets the checks and displays for free.</td>
 <td><code>BaseDataset</code>, the registry</td>
 </tr>
 <tr>
-<td>Documented once</td>
-<td>A fact of the documentation is written in one place, and the tables of datasets give what they declare.</td>
+<td>Shared reading</td>
+<td>A delimited file is read by one function. A <code>read</code> has only what is particular to its source.</td>
+<td><code>xaidata.utils.csv.read_csv</code></td>
+</tr>
+<tr>
+<td>Written once</td>
+<td>A number of a dataset in the documentation is in one tested table. The prose repeats none.</td>
 <td>the guides, an integration test</td>
 </tr>
 <tr>
 <td>Layered</td>
 <td><code>display</code> uses <code>datasets</code>, then <code>core</code>, then <code>utils</code>, never the reverse.</td>
-<td>import-linter</td>
+<td><code>import-linter</code></td>
 </tr>
 </tbody>
 </table>

@@ -1318,17 +1318,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#xaidata.display.stats.resolve_infos" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        resolve_infos
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -1841,17 +1830,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#xaidata.display.stats.resolve_infos" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        resolve_infos
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -1983,14 +1961,7 @@ to a <code>rich</code> console: they need <code>rich</code>, an optional depende
 
 
 <a href="#xaidata.display.format_catalog" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">format_catalog</span><span class="p">(</span>
-    <span class="n">infos</span><span class="p">:</span> <span class="n"><span title="collections.abc.Iterable">Iterable</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="xaidata.core.info.DatasetInfo
-
-
-  
-      dataclass
-  " href="../core/#xaidata.core.info.DatasetInfo">DatasetInfo</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">format_catalog</span><span class="p">(</span><span class="n">names</span><span class="p">:</span> <span class="n"><span title="collections.abc.Iterable">Iterable</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -2016,20 +1987,16 @@ sources that are declared. The number of features is the one of
       <tbody>
           <tr class="doc-section-item">
             <td>
-                <code>infos</code>
+                <code>names</code>
             </td>
             <td>
-                  <code><span title="collections.abc.Iterable">Iterable</span>[<a class="autorefs autorefs-internal" title="xaidata.core.info.DatasetInfo
-
-
-  
-      dataclass
-  " href="../core/#xaidata.core.info.DatasetInfo">DatasetInfo</a>] | None</code>
+                  <code><span title="collections.abc.Iterable">Iterable</span>[<span title="str">str</span>] | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The declarations of the datasets. <code>None</code> means the
-ones of the registered datasets.</p>
+                <p>The names of the datasets, see <code>list_datasets</code>.
+<code>None</code> means the ones of the registered datasets. A name
+given twice is listed once.</p>
               </div>
             </td>
             <td>
@@ -2078,7 +2045,18 @@ ones of the registered datasets.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if <code>infos</code> is not an iterable of <code>DatasetInfo</code>.</p>
+                <p>if <code>names</code> is a <code>str</code> or is not an iterable, or
+if a name is not a <code>str</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if a name is unknown.</p>
               </div>
             </td>
           </tr>
@@ -2088,13 +2066,8 @@ ones of the registered datasets.</p>
 
 <details class="example" open>
   <summary>Example</summary>
-  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Column</span><span class="p">,</span> <span class="n">DatasetInfo</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">format_catalog</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">info</span> <span class="o">=</span> <span class="n">DatasetInfo</span><span class="p">(</span>
-<span class="gp">... </span>    <span class="n">license</span><span class="o">=</span><span class="s2">"CC0 1.0"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"toy"</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="p">{</span><span class="s2">"x"</span><span class="p">:</span> <span class="n">Column</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Int64</span><span class="p">,</span> <span class="s2">"numerical"</span><span class="p">)}</span>
-<span class="gp">... </span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">catalog</span> <span class="o">=</span> <span class="n">format_catalog</span><span class="p">([</span><span class="n">info</span><span class="p">])</span>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">format_catalog</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">catalog</span> <span class="o">=</span> <span class="n">format_catalog</span><span class="p">([</span><span class="s2">"compas"</span><span class="p">,</span> <span class="s2">"fico_heloc"</span><span class="p">])</span>
 </code></pre></div>
 </details>
 
@@ -2243,7 +2216,9 @@ it passed and a <code>✗</code> otherwise, its name and its detail.</p>
 tasks and positive classes, the license, the source if it is declared
 and a table of the columns with their types and roles, in the order of
 the declaration. The levels, the codes of missing values and the
-descriptions are shown if at least one column has one. Nothing is
+descriptions are shown if at least one column has one. The levels and
+the descriptions are listed below the table, as <code>levels of name:</code>
+and <code>description of name:</code>, so they do not widen it. Nothing is
 downloaded or read.</p>
 
 
@@ -2456,7 +2431,8 @@ the registered datasets. A name given twice is listed once.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if <code>names</code> is a <code>str</code> or is not an iterable.</p>
+                <p>if <code>names</code> is a <code>str</code> or is not an iterable, or
+if a name is not a <code>str</code>.</p>
               </div>
             </td>
           </tr>
@@ -2632,12 +2608,7 @@ the data is shown.</p>
 
 <a href="#xaidata.display.print_catalog" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">print_catalog</span><span class="p">(</span>
-    <span class="n">infos</span><span class="p">:</span> <span class="n"><span title="collections.abc.Iterable">Iterable</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="xaidata.core.info.DatasetInfo
-
-
-  
-      dataclass
-  " href="../core/#xaidata.core.info.DatasetInfo">DatasetInfo</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">names</span><span class="p">:</span> <span class="n"><span title="collections.abc.Iterable">Iterable</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">console</span><span class="p">:</span> <span class="n"><span title="rich.console.Console">Console</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
@@ -2663,20 +2634,16 @@ of each dataset in the table. Nothing is downloaded or read.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                <code>infos</code>
+                <code>names</code>
             </td>
             <td>
-                  <code><span title="collections.abc.Iterable">Iterable</span>[<a class="autorefs autorefs-internal" title="xaidata.core.info.DatasetInfo
-
-
-  
-      dataclass
-  " href="../core/#xaidata.core.info.DatasetInfo">DatasetInfo</a>] | None</code>
+                  <code><span title="collections.abc.Iterable">Iterable</span>[<span title="str">str</span>] | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The declarations of the datasets. <code>None</code> means the
-ones of the registered datasets.</p>
+                <p>The names of the datasets, see <code>list_datasets</code>.
+<code>None</code> means the ones of the registered datasets. A name
+given twice is listed once.</p>
               </div>
             </td>
             <td>
@@ -2729,7 +2696,18 @@ console of <code>rich</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if <code>infos</code> is not an iterable of <code>DatasetInfo</code>.</p>
+                <p>if <code>names</code> is a <code>str</code> or is not an iterable, or
+if a name is not a <code>str</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if a name is unknown.</p>
               </div>
             </td>
           </tr>
@@ -2899,8 +2877,8 @@ console of <code>rich</code>.</p>
 
         <p>Display the overview of a dataset from what it declares, with
 <code>rich</code>.</p>
-<p>It shows what <code>format_overview</code> gives, in a panel. Nothing is
-downloaded or read.</p>
+<p>It shows what <code>format_overview</code> gives, in a panel, with the levels
+and the descriptions in the table. Nothing is downloaded or read.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -3120,7 +3098,8 @@ console of <code>rich</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if <code>names</code> is a <code>str</code> or is not an iterable.</p>
+                <p>if <code>names</code> is a <code>str</code> or is not an iterable, or
+if a name is not a <code>str</code>.</p>
               </div>
             </td>
           </tr>
@@ -3337,14 +3316,7 @@ console of <code>rich</code>.</p>
 
 
 <a href="#xaidata.display.text.format_catalog" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">format_catalog</span><span class="p">(</span>
-    <span class="n">infos</span><span class="p">:</span> <span class="n"><span title="collections.abc.Iterable">Iterable</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="xaidata.core.info.DatasetInfo
-
-
-  
-      dataclass
-  " href="../core/#xaidata.core.info.DatasetInfo">DatasetInfo</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">format_catalog</span><span class="p">(</span><span class="n">names</span><span class="p">:</span> <span class="n"><span title="collections.abc.Iterable">Iterable</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -3370,20 +3342,16 @@ sources that are declared. The number of features is the one of
       <tbody>
           <tr class="doc-section-item">
             <td>
-                <code>infos</code>
+                <code>names</code>
             </td>
             <td>
-                  <code><span title="collections.abc.Iterable">Iterable</span>[<a class="autorefs autorefs-internal" title="xaidata.core.info.DatasetInfo
-
-
-  
-      dataclass
-  " href="../core/#xaidata.core.info.DatasetInfo">DatasetInfo</a>] | None</code>
+                  <code><span title="collections.abc.Iterable">Iterable</span>[<span title="str">str</span>] | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The declarations of the datasets. <code>None</code> means the
-ones of the registered datasets.</p>
+                <p>The names of the datasets, see <code>list_datasets</code>.
+<code>None</code> means the ones of the registered datasets. A name
+given twice is listed once.</p>
               </div>
             </td>
             <td>
@@ -3432,7 +3400,18 @@ ones of the registered datasets.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if <code>infos</code> is not an iterable of <code>DatasetInfo</code>.</p>
+                <p>if <code>names</code> is a <code>str</code> or is not an iterable, or
+if a name is not a <code>str</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if a name is unknown.</p>
               </div>
             </td>
           </tr>
@@ -3442,13 +3421,8 @@ ones of the registered datasets.</p>
 
 <details class="example" open>
   <summary>Example</summary>
-  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Column</span><span class="p">,</span> <span class="n">DatasetInfo</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">format_catalog</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">info</span> <span class="o">=</span> <span class="n">DatasetInfo</span><span class="p">(</span>
-<span class="gp">... </span>    <span class="n">license</span><span class="o">=</span><span class="s2">"CC0 1.0"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"toy"</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="p">{</span><span class="s2">"x"</span><span class="p">:</span> <span class="n">Column</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Int64</span><span class="p">,</span> <span class="s2">"numerical"</span><span class="p">)}</span>
-<span class="gp">... </span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">catalog</span> <span class="o">=</span> <span class="n">format_catalog</span><span class="p">([</span><span class="n">info</span><span class="p">])</span>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">format_catalog</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">catalog</span> <span class="o">=</span> <span class="n">format_catalog</span><span class="p">([</span><span class="s2">"compas"</span><span class="p">,</span> <span class="s2">"fico_heloc"</span><span class="p">])</span>
 </code></pre></div>
 </details>
 
@@ -3597,7 +3571,9 @@ it passed and a <code>✗</code> otherwise, its name and its detail.</p>
 tasks and positive classes, the license, the source if it is declared
 and a table of the columns with their types and roles, in the order of
 the declaration. The levels, the codes of missing values and the
-descriptions are shown if at least one column has one. Nothing is
+descriptions are shown if at least one column has one. The levels and
+the descriptions are listed below the table, as <code>levels of name:</code>
+and <code>description of name:</code>, so they do not widen it. Nothing is
 downloaded or read.</p>
 
 
@@ -3810,7 +3786,8 @@ the registered datasets. A name given twice is listed once.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if <code>names</code> is a <code>str</code> or is not an iterable.</p>
+                <p>if <code>names</code> is a <code>str</code> or is not an iterable, or
+if a name is not a <code>str</code>.</p>
               </div>
             </td>
           </tr>
@@ -3996,9 +3973,10 @@ the data is shown.</p>
     <div class="doc doc-contents ">
 
         <p>Write the description of a display in plain text.</p>
-<p>The title comes first, then one <code>label: value</code> line per field, the
-notes and the tables. The columns of <code>Table.below</code> are listed
-under their table, then come its notes. The tones are ignored.</p>
+<p>The title comes first, then one <code>label: value</code> line per field and
+the tables. The columns of <code>Table.below</code> are listed under their
+table, without their empty cells, then come its notes. The notes of
+the report are last. The tones are ignored.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -4099,8 +4077,8 @@ under their table, then come its notes. The tones are ignored.</p>
         <p>Contain the display of the overview and of the summary of a dataset,
 of the catalog of the datasets and of the report of the checks, with
 <code>rich</code>.</p>
-<p>Each display is a panel with a bold title, its fields, its notes and its
-tables, written from the same description as the plain text. The labels,
+<p>Each display is a panel with a bold title, its fields, its tables and its
+notes, written from the same description as the plain text. The labels,
 the headers and the tones are colored.</p>
 <p><code>rich</code> is an optional dependency: the functions of this module raise a
 <code>MissingPackageError</code> if it is not installed.</p>
@@ -4134,12 +4112,7 @@ the headers and the tones are colored.</p>
 
 <a href="#xaidata.display.rich.print_catalog" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">print_catalog</span><span class="p">(</span>
-    <span class="n">infos</span><span class="p">:</span> <span class="n"><span title="collections.abc.Iterable">Iterable</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="xaidata.core.info.DatasetInfo
-
-
-  
-      dataclass
-  " href="../core/#xaidata.core.info.DatasetInfo">DatasetInfo</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">names</span><span class="p">:</span> <span class="n"><span title="collections.abc.Iterable">Iterable</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">console</span><span class="p">:</span> <span class="n"><span title="rich.console.Console">Console</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
@@ -4165,20 +4138,16 @@ of each dataset in the table. Nothing is downloaded or read.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                <code>infos</code>
+                <code>names</code>
             </td>
             <td>
-                  <code><span title="collections.abc.Iterable">Iterable</span>[<a class="autorefs autorefs-internal" title="xaidata.core.info.DatasetInfo
-
-
-  
-      dataclass
-  " href="../core/#xaidata.core.info.DatasetInfo">DatasetInfo</a>] | None</code>
+                  <code><span title="collections.abc.Iterable">Iterable</span>[<span title="str">str</span>] | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The declarations of the datasets. <code>None</code> means the
-ones of the registered datasets.</p>
+                <p>The names of the datasets, see <code>list_datasets</code>.
+<code>None</code> means the ones of the registered datasets. A name
+given twice is listed once.</p>
               </div>
             </td>
             <td>
@@ -4231,7 +4200,18 @@ console of <code>rich</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if <code>infos</code> is not an iterable of <code>DatasetInfo</code>.</p>
+                <p>if <code>names</code> is a <code>str</code> or is not an iterable, or
+if a name is not a <code>str</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if a name is unknown.</p>
               </div>
             </td>
           </tr>
@@ -4401,8 +4381,8 @@ console of <code>rich</code>.</p>
 
         <p>Display the overview of a dataset from what it declares, with
 <code>rich</code>.</p>
-<p>It shows what <code>format_overview</code> gives, in a panel. Nothing is
-downloaded or read.</p>
+<p>It shows what <code>format_overview</code> gives, in a panel, with the levels
+and the descriptions in the table. Nothing is downloaded or read.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -4622,7 +4602,8 @@ console of <code>rich</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if <code>names</code> is a <code>str</code> or is not an iterable.</p>
+                <p>if <code>names</code> is a <code>str</code> or is not an iterable, or
+if a name is not a <code>str</code>.</p>
               </div>
             </td>
           </tr>
@@ -4810,9 +4791,10 @@ console of <code>rich</code>.</p>
 
         <p>Write the description of a display with <code>rich</code>.</p>
 <p>It is a panel with the title, then one <code>label: value</code> line per
-field, the notes and the tables, each one followed by its notes. A
-table with <code>below</code> columns, which wrap, has a line between its
-rows. The tone of the report colors the title and the border, and
+field, the tables and the notes of the report. The notes of a table
+follow it. A separator comes before the notes of a table and before
+the ones of the report. A table with <code>below</code> columns, which
+wrap, has a line between its rows. The tone of the report colors the title and the border, and
 the tone of a cell colors it.</p>
 
 
@@ -4959,12 +4941,7 @@ console of <code>rich</code>.</p>
 
 <a href="#xaidata.display.stats.make_catalog_report" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">make_catalog_report</span><span class="p">(</span>
-    <span class="n">infos</span><span class="p">:</span> <span class="n"><span title="collections.abc.Iterable">Iterable</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="xaidata.core.info.DatasetInfo
-
-
-  
-      dataclass
-  " href="../core/#xaidata.core.info.DatasetInfo">DatasetInfo</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">names</span><span class="p">:</span> <span class="n"><span title="collections.abc.Iterable">Iterable</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="xaidata.display.report.Report
 
 
@@ -4992,20 +4969,15 @@ console of <code>rich</code>.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                <code>infos</code>
+                <code>names</code>
             </td>
             <td>
-                  <code><span title="collections.abc.Iterable">Iterable</span>[<a class="autorefs autorefs-internal" title="xaidata.core.info.DatasetInfo
-
-
-  
-      dataclass
-  " href="../core/#xaidata.core.info.DatasetInfo">DatasetInfo</a>] | None</code>
+                  <code><span title="collections.abc.Iterable">Iterable</span>[<span title="str">str</span>] | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The declarations of the datasets. <code>None</code> means the
-ones of the registered datasets.</p>
+                <p>The names of the datasets. <code>None</code> means the ones of
+the registered datasets. A name given twice is listed once.</p>
               </div>
             </td>
             <td>
@@ -5036,8 +5008,8 @@ ones of the registered datasets.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The description, with one row per declaration, in the order of
-<code>infos</code>. The sources are notes of the table.</p>
+                <p>The description, with one row per name, in the order of
+<code>names</code>. The sources are notes of the table.</p>
               </div>
             </td>
           </tr>
@@ -5060,7 +5032,18 @@ ones of the registered datasets.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if <code>infos</code> is not an iterable of <code>DatasetInfo</code>.</p>
+                <p>if <code>names</code> is a <code>str</code> or is not an iterable, or
+if a name is not a <code>str</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if a name is unknown.</p>
               </div>
             </td>
           </tr>
@@ -5294,7 +5277,8 @@ every check passed and <code>bad</code> otherwise.</p>
                 <p>The description, with one row per column, in the order of the
 declaration. The table has a <code>levels</code>, a <code>missing codes</code>
 and a <code>description</code> column if at least one column has one.
-The field of the targets gives their positive class.</p>
+<code>levels</code> and <code>description</code> are in <code>Table.below</code>. The
+field of the targets gives their positive class.</p>
               </div>
             </td>
           </tr>
@@ -5460,7 +5444,8 @@ the registered datasets. A name given twice is listed once.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if <code>names</code> is a <code>str</code> or is not an iterable.</p>
+                <p>if <code>names</code> is a <code>str</code> or is not an iterable, or
+if a name is not a <code>str</code>.</p>
               </div>
             </td>
           </tr>
@@ -5522,6 +5507,9 @@ not a valid directory, see <code>get_data_dir</code>.</p>
 <p>For each target with a task, a field gives the task and, for a
 classification, the number of rows of each level, and of nulls if
 the target has some.</p>
+<p>The statistics of a column (<code>distinct</code>, <code>min</code>, <code>max</code>,
+<code>mean</code> and <code>std</code>) leave out the nulls and the codes of missing
+values. <code>missing</code> counts both.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -5623,135 +5611,6 @@ not zero have the tone <code>notice</code>.</p>
 <span class="gp">... </span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">make_summary_report</span><span class="p">(</span><span class="n">RawData</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"age"</span><span class="p">:</span> <span class="p">[</span><span class="mi">20</span><span class="p">]}),</span> <span class="n">info</span><span class="p">))</span><span class="o">.</span><span class="n">title</span>
 <span class="go">'toy: 1 rows, 1 columns'</span>
-</code></pre></div>
-</details>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="xaidata.display.stats.resolve_infos" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">xaidata.display.stats.resolve_infos</span>
-
-
-<a href="#xaidata.display.stats.resolve_infos" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">resolve_infos</span><span class="p">(</span>
-    <span class="n">infos</span><span class="p">:</span> <span class="n"><span title="collections.abc.Iterable">Iterable</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="xaidata.core.info.DatasetInfo
-
-
-  
-      dataclass
-  " href="../core/#xaidata.core.info.DatasetInfo">DatasetInfo</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="xaidata.core.info.DatasetInfo
-
-
-  
-      dataclass
-  " href="../core/#xaidata.core.info.DatasetInfo">DatasetInfo</a></span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Return the declarations that a catalog shows.</p>
-
-
-<p><span class="doc-section-title">Parameters:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-          <th>Default</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                <code>infos</code>
-            </td>
-            <td>
-                  <code><span title="collections.abc.Iterable">Iterable</span>[<a class="autorefs autorefs-internal" title="xaidata.core.info.DatasetInfo
-
-
-  
-      dataclass
-  " href="../core/#xaidata.core.info.DatasetInfo">DatasetInfo</a>] | None</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The declarations of the datasets. <code>None</code> means the
-ones of the registered datasets.</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="tuple">tuple</span>[<a class="autorefs autorefs-internal" title="xaidata.core.info.DatasetInfo
-
-
-  
-      dataclass
-  " href="../core/#xaidata.core.info.DatasetInfo">DatasetInfo</a>, ...]</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The declarations, in a tuple, so they can be read several times.
-The registered ones are sorted by name.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-<p><span class="doc-section-title">Raises:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="TypeError">TypeError</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>if <code>infos</code> is not an iterable of <code>DatasetInfo</code>.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-<details class="example" open>
-  <summary>Example</summary>
-  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.display.stats</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_infos</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="s2">"compas"</span> <span class="ow">in</span> <span class="p">[</span><span class="n">info</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">resolve_infos</span><span class="p">(</span><span class="kc">None</span><span class="p">)]</span>
-<span class="go">True</span>
 </code></pre></div>
 </details>
 
@@ -6005,7 +5864,7 @@ such as the license.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The warnings, shown after the fields.</p>
+                <p>The warnings, shown at the bottom.</p>
               </div>
             </td>
             <td>
@@ -6167,7 +6026,8 @@ ones are aligned on the left.</p>
                 <p>The headers of the columns with long texts. Plain text
 lists them under the table, as <code>header of name: text</code>,
 where <code>name</code> is the first cell of the row, so they do not
-widen it. <code>rich</code> keeps them in the table, where they wrap.</p>
+widen it. An empty cell is not listed. <code>rich</code> keeps them
+in the table, where they wrap.</p>
               </div>
             </td>
             <td>

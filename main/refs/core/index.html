@@ -1264,6 +1264,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#xaidata.core.check_frame" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        check_frame
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#xaidata.core.get_data_dir" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2361,6 +2372,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#xaidata.core.check_frame" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        check_frame
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#xaidata.core.get_data_dir" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3371,8 +3393,9 @@ file written again.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if <code>read</code> does not return a <code>pl.DataFrame</code>. A
-<code>pl.LazyFrame</code> is not collected.</p>
+                <p>if <code>force</code> is not a <code>bool</code> (nothing is
+downloaded), or if <code>read</code> does not return a
+<code>pl.DataFrame</code>. A <code>pl.LazyFrame</code> is not collected.</p>
               </div>
             </td>
           </tr>
@@ -3599,6 +3622,18 @@ cannot be loaded is not built again without it.</p>
         </tr>
       </thead>
       <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="TypeError">TypeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if <code>download</code> or <code>force</code> is not a <code>bool</code>
+(nothing is downloaded), or if <code>read</code> does not return a
+<code>pl.DataFrame</code>.</p>
+              </div>
+            </td>
+          </tr>
           <tr class="doc-section-item">
             <td>
                   <code><span title="ValueError">ValueError</span></code>
@@ -4484,7 +4519,8 @@ values, in a tuple, each written once.</p>
 are: they are filled from them, and other levels are
 refused. The levels are values of <code>dtype</code>. <code>NaN</code> is not
 a level, and a <code>bool</code> is a level of a <code>pl.Boolean</code>
-column only.</p>
+column only. The levels of an <code>ordinal</code> column are written
+from the lowest to the highest, which cannot be checked.</p>
               </div>
             </td>
             <td>
@@ -4828,6 +4864,10 @@ your use case.</p>
 role <code>identifier</code>, <code>date</code> or <code>text</code>, and every target has a type
 that gives its task, see <code>Column.task</code>. A target is the value to
 predict, so <code>sensitive</code> is the only role that it can have.</p>
+<p>A declaration is also enough to build a model: a <code>categorical</code> or
+<code>ordinal</code> column has <code>levels</code>, unless it has the role
+<code>redundant</code> (a <code>pl.Enum</code> has them from its categories), and a
+binary target has a <code>positive_class</code>.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -5010,8 +5050,11 @@ not one of the columns, if a target has another role than
 <code>sensitive</code>, if a column without the role
 <code>identifier</code>, <code>date</code> or <code>text</code> has no type, if the type
 of a target gives no task (no type, <code>mixed</code>, or
-<code>categorical</code> with less than two levels), or if a target
-with a positive class does not have two levels.</p>
+<code>categorical</code> with less than two levels), if a target
+with a positive class does not have two levels, if a binary
+target has no positive class, or if a <code>categorical</code> or
+<code>ordinal</code> column without the role <code>redundant</code> has no
+levels.</p>
               </div>
             </td>
           </tr>
@@ -5264,7 +5307,8 @@ an experiment that used them. A <code>leakage</code> role in
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if <code>types</code> or <code>exclude_roles</code> is not a tuple.</p>
+                <p>if <code>types</code> or <code>exclude_roles</code> is not a tuple,
+or <code>include_leakage</code> is not a <code>bool</code>.</p>
               </div>
             </td>
           </tr>
@@ -5732,7 +5776,8 @@ the roles that are always left out.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if <code>types</code> or <code>exclude_roles</code> is not a tuple.</p>
+                <p>if <code>types</code> or <code>exclude_roles</code> is not a tuple,
+or <code>include_leakage</code> is not a <code>bool</code>.</p>
               </div>
             </td>
           </tr>
@@ -5759,7 +5804,7 @@ the roles that are always left out.</p>
 <span class="gp">... </span>    <span class="n">name</span><span class="o">=</span><span class="s2">"toy"</span><span class="p">,</span>
 <span class="gp">... </span>    <span class="n">columns</span><span class="o">=</span><span class="p">{</span>
 <span class="gp">... </span>        <span class="s2">"age"</span><span class="p">:</span> <span class="n">Column</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Int64</span><span class="p">,</span> <span class="s2">"numerical"</span><span class="p">),</span>
-<span class="gp">... </span>        <span class="s2">"sex"</span><span class="p">:</span> <span class="n">Column</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">String</span><span class="p">,</span> <span class="s2">"categorical"</span><span class="p">,</span> <span class="n">roles</span><span class="o">=</span><span class="p">(</span><span class="s2">"sensitive"</span><span class="p">,)),</span>
+<span class="gp">... </span>        <span class="s2">"sex"</span><span class="p">:</span> <span class="n">Column</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">String</span><span class="p">,</span> <span class="s2">"categorical"</span><span class="p">,</span> <span class="n">levels</span><span class="o">=</span><span class="p">(</span><span class="s2">"F"</span><span class="p">,</span> <span class="s2">"M"</span><span class="p">),</span> <span class="n">roles</span><span class="o">=</span><span class="p">(</span><span class="s2">"sensitive"</span><span class="p">,)),</span>
 <span class="gp">... </span>    <span class="p">},</span>
 <span class="gp">... </span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">RawData</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"sex"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"F"</span><span class="p">],</span> <span class="s2">"age"</span><span class="p">:</span> <span class="p">[</span><span class="mi">20</span><span class="p">]}),</span> <span class="n">info</span><span class="p">)</span>
@@ -6000,6 +6045,170 @@ empty or <code>sha256</code> is not a SHA-256 digest.</p>
 <div class="doc doc-object doc-function">
 
 
+<h3 id="xaidata.core.check_frame" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">xaidata.core.check_frame</span>
+
+
+<a href="#xaidata.core.check_frame" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">check_frame</span><span class="p">(</span>
+    <span class="n">frame</span><span class="p">:</span> <span class="n"><span title="polars.DataFrame">DataFrame</span></span><span class="p">,</span> <span class="n">info</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="xaidata.core.info.DatasetInfo
+
+
+  
+      dataclass
+  " href="#xaidata.core.info.DatasetInfo">DatasetInfo</a></span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="xaidata.core.check.CheckReport
+
+
+  
+      dataclass
+  " href="#xaidata.core.check.CheckReport">CheckReport</a></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Check that a frame is the one that a dataset declares.</p>
+<p>A dataset runs these checks before a frame is saved and after it is
+loaded. Every check runs, whatever the others gave, and a check that
+cannot run fails. The report has these results, in this order:</p>
+<ul>
+<li><code>rows</code>: there is at least one row, and <code>info.num_rows</code> rows
+  if it is declared.</li>
+<li><code>columns</code>: the names, types and order of the columns are the
+  ones of <code>info.schema</code>. The detail gives the missing columns, the
+  unexpected ones, the wrong types or a wrong order.</li>
+<li><code>targets</code>: each target is present, without null and without
+  <code>NaN</code>.</li>
+<li><code>levels</code>: each column with <code>levels</code> is present, with its
+  <code>dtype</code> and no value outside its levels. A null and a code of a
+  missing value are accepted.</li>
+</ul>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>frame</code>
+            </td>
+            <td>
+                  <code><span title="polars.DataFrame">DataFrame</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The frame to check.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>info</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="xaidata.core.info.DatasetInfo
+
+
+  
+      dataclass
+  " href="#xaidata.core.info.DatasetInfo">DatasetInfo</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The declaration of the dataset.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="xaidata.core.check.CheckReport
+
+
+  
+      dataclass
+  " href="#xaidata.core.check.CheckReport">CheckReport</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The report. Nothing is raised for data that does not pass.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="TypeError">TypeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if <code>frame</code> is not a <code>pl.DataFrame</code> (a
+<code>pl.LazyFrame</code> is not collected) or <code>info</code> is not a
+<code>DatasetInfo</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Column</span><span class="p">,</span> <span class="n">DatasetInfo</span><span class="p">,</span> <span class="n">check_frame</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">info</span> <span class="o">=</span> <span class="n">DatasetInfo</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">name</span><span class="o">=</span><span class="s2">"toy"</span><span class="p">,</span> <span class="n">license</span><span class="o">=</span><span class="s2">"CC0 1.0"</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="p">{</span><span class="s2">"x"</span><span class="p">:</span> <span class="n">Column</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Int64</span><span class="p">,</span> <span class="s2">"numerical"</span><span class="p">)}</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">check_frame</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"x"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">]}),</span> <span class="n">info</span><span class="p">)</span><span class="o">.</span><span class="n">passed</span>
+<span class="go">True</span>
+</code></pre></div>
+</details>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="xaidata.core.get_data_dir" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">xaidata.core.get_data_dir</span>
 
@@ -6232,7 +6441,8 @@ of <code>raw.frame</code>, so they stay aligned with it.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if <code>raw</code> is not a <code>RawData</code>.</p>
+                <p>if <code>raw</code> is not a <code>RawData</code> or
+<code>include_targets</code> is not a <code>bool</code>.</p>
               </div>
             </td>
           </tr>
@@ -6278,9 +6488,10 @@ of <code>raw.frame</code>, so they stay aligned with it.</p>
 <p>The same frame and seed give the same order. Without a seed, the
 order is random and not reproducible. With a seed, the order comes from
 <code>random.Random(seed).random()</code>, whose sequence Python guarantees
-to keep, not from <code>polars</code>, whose generator can change. A seed and
-its opposite give the same order. The result depends on the order of
-the rows of <code>frame</code>, which is the canonical one for the frame of a
+to keep, not from <code>polars</code>, whose generator can change. A negative
+seed is refused, because <code>random.Random</code> gives the same order for
+a seed and its opposite. The result depends on the order of the rows
+of <code>frame</code>, which is the canonical one for the frame of a
 <code>RawData</code>.</p>
 
 
@@ -6320,8 +6531,8 @@ the rows of <code>frame</code>, which is the canonical one for the frame of a
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The seed of the order. <code>None</code> gives a random order, so
-give a seed for a result that must be reproduced.</p>
+                <p>The seed of the order, 0 or more. <code>None</code> gives a random
+order, so give a seed for a result that must be reproduced.</p>
               </div>
             </td>
             <td>
@@ -6375,6 +6586,16 @@ give a seed for a result that must be reproduced.</p>
 <code>RawData</code> (give its <code>frame</code>) or a <code>pl.LazyFrame</code>
 (collect it), or if <code>seed</code> is neither an <code>int</code> nor
 <code>None</code>. A <code>bool</code> is refused.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if <code>seed</code> is negative.</p>
               </div>
             </td>
           </tr>
@@ -6524,8 +6745,9 @@ gives a random split.</p>
               <div class="doc-md-description">
                 <p>if <code>frame</code> is not a <code>pl.DataFrame</code>, such as a
 <code>RawData</code> (give its <code>frame</code>) or a <code>pl.LazyFrame</code>
-(collect it), if a size is not an <code>int</code>, or if <code>seed</code> is
-neither an <code>int</code> nor <code>None</code>. A <code>bool</code> is refused.</p>
+(collect it), if <code>sizes</code> is not an iterable, if a size is
+not an <code>int</code>, or if <code>seed</code> is neither an <code>int</code> nor
+<code>None</code>. A <code>bool</code> is refused.</p>
               </div>
             </td>
           </tr>
@@ -6535,8 +6757,8 @@ neither an <code>int</code> nor <code>None</code>. A <code>bool</code> is refuse
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if a size is negative or the sizes do not sum to
-the number of rows.</p>
+                <p>if a size or <code>seed</code> is negative, or if the sizes
+do not sum to the number of rows.</p>
               </div>
             </td>
           </tr>
@@ -6972,8 +7194,9 @@ file written again.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if <code>read</code> does not return a <code>pl.DataFrame</code>. A
-<code>pl.LazyFrame</code> is not collected.</p>
+                <p>if <code>force</code> is not a <code>bool</code> (nothing is
+downloaded), or if <code>read</code> does not return a
+<code>pl.DataFrame</code>. A <code>pl.LazyFrame</code> is not collected.</p>
               </div>
             </td>
           </tr>
@@ -7200,6 +7423,18 @@ cannot be loaded is not built again without it.</p>
         </tr>
       </thead>
       <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="TypeError">TypeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if <code>download</code> or <code>force</code> is not a <code>bool</code>
+(nothing is downloaded), or if <code>read</code> does not return a
+<code>pl.DataFrame</code>.</p>
+              </div>
+            </td>
+          </tr>
           <tr class="doc-section-item">
             <td>
                   <code><span title="ValueError">ValueError</span></code>
@@ -7917,7 +8152,8 @@ values, in a tuple, each written once.</p>
 are: they are filled from them, and other levels are
 refused. The levels are values of <code>dtype</code>. <code>NaN</code> is not
 a level, and a <code>bool</code> is a level of a <code>pl.Boolean</code>
-column only.</p>
+column only. The levels of an <code>ordinal</code> column are written
+from the lowest to the highest, which cannot be checked.</p>
               </div>
             </td>
             <td>
@@ -8261,6 +8497,10 @@ your use case.</p>
 role <code>identifier</code>, <code>date</code> or <code>text</code>, and every target has a type
 that gives its task, see <code>Column.task</code>. A target is the value to
 predict, so <code>sensitive</code> is the only role that it can have.</p>
+<p>A declaration is also enough to build a model: a <code>categorical</code> or
+<code>ordinal</code> column has <code>levels</code>, unless it has the role
+<code>redundant</code> (a <code>pl.Enum</code> has them from its categories), and a
+binary target has a <code>positive_class</code>.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -8443,8 +8683,11 @@ not one of the columns, if a target has another role than
 <code>sensitive</code>, if a column without the role
 <code>identifier</code>, <code>date</code> or <code>text</code> has no type, if the type
 of a target gives no task (no type, <code>mixed</code>, or
-<code>categorical</code> with less than two levels), or if a target
-with a positive class does not have two levels.</p>
+<code>categorical</code> with less than two levels), if a target
+with a positive class does not have two levels, if a binary
+target has no positive class, or if a <code>categorical</code> or
+<code>ordinal</code> column without the role <code>redundant</code> has no
+levels.</p>
               </div>
             </td>
           </tr>
@@ -8697,7 +8940,8 @@ an experiment that used them. A <code>leakage</code> role in
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if <code>types</code> or <code>exclude_roles</code> is not a tuple.</p>
+                <p>if <code>types</code> or <code>exclude_roles</code> is not a tuple,
+or <code>include_leakage</code> is not a <code>bool</code>.</p>
               </div>
             </td>
           </tr>
@@ -9263,7 +9507,8 @@ the roles that are always left out.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if <code>types</code> or <code>exclude_roles</code> is not a tuple.</p>
+                <p>if <code>types</code> or <code>exclude_roles</code> is not a tuple,
+or <code>include_leakage</code> is not a <code>bool</code>.</p>
               </div>
             </td>
           </tr>
@@ -9290,7 +9535,7 @@ the roles that are always left out.</p>
 <span class="gp">... </span>    <span class="n">name</span><span class="o">=</span><span class="s2">"toy"</span><span class="p">,</span>
 <span class="gp">... </span>    <span class="n">columns</span><span class="o">=</span><span class="p">{</span>
 <span class="gp">... </span>        <span class="s2">"age"</span><span class="p">:</span> <span class="n">Column</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Int64</span><span class="p">,</span> <span class="s2">"numerical"</span><span class="p">),</span>
-<span class="gp">... </span>        <span class="s2">"sex"</span><span class="p">:</span> <span class="n">Column</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">String</span><span class="p">,</span> <span class="s2">"categorical"</span><span class="p">,</span> <span class="n">roles</span><span class="o">=</span><span class="p">(</span><span class="s2">"sensitive"</span><span class="p">,)),</span>
+<span class="gp">... </span>        <span class="s2">"sex"</span><span class="p">:</span> <span class="n">Column</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">String</span><span class="p">,</span> <span class="s2">"categorical"</span><span class="p">,</span> <span class="n">levels</span><span class="o">=</span><span class="p">(</span><span class="s2">"F"</span><span class="p">,</span> <span class="s2">"M"</span><span class="p">),</span> <span class="n">roles</span><span class="o">=</span><span class="p">(</span><span class="s2">"sensitive"</span><span class="p">,)),</span>
 <span class="gp">... </span>    <span class="p">},</span>
 <span class="gp">... </span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">RawData</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"sex"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"F"</span><span class="p">],</span> <span class="s2">"age"</span><span class="p">:</span> <span class="p">[</span><span class="mi">20</span><span class="p">]}),</span> <span class="n">info</span><span class="p">)</span>
@@ -9878,8 +10123,7 @@ cannot run fails. The report has these results, in this order:</p>
 <details class="example" open>
   <summary>Example</summary>
   <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Column</span><span class="p">,</span> <span class="n">DatasetInfo</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.core.check</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_frame</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Column</span><span class="p">,</span> <span class="n">DatasetInfo</span><span class="p">,</span> <span class="n">check_frame</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">info</span> <span class="o">=</span> <span class="n">DatasetInfo</span><span class="p">(</span>
 <span class="gp">... </span>    <span class="n">name</span><span class="o">=</span><span class="s2">"toy"</span><span class="p">,</span> <span class="n">license</span><span class="o">=</span><span class="s2">"CC0 1.0"</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="p">{</span><span class="s2">"x"</span><span class="p">:</span> <span class="n">Column</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Int64</span><span class="p">,</span> <span class="s2">"numerical"</span><span class="p">)}</span>
 <span class="gp">... </span><span class="p">)</span>
@@ -10314,7 +10558,8 @@ of <code>raw.frame</code>, so they stay aligned with it.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if <code>raw</code> is not a <code>RawData</code>.</p>
+                <p>if <code>raw</code> is not a <code>RawData</code> or
+<code>include_targets</code> is not a <code>bool</code>.</p>
               </div>
             </td>
           </tr>
@@ -10403,9 +10648,10 @@ dataset.</p>
 <p>The same frame and seed give the same order. Without a seed, the
 order is random and not reproducible. With a seed, the order comes from
 <code>random.Random(seed).random()</code>, whose sequence Python guarantees
-to keep, not from <code>polars</code>, whose generator can change. A seed and
-its opposite give the same order. The result depends on the order of
-the rows of <code>frame</code>, which is the canonical one for the frame of a
+to keep, not from <code>polars</code>, whose generator can change. A negative
+seed is refused, because <code>random.Random</code> gives the same order for
+a seed and its opposite. The result depends on the order of the rows
+of <code>frame</code>, which is the canonical one for the frame of a
 <code>RawData</code>.</p>
 
 
@@ -10445,8 +10691,8 @@ the rows of <code>frame</code>, which is the canonical one for the frame of a
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The seed of the order. <code>None</code> gives a random order, so
-give a seed for a result that must be reproduced.</p>
+                <p>The seed of the order, 0 or more. <code>None</code> gives a random
+order, so give a seed for a result that must be reproduced.</p>
               </div>
             </td>
             <td>
@@ -10500,6 +10746,16 @@ give a seed for a result that must be reproduced.</p>
 <code>RawData</code> (give its <code>frame</code>) or a <code>pl.LazyFrame</code>
 (collect it), or if <code>seed</code> is neither an <code>int</code> nor
 <code>None</code>. A <code>bool</code> is refused.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>if <code>seed</code> is negative.</p>
               </div>
             </td>
           </tr>
@@ -10649,8 +10905,9 @@ gives a random split.</p>
               <div class="doc-md-description">
                 <p>if <code>frame</code> is not a <code>pl.DataFrame</code>, such as a
 <code>RawData</code> (give its <code>frame</code>) or a <code>pl.LazyFrame</code>
-(collect it), if a size is not an <code>int</code>, or if <code>seed</code> is
-neither an <code>int</code> nor <code>None</code>. A <code>bool</code> is refused.</p>
+(collect it), if <code>sizes</code> is not an iterable, if a size is
+not an <code>int</code>, or if <code>seed</code> is neither an <code>int</code> nor
+<code>None</code>. A <code>bool</code> is refused.</p>
               </div>
             </td>
           </tr>
@@ -10660,8 +10917,8 @@ neither an <code>int</code> nor <code>None</code>. A <code>bool</code> is refuse
             </td>
             <td>
               <div class="doc-md-description">
-                <p>if a size is negative or the sizes do not sum to
-the number of rows.</p>
+                <p>if a size or <code>seed</code> is negative, or if the sizes
+do not sum to the number of rows.</p>
               </div>
             </td>
           </tr>
