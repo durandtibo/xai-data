@@ -49,7 +49,9 @@ least two levels. The types are declared, not
 guessed from the values: they are a judgement, to check like the rest of the information.
 
 A `categorical` or `ordinal` column has `levels`, unless it has the role `redundant`, so an encoding
-needs no data. A binary target has a `positive_class`, so the sign of an explanation is known.
+needs no data. The levels of an `ordinal` column are written from the lowest to the highest (for a
+`pl.Enum`, the order of its categories). This order cannot be checked, so give it with care. A binary
+target has a `positive_class`, so the sign of an explanation is known.
 
 The `description` is one short sentence that says what the column is, after the source that the
 [guide of each dataset](datasets.md) cites, or `None` if no source says it. `format_overview` and
