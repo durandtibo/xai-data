@@ -27,14 +27,14 @@ it is not covered by this property. It is kept wherever you send it.
 
 ## The data
 
-| Property              | Statement                                                                                                                         | Enforced by                   |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| Raw                   | The values are the ones of the source. A derived column exists only if it is what the dataset is known as.                        | `read`, the download tests    |
-| Canonical order       | The columns of a `RawData` are sorted by name and its rows by all the columns. The order of the source is not kept.               | `RawData`                     |
+| Property              | Statement                                                                                                                    | Enforced by                   |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| Raw                   | The values are the ones of the source. A derived column exists only if it is what the dataset is known as.                   | `read`, the download tests    |
+| Canonical order       | The columns of a `RawData` are sorted by name and its rows by all the columns. The order of the source is not kept.          | `RawData`                     |
 | Reproducible shuffle  | The same data and seed give the same order. Without a seed, the order is random. Two seeds are never silently the same seed. | `shuffle_rows`                |
-| One name, one frame   | A dataset name and version give one frame. No option of a dataset changes it: a variant is another dataset.                       | cache name, `BaseDataset`     |
-| Pinned                | Every downloaded file is checked against a SHA-256 digest.                                                                        | `RemoteFile`, `download_file` |
-| Cross-checked sources | When a dataset has a second independent source, a weekly test says if both still give the same data.                              | `tests/downloads/`            |
+| One name, one frame   | A dataset name and version give one frame. No option of a dataset changes it: a variant is another dataset.                  | cache name, `BaseDataset`     |
+| Pinned                | Every downloaded file is checked against a SHA-256 digest.                                                                   | `RemoteFile`, `download_file` |
+| Cross-checked sources | When a dataset has a second independent source, a weekly test says if both still give the same data.                         | `tests/downloads/`            |
 
 ## The declarations
 
@@ -44,7 +44,7 @@ it is not covered by this property. It is kept wherever you send it.
 | Exact types             | A declared `dtype` matches one type of `polars`, with all its parameters.                                           | `Column`                         |
 | Typed columns           | Every column has a type, unless it is an `identifier`, a `date` or a `text`, and every target has a task.           | `DatasetInfo`                    |
 | Closed vocabularies     | Every `categorical` or `ordinal` column that is not `redundant` has its levels, so an encoding needs no data.       | `DatasetInfo`                    |
-| Ordered levels          | The levels of an `ordinal` column are written from the lowest to the highest.                                  | `Column`, documented             |
+| Ordered levels          | The levels of an `ordinal` column are written from the lowest to the highest.                                       | `Column`, documented             |
 | Stated positive class   | Every binary target has a positive class, so the sign of an explanation is known.                                   | `DatasetInfo`                    |
 | Consistent declarations | A contradictory or wrongly typed declaration raises when it is created. It is never silently reinterpreted.         | `Column`, `DatasetInfo`          |
 | Immutable declarations  | `DatasetInfo`, `Column` and the check reports are frozen and hashable.                                              | dataclasses, `FrozenDict`        |
@@ -54,12 +54,12 @@ it is not covered by this property. It is kept wherever you send it.
 
 ## Verification and errors
 
-| Property                 | Statement                                                                                                                     | Enforced by                      |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| One set of checks        | What `load` refuses is exactly what `check` reports as failed.                                                                | one method that reads and checks |
-| Failures are not crashes | A file that cannot be read gives a `RuntimeError` from `load` and a failed report from `check`.                               | the same method                  |
-| Complete report          | A failure does not hide another one: every check runs, and a check that cannot run fails.                                     | `check_frame`                    |
-| No value shown           | A report, a `repr` and an error of `xaidata` give names, types and counts, never a value of the data.                         | `describe_dtype`, `download`     |
+| Property                 | Statement                                                                                                                | Enforced by                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
+| One set of checks        | What `load` refuses is exactly what `check` reports as failed.                                                           | one method that reads and checks |
+| Failures are not crashes | A file that cannot be read gives a `RuntimeError` from `load` and a failed report from `check`.                          | the same method                  |
+| Complete report          | A failure does not hide another one: every check runs, and a check that cannot run fails.                                | `check_frame`                    |
+| No value shown           | A report, a `repr` and an error of `xaidata` give names, types and counts, never a value of the data.                    | `describe_dtype`, `download`     |
 | Actionable errors        | A wrong argument raises a `TypeError` or a `ValueError` that names it and says what to give, never an error from inside. | all public functions             |
 
 ## The displays
@@ -69,27 +69,27 @@ it is not covered by this property. It is kept wherever you send it.
 | Two forms         | Every display has a `format_*` (plain text) and a `print_*` (`rich`).                             | `xaidata.display`      |
 | Same content      | Both forms show the same values and notes. Only the layout and colors differ.                     | one `Report`           |
 | One way to select | A display of several datasets takes their names. A display of one takes the object that it shows. | `xaidata.display`      |
-| Honest statistics | A statistic of a column never counts a code of a missing value as a value.                   | `make_summary_report`  |
+| Honest statistics | A statistic of a column never counts a code of a missing value as a value.                        | `make_summary_report`  |
 | Complete overview | The overview shows everything that is declared about each column.                                 | `make_overview_report` |
 | Readable          | A long text does not widen a table of plain text.                                                 | `Table.below`          |
 | No side effect    | `format_*` returns a `str` and writes and logs nothing. A display downloads nothing.              | `xaidata.display`      |
 
 ## The disk, the network, the installation and the maintenance
 
-| Property               | Statement                                                                                                         | Enforced by                                 |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Contained              | Nothing is written outside the data directory, and it is never the current directory by accident.                 | `get_data_dir`, `DatasetInfo`, `RemoteFile` |
-| Offline after download | A downloaded dataset is loaded and checked without the network, and `download=False` never uses it.               | `BaseDataset`                               |
-| No partial file        | The Parquet file is moved in place once complete and checked.                                                     | `BaseDataset`                               |
-| One file               | After a download, the directory of a dataset has gained one Parquet file and nothing else.                        | `BaseDataset`                               |
-| Logged steps           | Downloads, the cache and loading are logged, without data values or secrets of a URL.                             | `download_file`, `BaseDataset`              |
-| Configurable directory | The data directory is the argument, else `XAI_DATA_DIR`. There is no default.                                     | `get_data_dir`                              |
-| Light                  | Only `xaidata.display` imports an optional library, and a plain install loads every dataset.                      | lazy imports, package checks                |
+| Property               | Statement                                                                                                    | Enforced by                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
+| Contained              | Nothing is written outside the data directory, and it is never the current directory by accident.            | `get_data_dir`, `DatasetInfo`, `RemoteFile` |
+| Offline after download | A downloaded dataset is loaded and checked without the network, and `download=False` never uses it.          | `BaseDataset`                               |
+| No partial file        | The Parquet file is moved in place once complete and checked.                                                | `BaseDataset`                               |
+| One file               | After a download, the directory of a dataset has gained one Parquet file and nothing else.                   | `BaseDataset`                               |
+| Logged steps           | Downloads, the cache and loading are logged, without data values or secrets of a URL.                        | `download_file`, `BaseDataset`              |
+| Configurable directory | The data directory is the argument, else `XAI_DATA_DIR`. There is no default.                                | `get_data_dir`                              |
+| Light                  | Only `xaidata.display` imports an optional library, and a plain install loads every dataset.                 | lazy imports, package checks                |
 | Discoverable           | What is needed to load, describe, check and split a dataset is exported by `datasets`, `core` and `display`. | the exports                                 |
-| Cheap datasets         | A new dataset is one class with `info`, `files` and `read`. It gets the checks and displays for free.             | `BaseDataset`, the registry                 |
-| Shared reading         | A delimited file is read by one function. A `read` has only what is particular to its source.                     | `xaidata.utils.csv.read_csv`                |
+| Cheap datasets         | A new dataset is one class with `info`, `files` and `read`. It gets the checks and displays for free.        | `BaseDataset`, the registry                 |
+| Shared reading         | A delimited file is read by one function. A `read` has only what is particular to its source.                | `xaidata.utils.csv.read_csv`                |
 | Written once           | A number of a dataset in the documentation is in one tested table. The prose repeats none.                   | the guides, an integration test             |
-| Layered                | `display` uses `datasets`, then `core`, then `utils`, never the reverse.                                          | `import-linter`                             |
+| Layered                | `display` uses `datasets`, then `core`, then `utils`, never the reverse.                                     | `import-linter`                             |
 
 ## Not guaranteed
 

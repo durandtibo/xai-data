@@ -222,8 +222,8 @@ The long line of the last probe is a list of levels, which the property "Readabl
 One branch and one pull request per step (`CLAUDE.md`). Each step updates the docstrings, the guides,
 `uguide/properties.md` and the tests.
 
-| Step | Branch                          | Change          | Findings | Breaking | PR  |
-| ---- | ------------------------------- | --------------- | -------- | -------- | --- |
+| Step | Branch                          | Change          | Findings | Breaking | PR   |
+| ---- | ------------------------------- | --------------- | -------- | -------- | ---- |
 | 1    | `bugfix/summary-without-codes`  | §4.1            | F1       | yes      | #206 |
 | 2    | `bugfix/check-names-and-seeds`  | §4.2, arguments | F2, F3   | yes      | #207 |
 | 3    | `docs/specify-ordinal-levels`   | §4.2, levels    | F4       | no       | #208 |

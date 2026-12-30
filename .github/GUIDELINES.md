@@ -9,14 +9,14 @@ top-level ones that trigger on events.
 
 Every file is prefixed by what it does:
 
-| Prefix      | Purpose                                                                                       |
-| ----------- | --------------------------------------------------------------------------------------------- |
-| `ci-`       | Quality/test checks, most of them reusable workflows called from `workflows/ci.yaml`.         |
-| `lib-`      | Reusable workflows that compute an output for other workflows (test matrix, metadata).        |
-| `bot-`      | Scheduled automation, mostly opening pull requests as the `ci-bot` GitHub App.                |
-| `nightly-`  | Scheduled checks against the _published_ PyPI package (`ci-*` checks the repository source).  |
-| `release-`  | Publishing: PyPI package, GitHub release assets, documentation.                               |
-| `security-` | Supply-chain/security scanning (Scorecard, dependency review, dependency audit).              |
+| Prefix      | Purpose                                                                                      |
+| ----------- | -------------------------------------------------------------------------------------------- |
+| `ci-`       | Quality/test checks, most of them reusable workflows called from `workflows/ci.yaml`.        |
+| `lib-`      | Reusable workflows that compute an output for other workflows (test matrix, metadata).       |
+| `bot-`      | Scheduled automation, mostly opening pull requests as the `ci-bot` GitHub App.               |
+| `nightly-`  | Scheduled checks against the _published_ PyPI package (`ci-*` checks the repository source). |
+| `release-`  | Publishing: PyPI package, GitHub release assets, documentation.                              |
+| `security-` | Supply-chain/security scanning (Scorecard, dependency review, dependency audit).             |
 
 `workflows/ci.yaml` is the entry point for pull requests and pushes to `main`; it fans out
 to the `ci-*.yaml` reusable workflows so each check can also be run on its own.
