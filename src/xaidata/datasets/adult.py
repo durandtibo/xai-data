@@ -1,18 +1,11 @@
 r"""Contain the Adult (Census Income) dataset.
 
-It has adults of the 1994 US census database, and whether they earn more
-than 50,000 dollars a year. It is used to evaluate NAM-like models, for
-example by NODE-GAM. It is downloaded from the UCI Machine Learning
-Repository (https://archive.ics.uci.edu/dataset/2/adult), which declares
-the license CC BY 4.0.
-
-The data has sensitive attributes, such as the sex and the race, and it
-is an old census that is known to be biased. Do not use a model trained
-on it to make decisions about people.
-
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
 use case.
+
+References:
+- UCI: https://archive.ics.uci.edu/dataset/2/adult
 """
 
 from __future__ import annotations
@@ -167,11 +160,16 @@ COUNTRIES = (
 class AdultDataset(BaseDataset):
     r"""The Adult (Census Income) dataset of UCI.
 
-    It has 48842 adults: the rows of the training file (32561) and of the
-    test file (16281) of the source. Which file a row comes from is not
-    kept. The target ``income`` is ``<=50K`` or ``>50K``, the positive
-    class. The test file ends each value of the target with a dot, which
-    is removed, and the spaces around the values are removed. No row is
+    It has adults of the 1994 US census database, and whether they earn
+    more than 50,000 dollars a year. It is used to evaluate NAM-like
+    models, for example by NODE-GAM. It is downloaded from the UCI
+    Machine Learning Repository, which declares the license CC BY 4.0.
+
+    The rows of the training file and of the test file of the source are
+    put together, and which file a row comes from is not kept. The
+    target ``income`` is ``<=50K`` or ``>50K``, the positive class. The
+    test file ends each value of the target with a dot, which is
+    removed, and the spaces around the values are removed. No row is
     filtered and no column is removed. The rows are sorted by all the
     columns, see ``RawData``.
 
@@ -183,8 +181,9 @@ class AdultDataset(BaseDataset):
     gives to the row. The ``sensitive`` roles of ``age``, ``race``,
     ``sex`` and ``native-country`` are a judgement to check.
 
-    The data has sensitive attributes and it is known to be biased. Do
-    not use a model trained on it to make decisions about people.
+    The data has sensitive attributes, such as the sex and the race, and
+    it is an old census that is known to be biased. Do not use a model
+    trained on it to make decisions about people.
 
     The license and the other information given here may be inaccurate
     or out of date: check the original source, and that its terms allow

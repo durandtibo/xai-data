@@ -1,8 +1,11 @@
 r"""Test that the table of datasets of the documentation gives what the
-datasets declare."""
+datasets declare, and that the rest of the documentation does not repeat
+its numbers."""
 
 from __future__ import annotations
 
+import inspect
+import re
 from pathlib import Path
 
 import pytest
@@ -27,6 +30,27 @@ def read_table() -> dict[str, dict[str, str]]:
     return {row["Name"].strip("`"): row for row in rows}
 
 
+def read_section(name: str) -> str:
+    r"""Return the section of a dataset in the guide."""
+    title = next(
+        row["Dataset"][1:].split("]")[0] for key, row in read_table().items() if key == name
+    )
+    text = (ROOT / DOCUMENT).read_text()
+    return text.split(f"\n## {title}\n")[1].split("\n## ")[0]
+
+
+def find_counts(text: str, num_rows: int) -> list[str]:
+    r"""Return the counts of rows or features that a text gives."""
+    return re.findall(rf"\b(?:{num_rows}|{num_rows:,})\b|\b[\d,]+ (?:rows|features)\b", text)
+
+
+def get_num_rows(name: str) -> int:
+    r"""Return the number of rows that a dataset declares."""
+    num_rows = get_dataset_class(name).info.num_rows
+    assert num_rows is not None
+    return num_rows
+
+
 def test_documented_table_has_every_dataset() -> None:
     assert sorted(read_table()) == list(list_datasets())
 
@@ -38,3 +62,24 @@ def test_documented_dataset_is_the_declared_one(name: str) -> None:
     assert int(row["Rows"]) == info.num_rows
     assert int(row["Features"]) == len(info.feature_names())
     assert row["Task"] == ", ".join(str(task).replace("_", " ") for task in info.tasks.values())
+
+
+@pytest.mark.parametrize("name", list_datasets())
+def test_guide_section_does_not_repeat_the_counts(name: str) -> None:
+    assert find_counts(read_section(name), get_num_rows(name)) == []
+
+
+@pytest.mark.parametrize("name", list_datasets())
+def test_class_docstring_does_not_repeat_the_counts(name: str) -> None:
+    cls = get_dataset_class(name)
+    docstring = inspect.getdoc(cls)
+    assert docstring is not None
+    assert find_counts(docstring, get_num_rows(name)) == []
+
+
+@pytest.mark.parametrize("name", list_datasets())
+def test_module_docstring_does_not_repeat_the_counts(name: str) -> None:
+    cls = get_dataset_class(name)
+    docstring = inspect.getdoc(inspect.getmodule(cls))
+    assert docstring is not None
+    assert find_counts(docstring, get_num_rows(name)) == []

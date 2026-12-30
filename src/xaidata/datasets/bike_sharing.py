@@ -1,16 +1,11 @@
 r"""Contain the Bike Sharing dataset, by hour.
 
-It counts the bikes rented in each hour of 2011 and 2012 in the Capital
-Bikeshare system of Washington D.C. It is used to evaluate NAM-like
-models, for example by NODE-GAM and GAMI-Net. It is downloaded from the
-UCI Machine Learning Repository
-(https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset), which
-declares the license CC BY 4.0. The descriptions of the columns follow
-the README of the archive.
-
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
 use case.
+
+References:
+- UCI: https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset
 """
 
 from __future__ import annotations
@@ -41,7 +36,12 @@ TARGET_NAME = "cnt"
 class BikeSharingDataset(BaseDataset):
     r"""The Bike Sharing dataset of UCI, by hour.
 
-    It has the 17379 hours of the file ``hour.csv``. The target ``cnt``
+    It counts the bikes rented in each hour of 2011 and 2012 in the
+    Capital Bikeshare system of Washington D.C., and is used to evaluate
+    NAM-like models, for example by NODE-GAM and GAMI-Net. It is the
+    file ``hour.csv``, downloaded from the UCI Machine Learning
+    Repository, which declares the license CC BY 4.0. The descriptions
+    of the columns follow the README of the archive. The target ``cnt``
     is the number of rented bikes. ``dteday`` is a date and ``instant``
     is the index of the row. ``casual`` and ``registered`` add up to
     ``cnt``, so they have the ``leakage`` role. ``temp``, ``atemp``,

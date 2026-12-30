@@ -1,18 +1,14 @@
 r"""Contain the FICO HELOC credit score dataset.
 
-It has the Home Equity Line of Credit (HELOC) applications of the FICO
-Explainable Machine Learning Challenge
-(https://community.fico.com/s/explainable-machine-learning-challenge).
-It is used to evaluate NAMs, for example by Chen and Zhang
-(https://arxiv.org/pdf/2301.07060). It is downloaded from a public copy
-of the challenge data
-(https://github.com/5teffen/FICO-xML-Challenge), not from FICO. The
-descriptions of the columns follow the data dictionary of this copy
-(https://github.com/5teffen/FICO-xML-Challenge/tree/056ca9505910db184c10d20457551ab48925e317/xML%20Challenge%20Dataset%20and%20Data%20Dictionary).
-
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
 use case.
+
+References:
+- FICO: https://community.fico.com/s/explainable-machine-learning-challenge
+- Public copy of the data: https://github.com/5teffen/FICO-xML-Challenge
+- Data dictionary of this copy: https://github.com/5teffen/FICO-xML-Challenge/tree/056ca9505910db184c10d20457551ab48925e317/xML%20Challenge%20Dataset%20and%20Data%20Dictionary
+- Chen and Zhang: https://arxiv.org/pdf/2301.07060
 """
 
 from __future__ import annotations
@@ -104,19 +100,25 @@ DESCRIPTIONS = {
 class FicoHelocDataset(BaseDataset):
     r"""The FICO HELOC credit score dataset.
 
-    It has 10459 applications and 23 integer features from a credit
-    bureau report. The target ``RiskPerformance`` is an enum, ``Good``
-    or ``Bad``: whether the account was paid as agreed over 12 to 36
-    months, according to the data dictionary of the public copy of the
-    challenge data.
+    It has the Home Equity Line of Credit (HELOC) applications of the
+    FICO Explainable Machine Learning Challenge, and is used to evaluate
+    NAMs, for example by Chen and Zhang. It is downloaded from a public
+    copy of the challenge data, not from FICO, and no license is
+    declared. The descriptions of the columns follow the data dictionary
+    of this copy.
 
-    The features use special values: -7 (condition not met, for
-    example no delinquency), -8 (no usable trade or inquiry) and -9 (no
-    bureau record or no investigation). 588 examples have -9 for all
-    the features; they are kept. The values are the ones of the source,
-    so the codes stay in the frame, where they look like numbers. They
-    are the ``missing_codes`` of the columns, and
-    ``replace_missing_values`` replaces them by nulls.
+    The features are integers from a credit bureau report. The target
+    ``RiskPerformance`` is an enum, ``Good`` or ``Bad``: whether the
+    account was paid as agreed over 12 to 36 months, according to the
+    data dictionary of the public copy of the challenge data.
+
+    The features use special values: -7 (condition not met, for example
+    no delinquency), -8 (no usable trade or inquiry) and -9 (no bureau
+    record or no investigation). Some examples have -9 for all the
+    features; they are kept. The values are the ones of the source, so
+    the codes stay in the frame, where they look like numbers. They are
+    the ``missing_codes`` of the columns, and ``replace_missing_values``
+    replaces them by nulls.
 
     The rows are sorted by all the columns, see ``RawData``, not in the
     order of the published file, and they are not shuffled, which would

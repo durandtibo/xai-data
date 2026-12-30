@@ -1,26 +1,13 @@
 r"""Contain the COMPAS recidivism dataset.
 
-It has the defendants of Broward County (Florida) that ProPublica
-studied in "Machine Bias". It is used to evaluate NAMs, for example by
-Agarwal et al. It is downloaded from the repository of ProPublica.
-
-The README of ProPublica describes no column. The columns that have a
-description follow section 4.1.1 of Chen and Zhang, who name the features
-of a simplified dataset ``x1``, ``x2``, ..., so the match with each column
-is a judgement.
+The license and the other information given here may be inaccurate or
+out of date: check the original source, and that its terms allow your
+use case.
 
 References:
 - ProPublica: https://github.com/propublica/compas-analysis
 - Agarwal et al.: https://arxiv.org/pdf/2004.13912
 - Chen and Zhang: https://arxiv.org/pdf/2301.07060
-
-The data describes real people, with their names, dates of birth, sex
-and race, and it is known to be biased. Do not use a model trained on it
-to make decisions about people.
-
-The license and the other information given here may be inaccurate or
-out of date: check the original source, and that its terms allow your
-use case.
 """
 
 from __future__ import annotations
@@ -65,20 +52,26 @@ CHARGE_DEGREES = (
 class CompasDataset(BaseDataset):
     r"""The COMPAS recidivism dataset of ProPublica.
 
-    It has 7214 defendants and the columns of the file
-    ``compas-scores-two-years.csv``. The target ``two_year_recid`` is 1
+    It has the defendants of Broward County (Florida) that ProPublica
+    studied in "Machine Bias", and is used to evaluate NAMs, for example
+    by Agarwal et al. It is the file ``compas-scores-two-years.csv`` of
+    the repository of ProPublica, which declares no license. The README
+    of ProPublica describes no column: the columns that have a
+    description follow section 4.1.1 of Chen and Zhang, who name the
+    features of a simplified dataset ``x1``, ``x2``, ..., so the match
+    with each column is a judgement. The target ``two_year_recid`` is 1
     if the defendant committed a new offense within two years, and 0
     otherwise. ``sex``, ``race``, ``age_cat``, ``c_charge_degree``,
     ``r_charge_degree``, ``vr_charge_degree``, ``score_text`` and
-    ``v_score_text`` are enums. ``c_jail_in``
-    and ``c_jail_out`` are datetimes without time zone and the other
-    columns of dates are dates. ``violent_recid``, which is empty
-    in the file, is an integer column of nulls. The other columns are
-    integers or strings. The file has two columns named
-    ``decile_score`` and two named ``priors_count``: the second ones
-    are suffixed with ``_duplicated_0``.
+    ``v_score_text`` are enums. ``c_jail_in`` and ``c_jail_out`` are
+    datetimes without time zone and the other columns of dates are
+    dates. ``violent_recid``, which is empty in the file, is an integer
+    column of nulls. The other columns are integers or strings. The file
+    has two columns named ``decile_score`` and two named
+    ``priors_count``: the second ones are suffixed with
+    ``_duplicated_0``.
 
-    Eight columns have the ``redundant`` role, so they are never
+    Some columns have the ``redundant`` role, so they are never
     features: ``decile_score_duplicated_0`` and
     ``priors_count_duplicated_0`` are copies of ``decile_score`` and
     ``priors_count``, ``type_of_assessment``, ``v_type_of_assessment``
@@ -108,8 +101,8 @@ class CompasDataset(BaseDataset):
     them out does not remove their proxies.
     ``feature_names(exclude_roles=("sensitive",))`` leaves them out.
 
-    The data has sensitive attributes and the names and dates of birth
-    of real people, and it is known to be biased. Do not use a model
+    The data describes real people, with their names, dates of birth,
+    sex and race, and it is known to be biased. Do not use a model
     trained on it to make decisions about people.
 
     The license and the other information given here may be inaccurate

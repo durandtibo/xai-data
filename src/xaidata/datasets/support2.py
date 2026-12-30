@@ -1,24 +1,12 @@
 r"""Contain the SUPPORT2 dataset.
 
-It has seriously ill hospitalized adults of five US medical centers, of
-the Study to Understand Prognoses and Preferences for Outcomes and Risks
-of Treatments. It is used to evaluate NAM-like models, for example by
-NODE-GAM. It is downloaded from the UCI Machine Learning Repository
-(https://archive.ics.uci.edu/dataset/880/support2). The descriptions of
-the columns follow this page.
-
-The page of UCI that was read did not show a license. The page of the
-Vanderbilt Department of Biostatistics (https://hbiostat.org/data/) gives
-the permission to use its datasets, and asks to reference the original
-paper and to note "Data obtained from http://hbiostat.org/data courtesy
-of the Vanderbilt University Department of Biostatistics".
-
-The data describes real patients, with their age, sex, race and income.
-Do not use a model trained on it to make decisions about people.
-
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
 use case.
+
+References:
+- UCI: https://archive.ics.uci.edu/dataset/880/support2
+- Vanderbilt Department of Biostatistics: https://hbiostat.org/data/
 """
 
 from __future__ import annotations
@@ -70,9 +58,24 @@ def _numerical(description: str, *, roles: tuple[str, ...] = (), integer: bool =
 class Support2Dataset(BaseDataset):
     r"""The SUPPORT2 dataset.
 
-    It has 9105 patients. The target ``hospdead`` is 1 if the patient
-    died in the hospital. The source writes a missing value as ``NaN``,
-    which is read as a null.
+    It has seriously ill hospitalized adults of five US medical centers,
+    of the Study to Understand Prognoses and Preferences for Outcomes
+    and Risks of Treatments, and is used to evaluate NAM-like models,
+    for example by NODE-GAM. It is downloaded from the UCI Machine
+    Learning Repository, whose page the descriptions of the columns
+    follow. This page, when it was read, did not show a license. The
+    page of the Vanderbilt Department of Biostatistics gives the
+    permission to use its datasets, and asks to reference the original
+    paper and to note "Data obtained from http://hbiostat.org/data
+    courtesy of the Vanderbilt University Department of Biostatistics".
+
+    The data describes real patients, with their age, sex, race and
+    income. Do not use a model trained on it to make decisions about
+    people.
+
+    The target ``hospdead`` is 1 if the patient died in the hospital.
+    The source writes a missing value as ``NaN``, which is read as a
+    null.
 
     The columns that are only known after day 3 of the study, or that are
     other outcomes, have the ``leakage`` role, so they are not features

@@ -1,20 +1,11 @@
 r"""Contain the Communities and Crime dataset.
 
-It combines the 1990 US census, the 1990 LEMAS survey of law enforcement
-and the 1995 FBI crime reports for communities of the United States. It
-is used to evaluate NAM-like models, for example by IGANN Sparse. It is
-downloaded from the UCI Machine Learning Repository
-(https://archive.ics.uci.edu/dataset/183/communities+and+crime), which
-declares the license CC BY 4.0. The descriptions of the columns follow
-the file ``communities.names`` of the archive.
-
-The data has the racial composition of communities and crime rates, and
-it is known to be biased. Do not use a model trained on it to make
-decisions about people.
-
 The license and the other information given here may be inaccurate or
 out of date: check the original source, and that its terms allow your
 use case.
+
+References:
+- UCI: https://archive.ics.uci.edu/dataset/183/communities+and+crime
 """
 
 from __future__ import annotations
@@ -257,13 +248,19 @@ def _column(name: str) -> Column:
 class CommunitiesAndCrimeDataset(BaseDataset):
     r"""The Communities and Crime dataset of UCI.
 
-    It has 1994 communities and 122 features. The target
-    ``ViolentCrimesPerPop`` is the number of violent crimes per
-    population. The source normalized the numerical values, the target
-    included, between 0 and 1, so the units of the descriptions are those
-    before the normalization. ``state``, ``county``, ``community``,
-    ``communityname`` and ``fold`` are not predictive according to the
-    source: they have the ``identifier`` role.
+    It combines the 1990 US census, the 1990 LEMAS survey of law
+    enforcement and the 1995 FBI crime reports for communities of the
+    United States, and is used to evaluate NAM-like models, for example
+    by IGANN Sparse. It is downloaded from the UCI Machine Learning
+    Repository, which declares the license CC BY 4.0. The descriptions
+    of the columns follow the file ``communities.names`` of the archive.
+
+    The target ``ViolentCrimesPerPop`` is the number of violent crimes
+    per population. The source normalized the numerical values, the
+    target included, between 0 and 1, so the units of the descriptions
+    are those before the normalization. ``state``, ``county``,
+    ``community``, ``communityname`` and ``fold`` are not predictive
+    according to the source: they have the ``identifier`` role.
 
     The source writes a missing value as ``?``, which is read as a null.
     Many columns of the police survey are mostly missing. The columns
@@ -273,7 +270,8 @@ class CommunitiesAndCrimeDataset(BaseDataset):
     ``communities.names``. No row is filtered and no column is removed.
     The rows are sorted by all the columns, see ``RawData``.
 
-    The data is known to be biased. Do not use a model trained on it to
+    The data has the racial composition of communities and crime rates,
+    and it is known to be biased. Do not use a model trained on it to
     make decisions about people.
 
     The license and the other information given here may be inaccurate
