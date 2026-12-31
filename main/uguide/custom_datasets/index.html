@@ -1156,16 +1156,17 @@ in <code>xaidata.core</code>.</p>
   <a href="../checking/">Checking a dataset</a>.</li>
 </ul>
 <h2 id="adding-a-dataset">Adding a dataset<a class="headerlink" href="#adding-a-dataset" title="Permanent link">&para;</a></h2>
-<p>To add a dataset, derive from <code>BaseDataset</code>, set <code>info</code> and <code>files</code> (at least one file), and implement <code>read</code>, which
-builds the frame from the downloaded files. <code>xaidata.utils.csv.read_csv</code> reads a delimited
-file, or its content in <code>bytes</code>, with the types of a schema. It has options for a file without
-header (<code>has_header=False</code>, the schema then gives the columns in their order), for another
-<code>separator</code> and for a text that means a missing value (<code>null_values</code>). <code>info</code> declares every column of the frame, with
-its <a href="../raw_data/#column-types-and-tasks">column type</a>. A <code>categorical</code> or <code>ordinal</code> column that is not <code>redundant</code> needs
-<code>levels</code> (a <code>pl.Enum</code> has them), written from the lowest to the highest for an <code>ordinal</code> column, and a binary target a <code>positive_class</code>. For a column with a large
-vocabulary, use a <code>pl.Enum</code> or the type <code>mixed</code>. The name has lowercase letters, digits and underscores, the <code>filename</code> of a <code>RemoteFile</code>
-is a file name without directory, the files of a dataset have different names and <code>sha256</code> is 64
-hexadecimal characters:</p>
+<p>To add a dataset, derive from <code>BaseDataset</code>, set <code>info</code> and <code>files</code> (at least one file), and
+implement <code>read</code>, which builds the frame from the downloaded files. <code>xaidata.utils.csv.read_csv</code>
+reads a delimited file, or its content in <code>bytes</code>, with the types of a schema. It has options for a
+file without header (<code>has_header=False</code>, the schema then gives the columns in their order), for
+another <code>separator</code> and for a text that means a missing value (<code>null_values</code>). <code>info</code> declares every
+column of the frame, with its <a href="../raw_data/#column-types-and-tasks">column type</a>. A <code>categorical</code> or
+<code>ordinal</code> column that is not <code>redundant</code> needs <code>levels</code> (a <code>pl.Enum</code> has them), written from the
+lowest to the highest for an <code>ordinal</code> column, and a binary target a <code>positive_class</code>. For a column
+with a large vocabulary, use a <code>pl.Enum</code> or the type <code>mixed</code>. The name has lowercase letters, digits
+and underscores, the <code>filename</code> of a <code>RemoteFile</code> is a file name without directory, the files of a
+dataset have different names and <code>sha256</code> is 64 hexadecimal characters:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseDataset</span><span class="p">,</span> <span class="n">Column</span><span class="p">,</span> <span class="n">DatasetInfo</span><span class="p">,</span> <span class="n">RemoteFile</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_dataset</span>
@@ -1188,10 +1189,10 @@ hexadecimal characters:</p>
 </code></pre></div>
 <p><code>info</code> is a <code>DatasetInfo</code>, <code>files</code> a tuple of <code>RemoteFile</code> (write <code>(file,)</code> for one file) and <code>read</code>
 returns a <code>pl.DataFrame</code>, not a <code>LazyFrame</code>: a <code>TypeError</code> says what was expected otherwise.
-<code>register_dataset</code> raises a <code>TypeError</code> for an object that is not a subclass of <code>BaseDataset</code> or that
-does not implement <code>read</code>. Once registered, the dataset is used by its name with <code>fetch_dataset</code>, listed by <code>list_datasets</code> and
-part of the
-catalog of <code>format_catalog()</code>, for as long as the process runs.</p>
+<code>register_dataset</code> raises a <code>TypeError</code> for an object that is not a subclass of <code>BaseDataset</code> or
+that does not implement <code>read</code>. Once registered, the dataset is used by its name with
+<code>fetch_dataset</code>, listed by <code>list_datasets</code> and part of the catalog of <code>format_catalog()</code>, for as
+long as the process runs.</p>
 <p>The name of the Parquet file comes from <code>name</code>, <code>version</code> and the digests of <code>files</code>, not from the
 class. So after <code>register_dataset(cls, exist_ok=True)</code>, a class that replaces another one with the
 same three loads the file that the replaced class built, without any message. Give it another <code>name</code>

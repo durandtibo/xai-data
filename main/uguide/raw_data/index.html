@@ -1197,32 +1197,33 @@ data.</p>
 <h2 id="order-of-the-columns-and-rows">Order of the columns and rows<a class="headerlink" href="#order-of-the-columns-and-rows" title="Permanent link">&para;</a></h2>
 <p>The columns of a <code>RawData</code> are sorted by their name, compared by code points: uppercase letters come
 before lowercase ones, and <code>V10</code> before <code>V2</code>. Then the rows are sorted by all the columns, the first
-column first, in ascending order with the nulls first and <code>NaN</code> after the other numbers; an enum sorts in the order of its categories.
-So the same data in any order of columns and rows gives equal objects. The orders of the source are
-not kept, and this holds for a <code>RawData</code> that you build too: do not rely on the order of the frame
-that you give. <code>xaidata.utils.columns.sort_columns</code> and <code>xaidata.utils.rows.sort_rows</code> sort a frame
-in these orders. Select a column by its name, not by its position.</p>
+column first, in ascending order with the nulls first and <code>NaN</code> after the other numbers; an enum
+sorts in the order of its categories. So the same data in any order of columns and rows gives equal
+objects. The orders of the source are not kept, and this holds for a <code>RawData</code> that you build too:
+do not rely on the order of the frame that you give. <code>xaidata.utils.columns.sort_columns</code> and
+<code>xaidata.utils.rows.sort_rows</code> sort a frame in these orders. Select a column by its name, not by its
+position.</p>
 <p><code>raw.info.columns</code> is in the same order of names, and so are the columns of the Parquet file of a
 dataset.</p>
 <p><img alt="⚠" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/26a0.svg" title=":warning:" /> A sorted frame can be ordered by its target, so shuffle it before taking a split or a
 batch in order. For example, the rows of California Housing are sorted by <code>AveBedrms</code>.</p>
-<p><code>xaidata.core.shuffle_rows</code> shuffles the rows of a frame. The <code>seed</code> is an optional integer, 0 or more: the same
-frame and seed give the same order, and without a seed the order is random. Give a seed for a result
-that must be reproduced. It takes a <code>pl.DataFrame</code>, such as <code>raw.frame</code>, not a <code>RawData</code>, and it returns a frame, not a
-<code>RawData</code>, which would sort it again:</p>
+<p><code>xaidata.core.shuffle_rows</code> shuffles the rows of a frame. The <code>seed</code> is an optional integer, 0 or
+more: the same frame and seed give the same order, and without a seed the order is random. Give a
+seed for a result that must be reproduced. It takes a <code>pl.DataFrame</code>, such as <code>raw.frame</code>, not a
+<code>RawData</code>, and it returns a frame, not a <code>RawData</code>, which would sort it again:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">fetch_dataset</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">shuffle_rows</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">frame</span> <span class="o">=</span> <span class="n">shuffle_rows</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">frame</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div>
 <h2 id="column-types-and-tasks">Column types and tasks<a class="headerlink" href="#column-types-and-tasks" title="Permanent link">&para;</a></h2>
-<p><code>raw.info.columns</code> gives a <code>Column</code> for each column of the frame, in its order: its <code>dtype</code>, its <code>type</code>,
-its <code>roles</code>, its <code>levels</code>, its <code>positive_class</code>, its <code>missing_codes</code> and its <code>description</code>. The <code>type</code> is <code>categorical</code>,
-<code>ordinal</code>, <code>numerical</code> or <code>mixed</code>. Every column needs one, except the ones with the role
-<code>identifier</code>, <code>date</code> or <code>text</code>, whose <code>type</code> can be <code>None</code>, so <code>types</code> never leaves a feature out by
-accident. A target needs a type that gives its task: <code>numerical</code>, <code>ordinal</code>, or <code>categorical</code> with at
-least two levels. The types are declared, not
-guessed from the values: they are a judgement, to check like the rest of the information.</p>
+<p><code>raw.info.columns</code> gives a <code>Column</code> for each column of the frame, in its order: its <code>dtype</code>, its
+<code>type</code>, its <code>roles</code>, its <code>levels</code>, its <code>positive_class</code>, its <code>missing_codes</code> and its <code>description</code>.
+The <code>type</code> is <code>categorical</code>, <code>ordinal</code>, <code>numerical</code> or <code>mixed</code>. Every column needs one, except the
+ones with the role <code>identifier</code>, <code>date</code> or <code>text</code>, whose <code>type</code> can be <code>None</code>, so <code>types</code> never
+leaves a feature out by accident. A target needs a type that gives its task: <code>numerical</code>, <code>ordinal</code>,
+or <code>categorical</code> with at least two levels. The types are declared, not guessed from the values: they
+are a judgement, to check like the rest of the information.</p>
 <p>A <code>categorical</code> or <code>ordinal</code> column has <code>levels</code>, unless it has the role <code>redundant</code>, so an encoding
 needs no data. The levels of an <code>ordinal</code> column are written from the lowest to the highest (for a
 <code>pl.Enum</code>, the order of its categories). This order cannot be checked, so give it with care. A binary
@@ -1243,22 +1244,22 @@ column or a column that gives the target away (<code>leakage</code>, see below).
 </code></pre></div>
 <p>A binary column is <code>categorical</code>. A <code>mixed</code> column has values of more than one type, see the
 dataset. <code>raw.info.tasks</code> gives the task of each target (<code>regression</code>, <code>binary_classification</code>,
-<code>multiclass_classification</code> or <code>ordinal_regression</code>), in the order of <code>targets</code>, and the <code>positive_class</code> of a column
-gives the positive class of a binary target.</p>
+<code>multiclass_classification</code> or <code>ordinal_regression</code>), in the order of <code>targets</code>, and the
+<code>positive_class</code> of a column gives the positive class of a binary target.</p>
 <p>A <code>Column</code> refuses a declaration that contradicts itself: the levels of a <code>pl.Enum</code> are its
-categories, the <code>levels</code> and <code>missing_codes</code> are values of the <code>dtype</code>, a null is in neither of them,
-a code is not a level and is written once, <code>NaN</code> is neither a level nor a code, a <code>bool</code> is a level, a
-code or the <code>positive_class</code> of a boolean column only and a role is written once. The values of a <code>pl.Enum</code> are all levels, so it has no
-codes: give the column a string type to declare some. The levels, the codes and the positive class are
-hashable. A target has no role but <code>sensitive</code>, so it cannot be
-an identifier, a date, a text, redundant or leaking.
-<code>roles</code>, <code>levels</code>, <code>missing_codes</code>, <code>types</code> and <code>exclude_roles</code> are tuples: a string or a list raises
-a <code>TypeError</code>, as do a column name or a <code>source</code> that is not a string and a <code>version</code> or a <code>num_rows</code>
-that is not an <code>int</code>.</p>
-<p>The <code>dtype</code> of a <code>Column</code> matches one type only. A class is stored as its instance with the
-defaults of <code>polars</code>, so <code>pl.Datetime</code> is in microseconds without time zone, and a class that needs a
-parameter, such as <code>pl.Enum</code> or <code>pl.List</code>, raises a <code>TypeError</code>. Write the precision and the scale of
-a <code>pl.Decimal</code>, whose defaults are 38 and 0.</p>
+categories, the <code>levels</code> and <code>missing_codes</code> are values of the <code>dtype</code>, a null is in neither of
+them, a code is not a level and is written once, <code>NaN</code> is neither a level nor a code, a <code>bool</code> is a
+level, a code or the <code>positive_class</code> of a boolean column only and a role is written once. The
+values of a <code>pl.Enum</code> are all levels, so it has no codes: give the column a string type to declare
+some. The levels, the codes and the positive class are hashable. A target has no role but
+<code>sensitive</code>, so it cannot be an identifier, a date, a text, redundant or leaking. <code>roles</code>, <code>levels</code>,
+<code>missing_codes</code>, <code>types</code> and <code>exclude_roles</code> are tuples: a string or a list raises a <code>TypeError</code>, as
+do a column name or a <code>source</code> that is not a string and a <code>version</code> or a <code>num_rows</code> that is not an
+<code>int</code>.</p>
+<p>The <code>dtype</code> of a <code>Column</code> matches one type only. A class is stored as its instance with the defaults
+of <code>polars</code>, so <code>pl.Datetime</code> is in microseconds without time zone, and a class that needs a
+parameter, such as <code>pl.Enum</code> or <code>pl.List</code>, raises a <code>TypeError</code>. Write the precision and the scale
+of a <code>pl.Decimal</code>, whose defaults are 38 and 0.</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Column</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">Column</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Datetime</span><span class="p">)</span><span class="o">.</span><span class="n">dtype</span>
@@ -1286,10 +1287,10 @@ declares every column too. <code>raw.feature_names</code> is <code>raw.info.feat
 <span class="go">'binary_classification'</span>
 </code></pre></div>
 <h2 id="column-roles">Column roles<a class="headerlink" href="#column-roles" title="Permanent link">&para;</a></h2>
-<p>A column can have roles: <code>identifier</code>, <code>date</code>, <code>text</code>, <code>redundant</code> (it is constant, or a copy or
-a function of another column, such as its binning), <code>leakage</code> (it gives the target away) and <code>sensitive</code> (a personal attribute, such as
-the sex or the race). <code>feature_names</code> never returns an <code>identifier</code>, <code>date</code>, <code>text</code> or <code>redundant</code>
-column.</p>
+<p>A column can have roles: <code>identifier</code>, <code>date</code>, <code>text</code>, <code>redundant</code> (it is constant, or a copy or a
+function of another column, such as its binning), <code>leakage</code> (it gives the target away) and
+<code>sensitive</code> (a personal attribute, such as the sex or the race). <code>feature_names</code> never returns an
+<code>identifier</code>, <code>date</code>, <code>text</code> or <code>redundant</code> column.</p>
 <p><code>feature_names</code> leaves the <code>leakage</code> columns out: a model trained on them is meaningless, and its
 explanation too. <code>include_leakage=True</code> keeps them, for example to reproduce an experiment that used
 them. The frame has every column of the source in both cases. <code>exclude_roles</code> leaves more roles out;

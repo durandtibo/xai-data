@@ -1116,8 +1116,9 @@ line per check, with a <code>✓</code> if it passed and a <code>✗</code> othe
 <p>A dataset that is not downloaded raises a <code>RuntimeError</code>, but data that does not pass raises
 nothing: the report says what failed. A file that cannot be read gives a report with the failed
 check <code>readable file</code> only. A damaged file can make <code>polars</code> print a panic message on the standard
-error, and some corrupted files abort the process, which Python cannot catch. <code>report.results</code> has the <code>name</code>, <code>passed</code> and <code>detail</code> of each check, and
-<code>report.raise_if_failed()</code> raises an error that names every failed check.</p>
+error, and some corrupted files abort the process, which Python cannot catch. <code>report.results</code> has
+the <code>name</code>, <code>passed</code> and <code>detail</code> of each check, and <code>report.raise_if_failed()</code> raises an error that
+names every failed check.</p>
 <table>
 <thead>
 <tr>

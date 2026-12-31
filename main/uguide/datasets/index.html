@@ -1560,11 +1560,11 @@ name:</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">get_dataset_class</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span>
 <span class="go">'FicoHelocDataset'</span>
 </code></pre></div>
-<p><code>format_summary</code> gives a summary of a dataset: its size, number of duplicated rows, targets, tasks, license and source and, for each
-column, its types, its numbers of nulls, of missing values (nulls and codes) and of distinct values,
-the range of the numbers and dates, and the mean and standard deviation of the numerical columns.
-The distinct values, the range, the mean and the standard deviation leave out the missing values,
-codes included:</p>
+<p><code>format_summary</code> gives a summary of a dataset: its size, number of duplicated rows, targets, tasks,
+license and source and, for each column, its types, its numbers of nulls, of missing values (nulls
+and codes) and of distinct values, the range of the numbers and dates, and the mean and standard
+deviation of the numerical columns. The distinct values, the range, the mean and the standard
+deviation leave out the missing values, codes included:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">format_summary</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"compas"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">format_summary</span><span class="p">(</span><span class="n">raw</span><span class="p">))</span>  <span class="c1"># doctest: +SKIP</span>
@@ -1578,8 +1578,9 @@ anything:</p>
 </code></pre></div>
 <p>Every <code>format_*</code> function has a <code>print_*</code> twin, which shows the same values and notes with colors
 and tables. A function that is given the wrong object, such as a name instead of a <code>DatasetInfo</code>,
-raises a <code>TypeError</code> that says what to give. They need <a href="https://github.com/Textualize/rich"><code>rich</code></a>, which <code>pip install xaidata[rich]</code>
-installs, and write to the current console of <code>rich</code>, or to the one given by <code>console</code>:</p>
+raises a <code>TypeError</code> that says what to give. They need <a href="https://github.com/Textualize/rich"><code>rich</code></a>,
+which <code>pip install xaidata[rich]</code> installs, and write to the current console of <code>rich</code>, or to the
+one given by <code>console</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">print_catalog</span><span class="p">,</span> <span class="n">print_overview</span><span class="p">,</span> <span class="n">print_summary</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">print_catalog</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">print_overview</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">info</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
@@ -1706,8 +1707,8 @@ Challenge</a>, used for example by
 <p>No license is declared by the authors, which does not mean that the data is free to use or to
 redistribute: check the terms of FICO.</p>
 <p>The features use the special values -7 (condition not met), -8 (no usable trade or inquiry) and -9
-(no bureau record) to say why a value is not available. They are the <code>missing_codes</code> of the columns, and
-<a href="../raw_data/#missing-values"><code>replace_missing_values</code></a> replaces them by nulls in a new frame:</p>
+(no bureau record) to say why a value is not available. They are the <code>missing_codes</code> of the columns,
+and <a href="../raw_data/#missing-values"><code>replace_missing_values</code></a> replaces them by nulls in a new frame:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">xaidata.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace_missing_values</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">fetch_dataset</span><span class="p">(</span><span class="s2">"fico_heloc"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">frame</span> <span class="o">=</span> <span class="n">replace_missing_values</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
@@ -1733,7 +1734,7 @@ imputed one where it is missing.</p>
 <p>No license was seen on the page of UCI. The
 <a href="https://hbiostat.org/data/">page of Vanderbilt Biostatistics</a> gives the permission to use its
 datasets, and asks to reference the original paper and to note "Data obtained from
-http://hbiostat.org/data courtesy of the Vanderbilt University Department of Biostatistics."</p>
+<a href="http://hbiostat.org/data">http://hbiostat.org/data</a> courtesy of the Vanderbilt University Department of Biostatistics."</p>
 <h2 id="wine-quality">Wine Quality<a class="headerlink" href="#wine-quality" title="Permanent link">&para;</a></h2>
 <p>The <a href="https://archive.ics.uci.edu/dataset/186/wine+quality">Wine Quality dataset</a> of the UCI Machine
 Learning Repository: physicochemical tests of Portuguese "Vinho Verde" wines, used for example by

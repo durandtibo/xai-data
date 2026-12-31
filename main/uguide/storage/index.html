@@ -1239,9 +1239,9 @@ fails for a temporary reason, such as a timeout or a server error, is tried agai
 <p>The displays of <code>xaidata.display</code> are not logged: they return a <code>str</code>, which can be logged under the
 logger of your choice, for example <code>logger.info("\n%s", format_summary(raw))</code>.</p>
 <p>A failed download attempt that is tried again is logged at the <code>WARNING</code> level, so it is shown even
-if <code>logging</code> is not configured. The <code>DEBUG</code> level adds where the data directory comes from, the verified digests, the number of
-checks that passed and the registered datasets. The user information and the query of a URL, which
-can hold a secret, are not logged.</p>
+if <code>logging</code> is not configured. The <code>DEBUG</code> level adds where the data directory comes from, the
+verified digests, the number of checks that passed and the registered datasets. The user information
+and the query of a URL, which can hold a secret, are not logged.</p>
 <p>Nothing else is shown until <code>logging</code> is configured, for example with:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">logging</span><span class="o">.</span><span class="n">basicConfig</span><span class="p">(</span><span class="n">level</span><span class="o">=</span><span class="n">logging</span><span class="o">.</span><span class="n">INFO</span><span class="p">)</span>
